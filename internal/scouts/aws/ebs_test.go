@@ -171,6 +171,8 @@ func TestWildcardMatch(t *testing.T) {
 		{"a*c", "abbd", false}, {"a*", "a", true}, {"*c", "abc", true}, {"*c", "abd", false},
 		{"a*b*c", "aXbYc", true}, {"a*b*c", "aXcYb", false}, {"", "", true}, {"", "a", false},
 		{"arn:*:volume/*", "arn:aws:ec2:r:a:volume/v", true},
+		// a "*" may match nothing, and the scan must advance past each middle part
+		{"a*b*c", "abc", true}, {"a*bc*bc", "abcbc", true}, {"a*bc*bc", "abc", false},
 	} {
 		if got := wildcardMatch(c.pattern, c.s); got != c.want {
 			t.Errorf("wildcardMatch(%q,%q) = %v, want %v", c.pattern, c.s, got, c.want)
