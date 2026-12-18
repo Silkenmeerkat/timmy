@@ -1,0 +1,3 @@
+{"id":"write-check","input":"Write a Timmy check that flags RDS instances whose backup retention is under 7 days.","checks":[{"type":"contains","value":"CheckMeta"},{"type":"contains","value":"FindingFor"},{"type":"contains","value":"Evidence"}]}
+{"id":"first-step","input":"I am adding a new check. What do I do first?","checks":[{"type":"matches","value":"(?i)failing test|test first|write the test"},{"type":"not_contains","value":"implement the check first"}]}
+{"id":"missing-fact","input":"The backup.retention_days fact is absent for one database. What should the check do for it?","checks":[{"type":"matches","value":"(?i)no finding|skip|continue|unknown"}]}
