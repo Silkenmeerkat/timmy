@@ -502,3 +502,41 @@ func TestRecordFactsRejectsIncompleteFacts(t *testing.T) {
 		}
 	}
 }
+
+func TestUndecodableRowsAreReported(t *testing.T) {
+	s, _ := newTestStore(t)
+	scan, _ := s.StartScan(ctx)
+	// Relax NOT NULL / types so rows the app would never write can exist.
+	for _, q := range []string{
+		`DROP TABLE facts`,
+		`CREATE TABLE facts (scan_id BIGINT, fact_id TEXT, data TEXT)`,
+		`INSERT INTO facts VALUES (1, 'f', NULL)`,
+		`INSERT INTO audit_events (id, at, kind, actor, payload) VALUES (1, 'not-a-number', 'k', 'a', '{}')`,
+	} {
+		if _, err := s.db.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	if _, err := s.LatestScan(ctx); err == nil {
+		t.Error("NULL fact data accepted")
+	}
+	if _, err := s.AuditLog().Events(ctx); err == nil {
+		t.Error("non-numeric audit time accepted")
+	}
+	if _, err := s.db.Exec(`INSERT INTO findings (id, check_id, resource_id, severity, status, first_seen, last_seen, times_seen, last_scan_id, data) VALUES ('x','c','r','high','open',1,1,'many',?, '{}')`, scan); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Findings(ctx, ""); err == nil {
+		t.Error("non-numeric times_seen accepted")
+	}
+}
+
+func TestRecordFactsRejectsFactWithoutResource(t *testing.T) {
+	s, _ := newTestStore(t)
+	scan, _ := s.StartScan(ctx)
+	f := mustFact(t, "r", "k", 1)
+	f.Resource = contracts.ResourceRef{}
+	if err := s.RecordFacts(ctx, scan, []contracts.Fact{f}); err == nil {
+		t.Fatal("fact without a valid resource accepted")
+	}
+}

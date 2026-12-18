@@ -2,10 +2,12 @@ package memory
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 func TestOpenSQLiteCreatesPrivateFileAndDir(t *testing.T) {
@@ -123,5 +125,58 @@ func TestCloseTwiceIsAnError(t *testing.T) {
 	}
 	if _, err := s.StartScan(context.Background()); err == nil {
 		t.Fatal("StartScan on closed store should fail")
+	}
+}
+
+func TestDialectBind(t *testing.T) {
+	const q = `SELECT a FROM t WHERE b = ? AND c = ? AND d = ?`
+	if got := sqliteDialect.bind(q); got != q {
+		t.Errorf("sqlite bind changed the query: %s", got)
+	}
+	want := `SELECT a FROM t WHERE b = $1 AND c = $2 AND d = $3`
+	if got := postgresDialect.bind(q); got != want {
+		t.Errorf("postgres bind = %s, want %s", got, want)
+	}
+}
+
+func TestConnectUnknownDriver(t *testing.T) {
+	if _, err := connect(context.Background(), "no-such-driver", "x"); err == nil {
+		t.Fatal("expected error")
+	}
+}
+
+func TestOpenFailsWhenMigrationsCannotLoadOrApply(t *testing.T) {
+	orig := migrationSource
+	defer func() { migrationSource = orig }()
+	url := func() string { return "sqlite://" + filepath.Join(t.TempDir(), "x.db") }
+
+	migrationSource = fstest.MapFS{}
+	if _, err := Open(context.Background(), url(), &testClock{now: t0}); err == nil {
+		t.Error("missing migrations accepted")
+	}
+	migrationSource = fstest.MapFS{migrationDir + "/0001_bad.sql": {Data: []byte("NOT SQL;")}}
+	if _, err := Open(context.Background(), url(), &testClock{now: t0}); err == nil || !strings.Contains(err.Error(), "0001_bad") {
+		t.Errorf("bad migration: err = %v", err)
+	}
+}
+
+func TestMigrateFailuresSurface(t *testing.T) {
+	ms := mustMigrations(t)
+	for n := 1; ; n++ {
+		db, h := newFaultDB(t)
+		h.arm(n)
+		err := migrate(context.Background(), db, sqliteDialect, ms, 1)
+		if !h.didFire() {
+			if err != nil {
+				t.Fatalf("migrate failed with nothing injected: %v", err)
+			}
+			if n < 5 {
+				t.Fatalf("migrate took only %d steps", n)
+			}
+			return
+		}
+		if !errors.Is(err, errInjected) {
+			t.Fatalf("step %d: err = %v, want the injected failure", n, err)
+		}
 	}
 }

@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"database/sql"
+	"io/fs"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -102,5 +103,12 @@ func TestMigrateAppliesOnlyNewMigrations(t *testing.T) {
 	}
 	if _, err := db.Exec(`SELECT * FROM b`); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestLoadMigrationsUnreadableEntry(t *testing.T) {
+	fsys := fstest.MapFS{"m/0001_dir.sql": {Mode: fs.ModeDir | 0o755}}
+	if _, err := loadMigrations(fsys, "m"); err == nil {
+		t.Fatal("expected a read error")
 	}
 }

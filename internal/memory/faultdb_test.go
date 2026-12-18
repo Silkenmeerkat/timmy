@@ -155,7 +155,7 @@ func (r *faultRows) Next(dest []driver.Value) error {
 
 // newFaultStore opens a Store on a fresh SQLite file through the fault driver.
 // The hooks are recording from the first migration statement and unarmed.
-func newFaultStore(t *testing.T) (*Store, *faultHooks, *testClock) {
+func newFaultDB(t *testing.T) (*sql.DB, *faultHooks) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "fault.db")
 	if err := ensureSQLiteFile(path); err != nil {
@@ -169,6 +169,13 @@ func newFaultStore(t *testing.T) (*Store, *faultHooks, *testClock) {
 	db := sql.OpenDB(faultConnector{drv: raw.Driver(), dsn: sqliteDSN(path), h: h})
 	_ = raw.Close()
 	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = db.Close() })
+	return db, h
+}
+
+func newFaultStore(t *testing.T) (*Store, *faultHooks, *testClock) {
+	t.Helper()
+	db, h := newFaultDB(t)
 	clk := &testClock{now: t0}
 	s, err := newStore(context.Background(), db, sqliteDialect, clk)
 	if err != nil {
