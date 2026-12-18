@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	awsKeysFile = "../../../test/fixtures/aws/fact_keys.json"       // written by WP-A; canonical
+	awsKeysFile = "../../../test/fixtures/aws/fact_keys.json"           // written by WP-A; canonical
 	tfKeysFile  = "../../../test/fixtures/terraform/aws_fact_keys.json" // stand-in derived from the WP-A spec
 )
 

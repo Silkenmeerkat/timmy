@@ -12,9 +12,6 @@ func (r *resource) unk(attr string) bool {
 
 // str returns attr as a string, or "".
 func (r *resource) str(attr string) string {
-	if r == nil {
-		return ""
-	}
 	s, _ := r.Values[attr].(string)
 	return s
 }
@@ -30,9 +27,6 @@ func (r *resource) boolean(attr string) bool {
 
 // num returns attr as a number and whether it is present.
 func (r *resource) num(attr string) (float64, bool) {
-	if r == nil {
-		return 0, false
-	}
 	v, ok := r.Values[attr].(float64)
 	return v, ok
 }

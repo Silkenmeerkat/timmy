@@ -162,7 +162,7 @@ func joinSlot(typ string) func(*bucketParts) **resource {
 func bucketByRef(refs []string, buckets map[string]*bucketParts) (string, bool) {
 	for _, ref := range refs {
 		for _, addr := range sortedKeys(buckets) {
-			if ref == addr || strings.HasPrefix(ref, addr+".") || strings.HasPrefix(ref, addr+"[") {
+			if ref == addr || strings.HasPrefix(ref, addr+".") {
 				return addr, true
 			}
 		}
