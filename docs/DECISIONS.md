@@ -112,3 +112,20 @@ A file that cannot be read or parsed is reported in the joined error returned by
 - [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
 - [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
 - [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
+
+## WP-H
+
+### D-H1 — Fallback templates carry four placeholders
+Every `lines.yaml` template must contain `{resource}`, `{evidence}`, `{blast}` and `{fix}` so that each jab names all four. `ParseLines` rejects anything else and also runs `Lint` on every template. Evidence is the Finding's `Detail`; resource is `Resource.ID`.
+
+### D-H2 — Serious fallback is a fixed plain template, never escalated
+Serious findings render `Not joking: <resource> <evidence>. Blast radius: <blast>. Fix: <fix>.` at any attitude and are not grudge-escalated.
+
+### D-H3 — Validator accepts several shapes
+`skills/writing-timmy-voice/scripts.Validate` takes a string, `Voiced{Text, Serious}`, a map with `text` and optional `serious`, a `contracts.Story` or a `contracts.StoryBatch`. Stories carry no serious flag, so story text is linted as non-serious. It adds no rules of its own: it calls `persona.Lint`.
+
+### D-H4 — Slur list is stored as sha256 hashes
+Slur tokens are matched by hash of the lowercase token so the repository carries no slurs in plaintext.
+
+### D-H5 — Attitude sections are `## Level N` headings in ATTITUDES.md
+`persona.Voice.Guide` reads ATTITUDES.md through `skills.Loader.ReadFile` and extracts the `## Level N` section; serious findings load SERIOUS.md instead; attitude 0 never touches the loader.
