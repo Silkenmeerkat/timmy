@@ -278,3 +278,12 @@ func TestFallback(t *testing.T) {
 		}
 	})
 }
+
+func TestFallbackRenderErrorPropagates(t *testing.T) {
+	f := finding(t)
+	f.Resource.ID = "db owned by @dave"
+	_, err := DefaultLines().Fallback(f, []string{"backup"}, false, 1, 1)
+	if err == nil || !strings.Contains(err.Error(), "@dave") {
+		t.Errorf("err = %v, want lint failure naming @dave", err)
+	}
+}
