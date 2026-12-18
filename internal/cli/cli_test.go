@@ -167,14 +167,16 @@ func TestKillSwitchErrors(t *testing.T) {
 }
 
 func TestAuditFailureFailsTheCommand(t *testing.T) {
-	h := newHarness(t)
-	var out, errb bytes.Buffer
-	code := run(context.Background(), []string{"grounded"}, options{
-		Stdout: &out, Stderr: &errb, Clock: contracts.FixedClock(now),
-		Audit: failingSink{}, Commands: h.cmds, Getenv: func(string) string { return "" },
-	})
-	if code != ExitError || !strings.Contains(errb.String(), "audit down") {
-		t.Fatalf("code=%d stderr=%q", code, errb.String())
+	for _, cmd := range []string{"grounded", "ungrounded"} {
+		h := newHarness(t)
+		var out, errb bytes.Buffer
+		code := run(context.Background(), []string{cmd}, options{
+			Stdout: &out, Stderr: &errb, Clock: contracts.FixedClock(now),
+			Audit: failingSink{}, Commands: h.cmds, Getenv: func(string) string { return "" },
+		})
+		if code != ExitError || !strings.Contains(errb.String(), "audit down") {
+			t.Fatalf("%s: code=%d stderr=%q", cmd, code, errb.String())
+		}
 	}
 }
 
