@@ -162,8 +162,8 @@ func goodRequest() contracts.ExperimentRequest {
 	return contracts.ExperimentRequest{
 		ID: "r1", FindingID: "f1", Action: "rds.failover", Engine: contracts.EngineAWSFIS,
 		Environment: "staging",
-		Targets: []contracts.ResourceRef{{Provider: contracts.ProviderAWS, Kind: "rds.db_instance", ID: "arn:aws:rds:eu-west-1:1:db:x"}},
-		MaxTargets: 1, MaxCapacityPct: 33, DurationS: 300, Hypothesis: "It fails over.",
+		Targets:     []contracts.ResourceRef{{Provider: contracts.ProviderAWS, Kind: "rds.db_instance", ID: "arn:aws:rds:eu-west-1:1:db:x"}},
+		MaxTargets:  1, MaxCapacityPct: 33, DurationS: 300, Hypothesis: "It fails over.",
 		StopConditions: []contracts.StopCondition{{Kind: contracts.StopCloudWatchAlarm, Ref: "arn:alarm"}},
 	}
 }
@@ -188,7 +188,7 @@ func TestValidateRequest(t *testing.T) {
 		{"too long", func(r *contracts.ExperimentRequest) { r.DurationS = 301 },
 			[]string{"duration_s 301 exceeds max_duration_s 300 for action 'rds.failover'."}},
 		{"structural", func(r *contracts.ExperimentRequest) { r.StopConditions = nil },
-			[]string{"experiment_request: stop_conditions: requires at least one stop condition"}},
+			[]string{"contracts: experiment_request.stop_conditions: requires at least one stop condition"}},
 		{"alt engine ok", func(r *contracts.ExperimentRequest) {
 			r.Action = "k8s.pod_kill"
 			r.Engine = contracts.EngineLitmus
@@ -217,3 +217,21 @@ func TestValidateReportsEveryKindMismatch(t *testing.T) {
 	}
 }
 
+func TestValidateUnknownActionWithoutTargets(t *testing.T) {
+	r := goodRequest()
+	r.Action = "rds.delete_snapshot"
+	r.Targets = nil
+	got := Default().Validate(r)
+	want := "Action 'rds.delete_snapshot' not in catalog. Available actions: " + strings.Join(Default().IDs(), ", ") + "."
+	if len(got) != 2 || got[1] != want {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestActionsReturnsCopy(t *testing.T) {
+	as := Default().Actions()
+	as[0].ID = "mutated"
+	if Default().Actions()[0].ID == "mutated" {
+		t.Fatal("Actions leaked internal slice")
+	}
+}
