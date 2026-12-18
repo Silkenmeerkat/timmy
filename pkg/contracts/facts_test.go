@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"math"
 	"strings"
 	"sync"
@@ -120,11 +121,11 @@ func TestFactAccessors(t *testing.T) {
 	if _, ok := s.Float(); ok {
 		t.Error("Float on string should be !ok")
 	}
-	if v, ok := s.String(); !ok || v != "postgres" {
-		t.Errorf("String: %v %v", v, ok)
+	if v, ok := s.Str(); !ok || v != "postgres" {
+		t.Errorf("Str: %v %v", v, ok)
 	}
-	if _, ok := n.String(); ok {
-		t.Error("String on number should be !ok")
+	if _, ok := n.Str(); ok {
+		t.Error("Str on number should be !ok")
 	}
 	if v, ok := ss.Strings(); !ok || !cmp.Equal(v, []string{"a", "b"}) {
 		t.Errorf("Strings: %v %v", v, ok)
@@ -244,15 +245,18 @@ func TestFactIndexReplacesDuplicateID(t *testing.T) {
 }
 
 func TestFactIndexConcurrentAdd(t *testing.T) {
+	facts := make([]Fact, 50)
+	for i := range facts {
+		r := ResourceRef{Provider: ProviderK8s, Kind: "apps/v1/Deployment", ID: fmt.Sprintf("ns/w%d", i)}
+		facts[i] = mustFact(t, r, "spec.replicas", i)
+	}
 	ix := NewFactIndex()
 	var wg sync.WaitGroup
-	for i := range 50 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			r := ResourceRef{Provider: ProviderK8s, Kind: "apps/v1/Deployment", ID: "ns/w" + string(rune('a'+i%26)) + string(rune('a'+i/26))}
-			ix.Add(mustFact(t, r, "spec.replicas", i))
-		}()
+	for _, f := range facts {
+		wg.Go(func() {
+			ix.Add(f)
+			_ = ix.All() // concurrent readers too
+		})
 	}
 	wg.Wait()
 	if ix.Len() != 50 {

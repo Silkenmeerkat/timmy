@@ -212,7 +212,7 @@ type Fact struct {
 }
 func NewFact(r ResourceRef, key string, value any, source string, at time.Time) (Fact, error)
 func FactID(resourceID, key string) string
-func (f Fact) Bool() (bool, bool); Int() (int64, bool); Float() (float64, bool); String() (string, bool); Strings() ([]string, bool)
+func (f Fact) Bool() (bool, bool); Int() (int64, bool); Float() (float64, bool); Str() (string, bool); Strings() ([]string, bool)
 
 type FactIndex struct{ /* mutex-protected */ }
 func NewFactIndex(facts ...Fact) *FactIndex
