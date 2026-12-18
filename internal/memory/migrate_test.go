@@ -59,7 +59,7 @@ func TestMigrateAppliesOnceAndRecords(t *testing.T) {
 	db := memDB(t)
 	ms := []migration{{version: "0001_a", statements: []string{"CREATE TABLE a (x INT)", "INSERT INTO a VALUES (1)"}}}
 	for range 2 {
-		if err := migrate(context.Background(), db, ms, 42); err != nil {
+		if err := migrate(context.Background(), db, sqliteDialect, ms, 42); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -76,7 +76,7 @@ func TestMigrateAppliesOnceAndRecords(t *testing.T) {
 func TestMigrateIsTransactional(t *testing.T) {
 	db := memDB(t)
 	ms := []migration{{version: "0001_bad", statements: []string{"CREATE TABLE a (x INT)", "THIS IS NOT SQL"}}}
-	err := migrate(context.Background(), db, ms, 1)
+	err := migrate(context.Background(), db, sqliteDialect, ms, 1)
 	if err == nil || !strings.Contains(err.Error(), "0001_bad") {
 		t.Fatalf("err = %v, want mention of migration", err)
 	}
@@ -94,10 +94,10 @@ func TestMigrateAppliesOnlyNewMigrations(t *testing.T) {
 	db := memDB(t)
 	first := []migration{{version: "0001_a", statements: []string{"CREATE TABLE a (x INT)"}}}
 	second := append(first, migration{version: "0002_b", statements: []string{"CREATE TABLE b (x INT)"}})
-	if err := migrate(context.Background(), db, first, 1); err != nil {
+	if err := migrate(context.Background(), db, sqliteDialect, first, 1); err != nil {
 		t.Fatal(err)
 	}
-	if err := migrate(context.Background(), db, second, 2); err != nil {
+	if err := migrate(context.Background(), db, sqliteDialect, second, 2); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`SELECT * FROM b`); err != nil {

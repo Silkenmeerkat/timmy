@@ -1,0 +1,174 @@
+// Package memory is Timmy's long-term memory: scans, facts, findings with
+// their history (first seen, times seen, fixed), stories, drafts, the LLM
+// response cache, model-router outcomes, skill-eval results and the
+// append-only audit log. It runs on SQLite (pure Go) or PostgreSQL through
+// database/sql with one portable schema.
+package memory
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+
+	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" database/sql driver
+	_ "modernc.org/sqlite"             // registers the "sqlite" database/sql driver
+
+	"github.com/Silkenmeerkat/timmy/pkg/contracts"
+)
+
+// dialect captures the only differences between the supported databases.
+type dialect struct{ postgres bool }
+
+var (
+	sqliteDialect   = dialect{}
+	postgresDialect = dialect{postgres: true}
+)
+
+// bind rewrites "?" placeholders to $1, $2, ... for PostgreSQL.
+func (d dialect) bind(q string) string {
+	if !d.postgres {
+		return q
+	}
+	var b strings.Builder
+	n := 0
+	for _, r := range q {
+		if r == '?' {
+			n++
+			b.WriteString("$" + strconv.Itoa(n))
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+// Store is the memory database.
+type Store struct {
+	db    *sql.DB
+	d     dialect
+	clock contracts.Clock
+	audit *AuditLog
+
+	// idMu serialises inserts that allocate "MAX(id)+1" keys, which keeps the
+	// schema free of dialect-specific auto-increment syntax.
+	idMu sync.Mutex
+}
+
+// Open connects to the database named by rawURL (sqlite://path, postgres://
+// or postgresql://), applies pending migrations and returns the Store.
+// SQLite files are created 0600 inside directories created 0700.
+func Open(ctx context.Context, rawURL string, clock contracts.Clock) (*Store, error) {
+	if clock == nil {
+		return nil, errors.New("memory: clock must not be nil")
+	}
+	db, d, err := openDB(ctx, rawURL)
+	if err != nil {
+		return nil, err
+	}
+	return newStore(ctx, db, d, clock)
+}
+
+func newStore(ctx context.Context, db *sql.DB, d dialect, clock contracts.Clock) (*Store, error) {
+	ms, err := loadMigrations(migrationFS, "migrations")
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	if err := migrate(ctx, db, d, ms, clock.Now().UnixNano()); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	s := &Store{db: db, d: d, clock: clock}
+	s.audit = &AuditLog{s: s}
+	return s, nil
+}
+
+func openDB(ctx context.Context, rawURL string) (*sql.DB, dialect, error) {
+	if path, ok := strings.CutPrefix(rawURL, "sqlite://"); ok {
+		db, err := openSQLite(ctx, path)
+		return db, sqliteDialect, err
+	}
+	if strings.HasPrefix(rawURL, "postgres://") || strings.HasPrefix(rawURL, "postgresql://") {
+		db, err := openPostgres(ctx, rawURL)
+		return db, postgresDialect, err
+	}
+	return nil, dialect{}, errors.New("memory: unsupported storage url scheme (want sqlite://, postgres:// or postgresql://)")
+}
+
+func openSQLite(ctx context.Context, path string) (*sql.DB, error) {
+	if path == "" {
+		return nil, errors.New("memory: sqlite path is empty")
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return nil, fmt.Errorf("memory: create state directory: %w", err)
+	}
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("memory: create database file: %w", err)
+	}
+	if err := f.Close(); err != nil {
+		return nil, fmt.Errorf("memory: create database file: %w", err)
+	}
+	dsn := (&url.URL{Scheme: "file", Opaque: (&url.URL{Path: path}).EscapedPath(), RawQuery: "_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)"}).String()
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("memory: open sqlite: %w", err)
+	}
+	// One connection: SQLite serialises writers anyway and this avoids
+	// SQLITE_BUSY between our own goroutines.
+	db.SetMaxOpenConns(1)
+	if err := db.PingContext(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("memory: open sqlite database: %w", err)
+	}
+	return db, nil
+}
+
+func openPostgres(ctx context.Context, rawURL string) (*sql.DB, error) {
+	db, err := sql.Open("pgx", rawURL)
+	if err != nil {
+		return nil, fmt.Errorf("memory: open postgres: %w", redact(err, rawURL))
+	}
+	if err := db.PingContext(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("memory: ping postgres: %w", redact(err, rawURL))
+	}
+	return db, nil
+}
+
+// redact drops the connection string (which may hold a password) from err.
+func redact(err error, rawURL string) error {
+	return errors.New(strings.ReplaceAll(err.Error(), rawURL, "<url>"))
+}
+
+// Close releases the database.
+func (s *Store) Close() error { return s.db.Close() }
+
+// inTx runs fn in a transaction, committing when fn returns nil.
+func inTx(ctx context.Context, db *sql.DB, fn func(*sql.Tx) error) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+// nextID returns the next integer key for table; callers hold s.idMu.
+func nextID(ctx context.Context, q interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}, table string) (int64, error) {
+	var id int64
+	err := q.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM `+table).Scan(&id)
+	return id, err
+}
