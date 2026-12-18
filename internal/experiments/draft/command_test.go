@@ -14,6 +14,7 @@ import (
 	"github.com/Silkenmeerkat/timmy/internal/audit"
 	"github.com/Silkenmeerkat/timmy/internal/cli"
 	"github.com/Silkenmeerkat/timmy/internal/config"
+	"github.com/Silkenmeerkat/timmy/internal/killswitch"
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
 )
 
@@ -112,11 +113,10 @@ func TestDraftIsAudited(t *testing.T) {
 	if err := e.run(e.finding.ID, "--findings", e.findings, "--facts", e.facts); err != nil {
 		t.Fatal(err)
 	}
-	events := e.rec.Events()
-	if len(events) != 1 {
-		t.Fatalf("events = %v", events)
+	if diff := cmp.Diff([]string{"policy.decision", "experiment.drafted"}, e.rec.Kinds()); diff != "" {
+		t.Fatalf("audit kinds (-want +got):\n%s", diff)
 	}
-	ev := events[0]
+	ev := e.rec.Events()[1]
 	want := map[string]any{
 		"finding_id": e.finding.ID, "action": "rds.failover", "engine": "aws_fis",
 		"file": e.finding.ID + "-rds-failover.fis.json",
@@ -143,7 +143,7 @@ func TestDraftRefusesAtLevelZero(t *testing.T) {
 		t.Error("level 0 must not write anything")
 	}
 	if len(e.rec.Events()) != 0 {
-		t.Error("level 0 must not audit a draft")
+		t.Error("level 0 must not audit anything")
 	}
 }
 
@@ -263,6 +263,24 @@ type failingSink struct{}
 
 func (failingSink) Audit(contracts.AuditEvent) error { return errors.New("audit disk full") }
 
+type kindFailingSink struct{ kind string }
+
+func (s kindFailingSink) Audit(e contracts.AuditEvent) error {
+	if e.Kind == s.kind {
+		return errors.New("audit disk full")
+	}
+	return nil
+}
+
+func TestDraftFailsWhenDraftAuditFails(t *testing.T) {
+	e := newEnv(t, contracts.LevelDare)
+	e.deps.Audit = kindFailingSink{"experiment.drafted"}
+	err := e.run(e.finding.ID, "--findings", e.findings, "--facts", e.facts)
+	if err == nil || !strings.Contains(err.Error(), "audit disk full") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestDraftFailsWhenAuditFails(t *testing.T) {
 	e := newEnv(t, contracts.LevelDare)
 	e.deps.Audit = failingSink{}
@@ -283,3 +301,63 @@ func TestDraftFailsOnUnwritableOutput(t *testing.T) {
 type errWriter struct{}
 
 func (errWriter) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }
+
+func assertNothingWritten(t *testing.T, e *env) {
+	t.Helper()
+	if _, err := os.Stat(e.outDir()); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("no draft may be written without an ALLOW, stat err = %v", err)
+	}
+	if slicesContain(e.rec.Kinds(), "experiment.drafted") {
+		t.Error("a refused draft must not be audited as drafted")
+	}
+}
+
+func slicesContain(ss []string, s string) bool {
+	for _, x := range ss {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+func TestDraftIsRefusedWhenRefereeDenies(t *testing.T) {
+	e := newEnv(t, contracts.LevelDare)
+	r := rdsResource()
+	r.Tags = map[string]string{"timmy": "never"}
+	f, facts := fixture(t, r, "rds.failover")
+	e.findings = e.writeJSON("denied-findings.json", []contracts.Finding{f})
+	e.facts = e.writeJSON("denied-facts.json", facts.All())
+	err := e.run(f.ID, "--findings", e.findings, "--facts", e.facts)
+	if err == nil || !strings.Contains(err.Error(), "the Referee denied this draft") || !strings.Contains(err.Error(), "FAIL deny_tags") {
+		t.Fatalf("err = %v", err)
+	}
+	assertNothingWritten(t, e)
+	ev := e.rec.Events()[0]
+	if ev.Kind != "policy.decision" || ev.Payload["allowed"] != false {
+		t.Errorf("decision event = %+v", ev)
+	}
+}
+
+func TestDraftIsRefusedWhenGrounded(t *testing.T) {
+	e := newEnv(t, contracts.LevelDare)
+	e.deps.StateDir = filepath.Join(e.dir, "state")
+	if err := (killswitch.Switch{Dir: e.deps.StateDir}).Engage("test", "me", fixedAt); err != nil {
+		t.Fatal(err)
+	}
+	err := e.run(e.finding.ID, "--findings", e.findings, "--facts", e.facts)
+	if err == nil || !strings.Contains(err.Error(), "the Referee denied this draft") {
+		t.Fatalf("err = %v", err)
+	}
+	assertNothingWritten(t, e)
+}
+
+func TestDraftIsRefusedWhenRefereeFails(t *testing.T) {
+	e := newEnv(t, contracts.LevelDare)
+	e.deps.Audit = kindFailingSink{"policy.decision"}
+	err := e.run(e.finding.ID, "--findings", e.findings, "--facts", e.facts)
+	if err == nil || !strings.Contains(err.Error(), "audit disk full") {
+		t.Fatalf("err = %v", err)
+	}
+	assertNothingWritten(t, e)
+}
