@@ -101,3 +101,42 @@ func TestMeteredForwardsToolSupport(t *testing.T) {
 		t.Error("provider without ToolCapable reported as tool-capable")
 	}
 }
+
+func TestFakeMatchesOnInputHashIndependentOfSystemPrompt(t *testing.T) {
+	req := Request{Job: contracts.JobRankFindings, System: "v1 of the skill", Messages: []Message{{Role: RoleUser, Content: "the data"}}}
+	key := "input:" + InputHash(req)
+	fsys := fstest.MapFS{
+		"scenario.json": {Data: []byte(`{"job":"rank_findings","prompt_hash":"` + key + `","response":{"which":"scenario"}}`)},
+		"default.json":  {Data: []byte(`{"job":"rank_findings","prompt_hash":"*","response":{"which":"default"}}`)},
+	}
+	f, err := NewFake(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := f.Complete(context.Background(), req)
+	if string(got.JSON) != `{"which":"scenario"}` {
+		t.Fatalf("got %s", got.JSON)
+	}
+	req.System = "v2 of the skill, reworded"
+	got, _ = f.Complete(context.Background(), req)
+	if string(got.JSON) != `{"which":"scenario"}` {
+		t.Fatalf("system prompt change broke the fixture: %s", got.JSON)
+	}
+	req.Messages[0].Content = "other data"
+	got, _ = f.Complete(context.Background(), req)
+	if string(got.JSON) != `{"which":"default"}` {
+		t.Fatalf("other input should fall to the default: %s", got.JSON)
+	}
+}
+
+func TestInputHashIgnoresSystemAndDependsOnMessages(t *testing.T) {
+	a := Request{System: "x", Messages: []Message{{Role: RoleUser, Content: "m"}}}
+	b := Request{System: "y", Messages: []Message{{Role: RoleUser, Content: "m"}}}
+	c := Request{System: "x", Messages: []Message{{Role: RoleUser, Content: "n"}}}
+	if InputHash(a) != InputHash(b) || InputHash(a) == InputHash(c) || len(InputHash(a)) != 64 {
+		t.Fatal("InputHash must cover messages only")
+	}
+	if InputHash(a) == PromptHash(a) {
+		t.Fatal("InputHash and PromptHash must differ")
+	}
+}
