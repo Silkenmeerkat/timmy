@@ -47,7 +47,7 @@ func TestBinaryChecksListJSON(t *testing.T) {
 
 func TestBinaryChecksListRejectsUnknownFormat(t *testing.T) {
 	r := harness.Run(t, t.TempDir(), nil, "checks", "list", "--format", "xml")
-	harness.WantCode(t, r, 1)
+	harness.WantCode(t, r, 2) // usage error
 	if !strings.Contains(r.Stderr, `unknown format "xml"`) {
 		t.Fatalf("stderr = %q", r.Stderr)
 	}

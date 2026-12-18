@@ -273,3 +273,17 @@ func TestRegisterUsesGlobalRegistry(t *testing.T) {
 		t.Fatal("Register must add to the global registry")
 	}
 }
+
+func TestUsageErrorExitsWithUsageCode(t *testing.T) {
+	h := newHarness(t)
+	h.cmds.Register("picky", func(d *Deps) *cobra.Command {
+		return &cobra.Command{Use: "picky", RunE: func(*cobra.Command, []string) error {
+			return UsageError(fmt.Errorf("unknown format %q", "xml"))
+		}}
+	})
+	r := h.run("picky")
+	wantCode(t, r, ExitUsage)
+	if !strings.Contains(r.stderr, `timmy: unknown format "xml"`) {
+		t.Fatalf("stderr = %q", r.stderr)
+	}
+}
