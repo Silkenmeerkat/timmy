@@ -263,3 +263,17 @@ func TestFactIndexConcurrentAdd(t *testing.T) {
 		t.Fatalf("Len = %d, want 50", ix.Len())
 	}
 }
+
+func TestFactIntRangeBoundaries(t *testing.T) {
+	// float64 can represent -2^63 exactly (valid int64) and 2^63 (one past MaxInt64).
+	minF := mustFact(t, rdsRef(), "min", float64(math.MinInt64))
+	if v, ok := minF.Int(); !ok || v != math.MinInt64 {
+		t.Errorf("Int(-2^63) = %v %v, want MinInt64 true", v, ok)
+	}
+	if _, ok := mustFact(t, rdsRef(), "max", math.Exp2(63)).Int(); ok {
+		t.Error("Int(2^63) must be !ok: it overflows int64")
+	}
+	if _, ok := mustFact(t, rdsRef(), "below", -math.Exp2(64)).Int(); ok {
+		t.Error("Int(-2^64) must be !ok")
+	}
+}

@@ -24,22 +24,28 @@ type Story struct {
 // is checked by the brain's validate package, which has the FactIndex.
 func (s Story) Validate() error {
 	const typ = "story"
-	switch {
-	case len(s.FindingIDs) == 0:
+	if len(s.FindingIDs) == 0 {
 		return invalid(typ, "finding_ids", "requires at least one finding id")
-	case firstBlank(s.FindingIDs) >= 0:
+	}
+	if firstBlank(s.FindingIDs) >= 0 {
 		return invalid(typ, "finding_ids", "entry %d is empty", firstBlank(s.FindingIDs))
-	case s.Rank < 1:
+	}
+	if s.Rank < 1 {
 		return invalid(typ, "rank", "must be at least 1, got %d", s.Rank)
-	case blank(s.Headline):
+	}
+	if blank(s.Headline) {
 		return invalid(typ, "headline", "must not be empty")
-	case utf8.RuneCountInString(s.Headline) > MaxHeadlineRunes:
+	}
+	if utf8.RuneCountInString(s.Headline) > MaxHeadlineRunes {
 		return invalid(typ, "headline", "has %d characters, max %d", utf8.RuneCountInString(s.Headline), MaxHeadlineRunes)
-	case blank(s.Narrative):
+	}
+	if blank(s.Narrative) {
 		return invalid(typ, "narrative", "must not be empty")
-	case len(s.CitedFactIDs) == 0:
+	}
+	if len(s.CitedFactIDs) == 0 {
 		return invalid(typ, "cited_fact_ids", "requires at least one fact id")
-	case firstBlank(s.CitedFactIDs) >= 0:
+	}
+	if firstBlank(s.CitedFactIDs) >= 0 {
 		return invalid(typ, "cited_fact_ids", "entry %d is empty", firstBlank(s.CitedFactIDs))
 	}
 	return nil
@@ -54,7 +60,7 @@ type StoryBatch struct {
 func (b StoryBatch) Validate() error {
 	for i, s := range b.Stories {
 		if err := s.Validate(); err != nil {
-			ve := err.(*ValidationError)
+			ve := err.(*ValidationError) //nolint:errorlint // Story.Validate only returns unwrapped *ValidationError
 			ve.Msg = fmt.Sprintf("stories[%d]: %s", i, ve.Msg)
 			return ve
 		}

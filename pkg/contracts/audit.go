@@ -14,12 +14,13 @@ type AuditEvent struct {
 // payload becomes an empty map.
 func NewAuditEvent(at time.Time, kind, actor string, payload map[string]any) (AuditEvent, error) {
 	const typ = "audit_event"
-	switch {
-	case at.IsZero():
+	if at.IsZero() {
 		return AuditEvent{}, invalid(typ, "at", "must be set")
-	case blank(kind):
+	}
+	if blank(kind) {
 		return AuditEvent{}, invalid(typ, "kind", "must not be empty")
-	case blank(actor):
+	}
+	if blank(actor) {
 		return AuditEvent{}, invalid(typ, "actor", "must not be empty")
 	}
 	if payload == nil {

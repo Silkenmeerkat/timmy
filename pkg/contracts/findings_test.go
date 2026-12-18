@@ -24,10 +24,13 @@ func TestSeverity(t *testing.T) {
 }
 
 func TestParseSeverity(t *testing.T) {
-	for in, want := range map[string]Severity{"high": SeverityHigh, "CRITICAL": SeverityCritical, " Low ": SeverityLow} {
-		got, err := ParseSeverity(in)
-		if err != nil || got != want {
-			t.Errorf("ParseSeverity(%q) = %q, %v", in, got, err)
+	for _, tc := range []struct {
+		in   string
+		want Severity
+	}{{"high", SeverityHigh}, {"CRITICAL", SeverityCritical}, {" Low ", SeverityLow}} {
+		got, err := ParseSeverity(tc.in)
+		if err != nil || got != tc.want {
+			t.Errorf("ParseSeverity(%q) = %q, %v", tc.in, got, err)
 		}
 	}
 	_, err := ParseSeverity("severe")
@@ -156,16 +159,17 @@ func TestFindingValidate(t *testing.T) {
 		typ   string
 		field string
 	}{
-		"id mismatch":    {func(f *Finding) { f.ID = "deadbeefdeadbeef" }, "finding", "id"},
-		"check id":       {func(f *Finding) { f.CheckID = "" }, "finding", "check_id"},
-		"resource":       {func(f *Finding) { f.Resource.Kind = "" }, "resource_ref", "kind"},
-		"severity":       {func(f *Finding) { f.Severity = "meh" }, "finding", "severity"},
-		"title":          {func(f *Finding) { f.Title = "" }, "finding", "title"},
-		"detail":         {func(f *Finding) { f.Detail = "" }, "finding", "detail"},
-		"no evidence":    {func(f *Finding) { f.Evidence = []string{} }, "finding", "evidence"},
-		"blank evidence": {func(f *Finding) { f.Evidence = []string{"ok", ""} }, "finding", "evidence"},
-		"blast radius":   {func(f *Finding) { f.BlastRadius = "" }, "finding", "blast_radius"},
-		"remediation":    {func(f *Finding) { f.Remediation = "  " }, "finding", "remediation"},
+		"id mismatch":          {func(f *Finding) { f.ID = "deadbeefdeadbeef" }, "finding", "id"},
+		"check id":             {func(f *Finding) { f.CheckID = "" }, "finding", "check_id"},
+		"resource":             {func(f *Finding) { f.Resource.Kind = "" }, "resource_ref", "kind"},
+		"severity":             {func(f *Finding) { f.Severity = "meh" }, "finding", "severity"},
+		"title":                {func(f *Finding) { f.Title = "" }, "finding", "title"},
+		"detail":               {func(f *Finding) { f.Detail = "" }, "finding", "detail"},
+		"no evidence":          {func(f *Finding) { f.Evidence = []string{} }, "finding", "evidence"},
+		"blank evidence":       {func(f *Finding) { f.Evidence = []string{"ok", ""} }, "finding", "evidence"},
+		"blank first evidence": {func(f *Finding) { f.Evidence = []string{""} }, "finding", "evidence"},
+		"blast radius":         {func(f *Finding) { f.BlastRadius = "" }, "finding", "blast_radius"},
+		"remediation":          {func(f *Finding) { f.Remediation = "  " }, "finding", "remediation"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

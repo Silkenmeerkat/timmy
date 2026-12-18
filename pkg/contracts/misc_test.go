@@ -72,6 +72,11 @@ func TestOutcomeValidate(t *testing.T) {
 	if err := ok.Validate(); err != nil {
 		t.Fatal(err)
 	}
+	zero := ok
+	zero.Success = 0
+	if err := zero.Validate(); err != nil {
+		t.Fatalf("success 0 (total failure) is a valid outcome: %v", err)
+	}
 	cases := map[string]struct {
 		mut   func(*Outcome)
 		field string

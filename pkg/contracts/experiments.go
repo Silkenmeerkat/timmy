@@ -74,18 +74,22 @@ type ExperimentRequest struct {
 // are enforced by the experiments catalog and the Referee.
 func (r ExperimentRequest) Validate() error {
 	const typ = "experiment_request"
-	switch {
-	case blank(r.ID):
+	if blank(r.ID) {
 		return invalid(typ, "id", "must not be empty")
-	case blank(r.FindingID):
+	}
+	if blank(r.FindingID) {
 		return invalid(typ, "finding_id", "must not be empty")
-	case blank(r.Action):
+	}
+	if blank(r.Action) {
 		return invalid(typ, "action", "must not be empty")
-	case !r.Engine.Valid():
+	}
+	if !r.Engine.Valid() {
 		return invalid(typ, "engine", "unknown engine %q", r.Engine)
-	case blank(r.Environment):
+	}
+	if blank(r.Environment) {
 		return invalid(typ, "environment", "must not be empty")
-	case len(r.Targets) == 0:
+	}
+	if len(r.Targets) == 0 {
 		return invalid(typ, "targets", "requires at least one target")
 	}
 	for _, t := range r.Targets {
@@ -93,16 +97,19 @@ func (r ExperimentRequest) Validate() error {
 			return err
 		}
 	}
-	switch {
-	case r.MaxTargets < 1:
+	if r.MaxTargets < 1 {
 		return invalid(typ, "max_targets", "must be at least 1, got %d", r.MaxTargets)
-	case r.MaxCapacityPct < 1 || r.MaxCapacityPct > maxPct:
+	}
+	if r.MaxCapacityPct < 1 || r.MaxCapacityPct > maxPct {
 		return invalid(typ, "max_capacity_pct", "must be 1-%d, got %d", maxPct, r.MaxCapacityPct)
-	case r.DurationS < 1 || r.DurationS > MaxExperimentDurationS:
+	}
+	if r.DurationS < 1 || r.DurationS > MaxExperimentDurationS {
 		return invalid(typ, "duration_s", "must be 1-%d, got %d", MaxExperimentDurationS, r.DurationS)
-	case blank(r.Hypothesis):
+	}
+	if blank(r.Hypothesis) {
 		return invalid(typ, "hypothesis", "must not be empty")
-	case len(r.StopConditions) == 0:
+	}
+	if len(r.StopConditions) == 0 {
 		return invalid(typ, "stop_conditions", "requires at least one stop condition")
 	}
 	for _, s := range r.StopConditions {
@@ -126,12 +133,13 @@ func (d ExperimentDraft) Validate() error {
 	if err := d.Request.Validate(); err != nil {
 		return err
 	}
-	switch {
-	case blank(d.Rendered):
+	if blank(d.Rendered) {
 		return invalid(typ, "rendered", "must not be empty")
-	case blank(d.Filename):
+	}
+	if blank(d.Filename) {
 		return invalid(typ, "filename", "must not be empty")
-	case strings.ContainsAny(d.Filename, `/\`) || d.Filename == "." || d.Filename == "..":
+	}
+	if strings.ContainsAny(d.Filename, `/\`) || d.Filename == "." || d.Filename == ".." {
 		return invalid(typ, "filename", "must be a bare file name, got %q", d.Filename)
 	}
 	return nil

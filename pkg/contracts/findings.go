@@ -48,18 +48,22 @@ type CheckMeta struct {
 // Validate checks required metadata is present.
 func (m CheckMeta) Validate() error {
 	const typ = "check_meta"
-	switch {
-	case blank(m.ID):
+	if blank(m.ID) {
 		return invalid(typ, "id", "must not be empty")
-	case blank(m.Title):
+	}
+	if blank(m.Title) {
 		return invalid(typ, "title", "must not be empty")
-	case blank(m.Provider):
+	}
+	if blank(m.Provider) {
 		return invalid(typ, "provider", "must not be empty")
-	case len(m.ResourceKinds) == 0:
+	}
+	if len(m.ResourceKinds) == 0 {
 		return invalid(typ, "resource_kinds", "requires at least one resource kind")
-	case !m.DefaultSeverity.Valid():
+	}
+	if !m.DefaultSeverity.Valid() {
 		return invalid(typ, "default_severity", "unknown severity %q", m.DefaultSeverity)
-	case blank(m.Docs):
+	}
+	if blank(m.Docs) {
 		return invalid(typ, "docs", "must not be empty")
 	}
 	return nil
@@ -137,20 +141,25 @@ func (f Finding) Validate() error {
 	if want := FindingID(f.CheckID, f.Resource.ID); f.ID != want {
 		return invalid(typ, "id", "got %q, want %q (sha256 of check_id and resource id)", f.ID, want)
 	}
-	switch {
-	case !f.Severity.Valid():
+	if !f.Severity.Valid() {
 		return invalid(typ, "severity", "unknown severity %q", f.Severity)
-	case blank(f.Title):
+	}
+	if blank(f.Title) {
 		return invalid(typ, "title", "must not be empty")
-	case blank(f.Detail):
+	}
+	if blank(f.Detail) {
 		return invalid(typ, "detail", "must not be empty")
-	case len(f.Evidence) == 0:
+	}
+	if len(f.Evidence) == 0 {
 		return invalid(typ, "evidence", "requires at least one fact id")
-	case firstBlank(f.Evidence) >= 0:
+	}
+	if firstBlank(f.Evidence) >= 0 {
 		return invalid(typ, "evidence", "entry %d is empty", firstBlank(f.Evidence))
-	case blank(f.BlastRadius):
+	}
+	if blank(f.BlastRadius) {
 		return invalid(typ, "blast_radius", "must not be empty")
-	case blank(f.Remediation):
+	}
+	if blank(f.Remediation) {
 		return invalid(typ, "remediation", "must not be empty")
 	}
 	return nil

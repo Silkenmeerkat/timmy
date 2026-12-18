@@ -40,14 +40,16 @@ type PolicyDecision struct {
 // Validate checks the decision is complete.
 func (d PolicyDecision) Validate() error {
 	const typ = "policy_decision"
-	switch {
-	case blank(d.RequestID):
+	if blank(d.RequestID) {
 		return invalid(typ, "request_id", "must not be empty")
-	case !d.Level.Valid():
+	}
+	if !d.Level.Valid() {
 		return invalid(typ, "level", "unknown level %d", int(d.Level))
-	case len(d.Reasons) == 0:
+	}
+	if len(d.Reasons) == 0 {
 		return invalid(typ, "reasons", "must list every rule evaluated")
-	case d.RequiredApprovals < 0:
+	}
+	if d.RequiredApprovals < 0 {
 		return invalid(typ, "required_approvals", "must not be negative")
 	}
 	return nil
