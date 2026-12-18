@@ -1,6 +1,7 @@
 package memory
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -35,10 +36,14 @@ func TestCacheMissThenHitThenOverwrite(t *testing.T) {
 }
 
 func TestCacheSurvivesReopen(t *testing.T) {
-	s, _ := newTestStore(t)
+	url := "sqlite://" + filepath.Join(t.TempDir(), "reopen.db")
+	s, err := Open(ctx, url, &testClock{now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
 	_ = s.CachePut(ctx, "k", "v with ünïcode and \n newlines")
 	_ = s.Close()
-	s2, err := Open(ctx, "sqlite://"+dbPathOf(t, s), &testClock{now: t0})
+	s2, err := Open(ctx, url, &testClock{now: t0})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +79,7 @@ func TestOutcomesWindowAndJobFilter(t *testing.T) {
 		}
 		return out
 	}
-	got, err := s.Outcomes(ctx, contracts.JobRankFindings, 30*time.Minute+2*time.Hour)
+	got, err := s.Outcomes(ctx, contracts.JobRankFindings, 30*time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,9 +87,9 @@ func TestOutcomesWindowAndJobFilter(t *testing.T) {
 	if diff := cmp.Diff([]string{"edge", "recent"}, models(got)); diff != "" {
 		t.Fatalf("windowed (-want +got):\n%s", diff)
 	}
-	got, _ = s.Outcomes(ctx, contracts.JobRankFindings, time.Hour)
+	got, _ = s.Outcomes(ctx, contracts.JobRankFindings, 10*time.Minute)
 	if diff := cmp.Diff([]string{"recent"}, models(got)); diff != "" {
-		t.Fatalf("1h (-want +got):\n%s", diff)
+		t.Fatalf("10m (-want +got):\n%s", diff)
 	}
 	all, _ := s.Outcomes(ctx, contracts.JobRankFindings, 0)
 	if diff := cmp.Diff([]string{"old", "edge", "recent"}, models(all)); diff != "" {
@@ -164,7 +169,7 @@ func TestKVFailuresSurface(t *testing.T) {
 			return s.RecordOutcome(ctx, outcome(contracts.JobRankFindings, "m", 1))
 		}},
 		"Outcomes": {func(s *Store) { _ = s.RecordOutcome(ctx, outcome(contracts.JobRankFindings, "m", 1)) }, func(s *Store) error {
-			_, err := s.Outcomes(ctx, contracts.JobRankFindings, time.Hour)
+			_, err := s.Outcomes(ctx, contracts.JobRankFindings, 10*time.Minute)
 			return err
 		}},
 		"RecordEval": {nil, func(s *Store) error {
