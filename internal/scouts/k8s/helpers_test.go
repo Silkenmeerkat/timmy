@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	dynamicfake "k8s.io/client-go/dynamic/fake"
@@ -138,3 +139,8 @@ func checkFacts(t *testing.T, got facts, cases []factCase) {
 		}
 	}
 }
+
+var (
+	metaGet    = metav1.GetOptions{}
+	metaUpdate = metav1.UpdateOptions{}
+)
