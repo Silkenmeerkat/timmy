@@ -293,3 +293,34 @@ func TestEvalCommandUsesTheWiredProviderFactory(t *testing.T) {
 		t.Fatalf("err = %v", r.err)
 	}
 }
+
+func TestEvalCommandReportsCorruptRecordFiles(t *testing.T) {
+	dir, state := jobSkillDir(t), t.TempDir()
+	cfg := config.Config{Skills: config.Skills{Paths: []string{dir}}}
+	corrupt := filepath.Join(state, "corrupt.jsonl")
+	if err := os.WriteFile(corrupt, []byte("{nope\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	base := []string{"eval", "ranking-resilience-findings", "--models", "m", "--replay", writeReplay(t, goodReplay)}
+	// The qualification file is corrupt: appending succeeds, reading back fails.
+	r := execSkills(t, cfg, state, emptyEnv(), append(base, "--results", corrupt)...)
+	if r.err == nil || !strings.Contains(r.err.Error(), "line 1") {
+		t.Errorf("corrupt results err = %v", r.err)
+	}
+	r = execSkills(t, cfg, state, emptyEnv(), append(base, "--baseline-results", corrupt)...)
+	if r.err == nil || !strings.Contains(r.err.Error(), "line 1") {
+		t.Errorf("corrupt baselines err = %v", r.err)
+	}
+}
+
+func TestEvalCommandReportsUnopenableSkillDirectories(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Config{Skills: config.Skills{Paths: []string{file}}}
+	r := execSkills(t, cfg, t.TempDir(), emptyEnv(), "eval", "x", "--models", "m", "--replay", writeReplay(t, goodReplay))
+	if r.err == nil || !strings.Contains(r.err.Error(), "opening skills directory") {
+		t.Fatalf("err = %v", r.err)
+	}
+}
