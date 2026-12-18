@@ -1,0 +1,42 @@
+{
+  "description": "Timmy draft: rds.failover on arn:aws:rds:eu-west-1:123456789012:db:orders (finding 0123456789abcdef). Hypothesis: It survives.",
+  "targets": {
+    "Target": {
+      "resourceType": "aws:rds:db",
+      "resourceTags": {
+        "team": "payments",
+        "timmy": "allowed"
+      },
+      "selectionMode": "COUNT(1)"
+    }
+  },
+  "actions": {
+    "Run": {
+      "actionId": "aws:rds:reboot-db-instances",
+      "description": "Reboot a Multi-AZ DB instance with forced failover.",
+      "parameters": {
+        "forceFailover": "true"
+      },
+      "targets": {
+        "DBInstances": "Target"
+      }
+    }
+  },
+  "stopConditions": [
+    {
+      "source": "aws:cloudwatch:alarm",
+      "value": "arn:aws:cloudwatch:eu-west-1:123456789012:alarm:stop"
+    }
+  ],
+  "roleArn": "arn:aws:iam::123456789012:role/REPLACE_ME_FIS_EXPERIMENT_ROLE",
+  "tags": {
+    "timmy:action": "rds.failover",
+    "timmy:draft": "true",
+    "timmy:finding": "0123456789abcdef",
+    "timmy:request": "req-rds.failover"
+  },
+  "experimentOptions": {
+    "accountTargeting": "single-account",
+    "emptyTargetResolutionMode": "fail"
+  }
+}

@@ -1,0 +1,363 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.5",
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_db_instance.main",
+          "mode": "managed",
+          "type": "aws_db_instance",
+          "name": "main",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "identifier": "orders-prod",
+            "engine": "postgres",
+            "multi_az": false,
+            "backup_retention_period": 0,
+            "deletion_protection": false,
+            "storage_encrypted": false,
+            "replicate_source_db": null,
+            "tags": {
+              "env": "prod",
+              "team": "orders"
+            },
+            "tags_all": {
+              "env": "prod",
+              "team": "orders"
+            }
+          }
+        },
+        {
+          "address": "aws_db_instance.reader",
+          "mode": "managed",
+          "type": "aws_db_instance",
+          "name": "reader",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "identifier": "orders-prod-reader",
+            "engine": "postgres",
+            "multi_az": false,
+            "deletion_protection": false,
+            "storage_encrypted": false,
+            "replicate_source_db": "orders-prod"
+          }
+        },
+        {
+          "address": "aws_s3_bucket.logs",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "logs",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "force_destroy": false,
+            "object_lock_enabled": false,
+            "tags": null
+          }
+        },
+        {
+          "address": "aws_s3_bucket.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "assets",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "bucket": "acme-assets",
+            "force_destroy": false,
+            "object_lock_enabled": false
+          }
+        },
+        {
+          "address": "aws_s3_bucket_versioning.logs",
+          "mode": "managed",
+          "type": "aws_s3_bucket_versioning",
+          "name": "logs",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "versioning_configuration": [
+              {
+                "status": "Suspended",
+                "mfa_delete": null
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_s3_bucket_public_access_block.logs",
+          "mode": "managed",
+          "type": "aws_s3_bucket_public_access_block",
+          "name": "logs",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "block_public_acls": true,
+            "block_public_policy": false,
+            "ignore_public_acls": true,
+            "restrict_public_buckets": false
+          }
+        },
+        {
+          "address": "aws_s3_bucket_lifecycle_configuration.logs",
+          "mode": "managed",
+          "type": "aws_s3_bucket_lifecycle_configuration",
+          "name": "logs",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "rule": [
+              {
+                "id": "expire-old",
+                "status": "Enabled"
+              },
+              {
+                "id": "abort-mpu",
+                "status": "Disabled"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_nat_gateway.egress",
+          "mode": "managed",
+          "type": "aws_nat_gateway",
+          "name": "egress",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "subnet_id": "subnet-0a1b2c",
+            "connectivity_type": "public"
+          }
+        },
+        {
+          "address": "data.aws_caller_identity.current",
+          "mode": "data",
+          "type": "aws_caller_identity",
+          "name": "current",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {}
+        },
+        {
+          "address": "aws_instance.ignored",
+          "mode": "managed",
+          "type": "aws_instance",
+          "name": "ignored",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "ami": "ami-123"
+          }
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.web",
+          "resources": [
+            {
+              "address": "module.web.aws_autoscaling_group.web",
+              "mode": "managed",
+              "type": "aws_autoscaling_group",
+              "name": "web",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "values": {
+                "min_size": 1,
+                "max_size": 1,
+                "desired_capacity": 1,
+                "availability_zones": [
+                  "eu-west-1a"
+                ],
+                "health_check_type": "EC2"
+              }
+            },
+            {
+              "address": "module.web.aws_elasticache_replication_group.sessions",
+              "mode": "managed",
+              "type": "aws_elasticache_replication_group",
+              "name": "sessions",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "values": {
+                "num_cache_clusters": 1,
+                "automatic_failover_enabled": false,
+                "multi_az_enabled": false
+              }
+            }
+          ],
+          "child_modules": [
+            {
+              "address": "module.web.module.deep",
+              "resources": [
+                {
+                  "address": "module.web.module.deep.aws_nat_gateway.spare[0]",
+                  "mode": "managed",
+                  "type": "aws_nat_gateway",
+                  "name": "spare",
+                  "index": 0,
+                  "provider_name": "registry.terraform.io/hashicorp/aws",
+                  "values": {
+                    "subnet_id": "subnet-0d4e5f",
+                    "connectivity_type": "private"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "aws_db_instance.main",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "main",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "identifier": "orders-prod"
+        },
+        "after_unknown": {
+          "arn": true,
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "aws_s3_bucket.logs",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "logs",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "force_destroy": false
+        },
+        "after_unknown": {
+          "bucket": true,
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "aws_s3_bucket_lifecycle_configuration.logs",
+      "mode": "managed",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "logs",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "bucket": true,
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "aws_db_instance.reader",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "reader",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {},
+        "after": {},
+        "after_unknown": {
+          "backup_retention_period": true
+        }
+      }
+    },
+    {
+      "address": "aws_db_instance.old",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "old",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "identifier": "old"
+        },
+        "after": null,
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_s3_bucket.logs",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "logs",
+          "expressions": {}
+        },
+        {
+          "address": "aws_s3_bucket_versioning.logs",
+          "mode": "managed",
+          "type": "aws_s3_bucket_versioning",
+          "name": "logs",
+          "expressions": {
+            "bucket": {
+              "references": [
+                "aws_s3_bucket.logs.id",
+                "aws_s3_bucket.logs"
+              ]
+            }
+          }
+        },
+        {
+          "address": "aws_s3_bucket_public_access_block.logs",
+          "mode": "managed",
+          "type": "aws_s3_bucket_public_access_block",
+          "name": "logs",
+          "expressions": {
+            "bucket": {
+              "references": [
+                "aws_s3_bucket.logs.id",
+                "aws_s3_bucket.logs"
+              ]
+            }
+          }
+        },
+        {
+          "address": "aws_s3_bucket_lifecycle_configuration.logs",
+          "mode": "managed",
+          "type": "aws_s3_bucket_lifecycle_configuration",
+          "name": "logs",
+          "expressions": {
+            "bucket": {
+              "references": [
+                "aws_s3_bucket.logs.id",
+                "aws_s3_bucket.logs"
+              ]
+            }
+          }
+        }
+      ],
+      "module_calls": {
+        "web": {
+          "source": "./modules/web",
+          "module": {
+            "resources": [
+              {
+                "address": "aws_autoscaling_group.web",
+                "mode": "managed",
+                "type": "aws_autoscaling_group",
+                "name": "web",
+                "expressions": {}
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

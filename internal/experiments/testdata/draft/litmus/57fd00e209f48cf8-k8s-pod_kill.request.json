@@ -1,0 +1,26 @@
+{
+  "id": "6ddfb71bc345ac49",
+  "finding_id": "57fd00e209f48cf8",
+  "action": "k8s.pod_kill",
+  "engine": "litmus",
+  "environment": "staging",
+  "targets": [
+    {
+      "provider": "k8s",
+      "kind": "apps/v1/Deployment",
+      "id": "shop/checkout",
+      "environment": "staging"
+    }
+  ],
+  "max_targets": 1,
+  "max_capacity_pct": 33,
+  "duration_s": 300,
+  "hypothesis": "If pods of shop/checkout are killed, the workload keeps serving and replacement pods are ready within 300s.",
+  "stop_conditions": [
+    {
+      "kind": "prometheus_query",
+      "ref": "REPLACE_ME_PROMQL",
+      "threshold": "REPLACE_ME"
+    }
+  ]
+}

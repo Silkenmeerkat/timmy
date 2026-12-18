@@ -1,0 +1,42 @@
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: timmy-k8s-pod-kill-57fd00e2
+  namespace: shop
+  annotations:
+    timmy.dev/finding-id: 57fd00e209f48cf8
+    timmy.dev/hypothesis: If pods of shop/checkout are killed, the workload keeps serving and replacement pods are ready within 300s.
+    timmy.dev/request-id: 6ddfb71bc345ac49
+spec:
+  engineState: active
+  annotationCheck: "false"
+  appinfo:
+    appns: shop
+    applabel: app=checkout
+    appkind: deployment
+  chaosServiceAccount: REPLACE_ME_LITMUS_SERVICE_ACCOUNT
+  experiments:
+    - name: pod-delete
+      spec:
+        components:
+          env:
+            - name: TOTAL_CHAOS_DURATION
+              value: "300"
+            - name: PODS_AFFECTED_PERC
+              value: "33"
+            - name: FORCE
+              value: "false"
+        probe:
+          - name: http-health
+            type: httpProbe
+            mode: Continuous
+            httpProbe/inputs:
+              url: http://REPLACE_ME_SERVICE.shop.svc.cluster.local:8080/healthz
+              method:
+                get:
+                  criteria: ==
+                  responseCode: "200"
+            runProperties:
+              probeTimeout: 5s
+              interval: 5s
+              retry: 1

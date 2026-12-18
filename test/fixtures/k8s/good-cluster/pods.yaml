@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: web-0, namespace: shop, labels: {app: web}}
+spec: {nodeName: node-a, containers: [{name: app, image: "nginx:1.27.1"}]}
+status: {phase: Running}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: web-1, namespace: shop, labels: {app: web}}
+spec: {nodeName: node-b, containers: [{name: app, image: "nginx:1.27.1"}]}
+status: {phase: Running}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: web-2, namespace: shop, labels: {app: web}}
+spec: {nodeName: node-c, containers: [{name: app, image: "nginx:1.27.1"}]}
+status: {phase: Running}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: db-0, namespace: shop, labels: {app: db}}
+spec: {nodeName: node-a, containers: [{name: postgres, image: "postgres:16.4"}]}
+status: {phase: Running}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: db-1, namespace: shop, labels: {app: db}}
+spec: {nodeName: node-b, containers: [{name: postgres, image: "postgres:16.4"}]}
+status: {phase: Running}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: db-2, namespace: shop, labels: {app: db}}
+spec: {nodeName: node-c, containers: [{name: postgres, image: "postgres:16.4"}]}
+status: {phase: Running}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: web-old, namespace: shop, labels: {app: web}}
+spec: {nodeName: node-a, containers: [{name: app, image: "nginx:1.26"}]}
+status: {phase: Succeeded}

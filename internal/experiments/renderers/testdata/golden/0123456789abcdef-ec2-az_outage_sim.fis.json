@@ -1,0 +1,51 @@
+{
+  "description": "Timmy draft: ec2.az_outage_sim on arn:aws:ec2:eu-west-1:123456789012:instance/i-0abc (finding 0123456789abcdef). Hypothesis: It survives.",
+  "targets": {
+    "Target": {
+      "resourceType": "aws:ec2:instance",
+      "resourceTags": {
+        "team": "payments",
+        "timmy": "allowed"
+      },
+      "filters": [
+        {
+          "path": "Placement.AvailabilityZone",
+          "values": [
+            "REPLACE_ME_AZ"
+          ]
+        }
+      ],
+      "selectionMode": "COUNT(1)"
+    }
+  },
+  "actions": {
+    "Run": {
+      "actionId": "aws:ec2:stop-instances",
+      "description": "Stop tagged EC2 instances in one Availability Zone and restart them afterwards, simulating a zone power interruption.",
+      "parameters": {
+        "completeIfInstancesTerminated": "true",
+        "startInstancesAfterDuration": "PT2M"
+      },
+      "targets": {
+        "Instances": "Target"
+      }
+    }
+  },
+  "stopConditions": [
+    {
+      "source": "aws:cloudwatch:alarm",
+      "value": "arn:aws:cloudwatch:eu-west-1:123456789012:alarm:stop"
+    }
+  ],
+  "roleArn": "arn:aws:iam::123456789012:role/REPLACE_ME_FIS_EXPERIMENT_ROLE",
+  "tags": {
+    "timmy:action": "ec2.az_outage_sim",
+    "timmy:draft": "true",
+    "timmy:finding": "0123456789abcdef",
+    "timmy:request": "req-ec2.az_outage_sim"
+  },
+  "experimentOptions": {
+    "accountTargeting": "single-account",
+    "emptyTargetResolutionMode": "fail"
+  }
+}

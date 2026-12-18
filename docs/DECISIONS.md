@@ -48,3 +48,138 @@ gremlins needs `--timeout-coefficient 30` (its default timeout is derived from a
 
 ### D-014 — Coverage exclusions live in .testcoverage.yml
 The original "coverage-exceptions.txt" idea is replaced by the `exclude` list in `.testcoverage.yml` (only `test/` and `tools/`). Any new entry needs a justification comment and orchestrator approval.
+
+## WP-D
+
+### D-D1 — Check engine semantics
+`engine.Run(ctx, facts, cfg, checks)` runs checks sequentially in the given order (`check.All()` is sorted by id, so scans are deterministic) and returns `([]Finding, []CheckError)`. Disabled checks are skipped silently. Severity overrides replace `Finding.Severity` before validation. A check that returns an error, panics, emits an invalid finding, or emits a finding whose `CheckID` is not its own contributes no findings at all and yields one `CheckError`. Duplicate finding ids: the first wins. Output order: severity desc, title, id. After ctx cancellation each not-yet-started enabled check is reported with `ctx.Err()`; running checks are not interrupted (checks are pure functions over an in-memory index).
+
+### D-D2 — `checks list` lives in internal/checks/engine
+The command registers itself via `cli.Register` from the engine package's `init()` (blank import in `cmd/timmy/packs.go`). Formats: `table` (default), `md` (stable, for generating docs/CHECKS.md), `json`. An unknown `--format` exits 1 because `cli.withCode` is unexported (see follow-ups).
+
+### D-D3 — "Build your own timmy" (community check packs)
+Community packs are ordinary Go modules that register checks from `init()` (`check.Register(check.Func(meta, fn))`) and are linked in at compile time (D-002). Recipe: clone/fork timmy, add the pack's blank import to `cmd/timmy/packs.go` (e.g. `_ "github.com/example/timmy-checks-acme"`), `go get` it, then `go build -o timmy ./cmd/timmy`. `timmy checks list` shows the pack's checks. `internal/cli` is not importable from other modules, so a pack author cannot write their own `main` yet; revisit by exposing a public entry point if community packs take off.
+## WP-M
+
+### D-M1 — Referee API and fail-closed behaviour
+`referee.Evaluate(ctx, req, cfg, rctx)` always returns a `PolicyDecision`. On any OPA preparation/evaluation error, undefined result, malformed result or audit failure the decision is a denial with a `DENY referee: ...` / `DENY audit: ...` reason and a non-nil error is returned alongside it. `Context` carries `KillSwitch killswitch.State`, `Catalog map[string]struct{}` (no import of internal/experiments), `Now time.Time` and `Audit audit.Sink` (nil discards). The query is prepared once (`sync.OnceValues`). Every evaluation emits a `policy.decision` audit event (actor `timmy`, timestamp `rctx.Now`) with request/finding id, action, environment, verdict, level and all reasons. An event that cannot be recorded denies the request (no unaudited approval).
+
+### D-M2 — Reason format and rule ids
+Each reason is `PASS|FAIL|INFO <rule_id>: <message>` followed by a final `ALLOW decision: draft only` or `DENY decision: N rule(s) failed`. Rule ids: level_min, level_max, catalog, targets_present, deny_tags, protected_env, capacity, duration, stop_conditions, kill_switch, business_hours. Rules pass only on positive evidence, so malformed input fails closed inside Rego too. Reasons never echo request strings (action, ids, tag values); deny-tag hits are reported by target index.
+
+### D-M3 — business_hours_only is informational
+Drafts do not run, so being outside Mon-Fri 09:00-17:00 (wall clock of `Context.Now`'s location) yields an `INFO business_hours` reason and never denies a draft. It is intended to gate execution in M3.
+
+### D-M4 — Additions beyond the original nine rules
+(a) A request with no targets is denied (`targets_present`); (b) `max_capacity_pct < 1` and `duration_s < 1` are denied alongside the upper limits; (c) protected-environment check covers both the request environment and each target's environment; protected set is `cfg.Environments[*].Protected`. `policy.allow_tags` is not consulted in v0.1.
+
+### D-M5 — OPA dependency
+`github.com/open-policy-agent/opa` v1.23.3 (module path `.../opa/v1/...`), Rego v1 syntax. Rego unit tests (`policies/timmy_test.rego`) run through OPA's `tester` package from a Go test; gremlins cannot mutate Rego, so Rego boundary mutations were verified manually (13/13 killed).
+
+## WP-C
+
+### D-C1 — Terraform JSON parsed with hashicorp/terraform-json v0.29.0
+State and plan documents are decoded with `github.com/hashicorp/terraform-json` (`tfjson.State`, `tfjson.Plan`), which also validates `format_version`. A document with `planned_values` is a plan, anything else is a state. Only managed resources are mapped; data sources are skipped.
+
+### D-C2 — Kinds and keys mirror the AWS scout; parity is tested
+Kinds: `rds.db_instance`, `rds.db_cluster`, `s3.bucket`, `ec2.autoscaling_group`, `elasticache.replication_group`, `ec2.nat_gateway`. Keys follow the original WP-A spec (`backup.retention_days`, `backup.pitr_enabled`, `multi_az`, `read_replicas.count`, `versioning.status`, `public_access_block.*`, `lifecycle.rules_count`, `object_lock.enabled`, `azs`, `num_nodes`, ...). Until WP-A's `test/fixtures/aws/fact_keys.json` exists, the parity test reads `test/fixtures/terraform/aws_fact_keys.json`, which is a stand-in derived from the spec; it prefers the AWS file when present. The test fails if Terraform emits a kind or a key (other than `tf.*`) that the AWS list lacks, so any naming drift between WP-A and WP-C surfaces at merge. The stand-in file can be deleted once WP-A merges.
+
+### D-C3 — Unknown values make no claim
+In a plan, attributes that are unknown until apply (`after_unknown`) produce no fact, rather than a default that could trigger a false finding. Examples: `backup_retention_period` unknown yields neither `backup.retention_days` nor `backup.pitr_enabled`; an ASG with no `availability_zones` (spread defined by subnets) yields no `azs`. Absent-but-known attributes use Terraform defaults (booleans false, retention 0, health check `EC2`, NAT connectivity `public`).
+
+### D-C4 — S3 sub-resources are joined to their bucket
+`aws_s3_bucket_versioning`, `_public_access_block` and `_lifecycle_configuration` join to a bucket by `bucket` name (matching the bucket's `bucket` or `id`), or, when the name is unknown until apply, by the references in the plan's `configuration` (module-prefixed). First joined resource wins. With no joined resource the bucket reports `versioning.status` from the legacy inline `versioning` block (else `Disabled`), `public_access_block.*` false and `lifecycle.rules_count` 0. `encryption.enabled` is deliberately not emitted: S3 encrypts by default and `aws_s3_bucket_server_side_encryption_configuration` is not in scope, so absence would be a false negative.
+
+### D-C5 — tf.source carries file and address, not line numbers
+`terraform show -json` contains no source positions. The `tf.source` fact holds `file` (the input path), `document` (state|plan), `address`, `type`, `module` and plan `actions`. SARIF output can map the address to a line later using the HCL files; the scout never reads `.tf` sources.
+
+### D-C6 — Failures are per file
+A file that cannot be read or parsed is reported in the joined error returned by `Collect`; facts from the other files are still emitted. `New` fails when `state_files` is empty or no clock is supplied.
+## WP-O
+- **Reward normalisation:** `reward = clip(success - cost_weight*min(1, cost_usd/0.05) - latency_weight*min(1, latency_ms/30000), 0, 1)`. The two scales are exported constants (`router.CostScaleUSD`, `router.LatencyScaleMS`), not config fields, because config is frozen; revisit if operators need to tune them. Both weights default to 0, so success alone drives routing until opted in.
+- **Posterior:** uniform Beta(1,1) prior plus the last `window` outcomes per (job, model); each outcome adds `r` to alpha and `1-r` to beta. Models with no history therefore have a wide posterior and get tried.
+- **Explore floor:** the leader is the eligible model with the highest posterior mean. With probability `explore_floor` a non-leader is chosen uniformly; otherwise one Beta draw per eligible model, highest wins. So the leader never gets more than `1 - explore_floor` of traffic.
+- **Qualification gate:** eligible iff the latest eval result for (job, model) has `passed/total >= 0.8` (`router.MinPassRate`). Until WP-Q exists the router reads the JSONL format documented in `internal/brain/router/doc.go` (`test/fixtures/router/eval_results.jsonl`): `{"skill","job","model","passed","total"}`. WP-Q should write exactly this (or replace `EvalResults` with an adapter that satisfies `router.Qualifications`).
+- **Shadow models** (`llm.router.shadow`) are excluded from `Choose`, are not qualification-gated (their output is never used), and are exposed by `Router.Shadows()`. The caller runs them, scores the output and calls `Record`. A shadow's outcomes build its posterior, so promoting it is a config change.
+- **No eligible model:** `Choose` returns an error wrapping `router.ErrNoEligibleModel`; callers fall back to deterministic output.
+- **Seams:** `router.OutcomeStore` (`Record`, `Recent(job, model, n)`) is what WP-N must implement; `router.MemoryStore` is the in-memory version. Scorers take plain booleans/counts so the router imports no other WP.
+- **`timmy models stats`:** reads outcomes from `--outcomes <file.jsonl>` (one `contracts.Outcome` per line) until M2 swaps in the database. It applies the configured window and weights and ranks models per job by posterior mean.
+- **Gamma sampler** requires shape >= 1 (always true for the posteriors), so Marsaglia-Tsang needs no shape<1 boost branch.
+## WP-H
+
+### D-H1 — Fallback templates carry four placeholders
+Every `lines.yaml` template must contain `{resource}`, `{evidence}`, `{blast}` and `{fix}` so that each jab names all four. `ParseLines` rejects anything else and also runs `Lint` on every template. Evidence is the Finding's `Detail`; resource is `Resource.ID`.
+
+### D-H2 — Serious fallback is a fixed plain template, never escalated
+Serious findings render `Not joking: <resource> <evidence>. Blast radius: <blast>. Fix: <fix>.` at any attitude and are not grudge-escalated.
+
+### D-H3 — Validator accepts several shapes
+`skills/writing-timmy-voice/scripts.Validate` takes a string, `Voiced{Text, Serious}`, a map with `text` and optional `serious`, a `contracts.Story` or a `contracts.StoryBatch`. Stories carry no serious flag, so story text is linted as non-serious. It adds no rules of its own: it calls `persona.Lint`.
+
+### D-H4 — Slur list is stored as sha256 hashes
+Slur tokens are matched by hash of the lowercase token so the repository carries no slurs in plaintext.
+
+### D-H5 — Attitude sections are `## Level N` headings in ATTITUDES.md
+`persona.Voice.Guide` reads ATTITUDES.md through `skills.Loader.ReadFile` and extracts the `## Level N` section; serious findings load SERIOUS.md instead; attitude 0 never touches the loader.
+## WP-N
+
+- **Portable schema, no auto-increment.** Integer keys (scans, audit_events, router_outcomes, skill_evals) are allocated as `MAX(id)+1` under a store mutex, timestamps are BIGINT unix nanoseconds, JSON documents are TEXT. One migration set runs unchanged on SQLite and Postgres (proved by the shared `internal/memory/storetest` suite). Trade-off: a single writer process per database; two processes writing concurrently to Postgres could collide on a key (primary key makes it fail loudly, not corrupt).
+- **Migrator.** Embedded `migrations/*.sql`, split on `;`, one transaction per migration, `schema_migrations(version, applied_at)`.
+- **Findings history.** Finding ids are stable (check+resource), so `findings` is one row per id with first_seen/last_seen/times_seen/status. Open findings absent from a scan become `fixed`; a fixed finding that returns reopens; `Dismiss`ed findings stay dismissed. Re-recording the same scan does not double count. A scan that only covers some providers would mark the others fixed: callers should record per full scan.
+- **Router seam.** `*Store` satisfies `router.OutcomeStore` (`Record`, `Recent`) and `audit.Sink`. Skill evals use the router's `{skill, job, model, passed, total}` shape. Cache values are strings.
+- **Audit.** `AuditLog` exposes only `Append` and `Events`; a reflection test pins that, and a recording-driver test asserts no mutating SQL touches audit_events.
+- **Test seams.** `jsonMarshal` and `migrationSource` are package vars so tests can inject failures; a fault-injecting `database/sql` driver fails every DB step in turn to cover and verify all error paths.
+## WP-L
+
+### D-L01 — Package layout
+`internal/experiments` (catalog, embedded `catalog.yaml`), `internal/experiments/renderers` (FIS, Chaos Mesh, Litmus, Toxiproxy), `internal/experiments/draft` (`For`, `Refine`, the `draft` command). The skill validator at `skills/drafting-chaos-experiments/scripts/validate.go` calls `experiments.Default().Validate` and `experiments.CheckHypothesis`.
+
+### D-L02 — Catalog extras
+Each action also has `alt_engines` (Litmus for `k8s.pod_kill`, `k8s.cpu_stress`, `k8s.network_delay`, selectable with `timmy draft --engine litmus`), a `hypothesis` template (`{resource}`, `{duration}`; keeps prose out of Go) and `params` with typed defaults that renderers read (ExperimentRequest has no free-form params). The loader rejects destructive actions, unknown engines, duplicate ids, and ids or resource kinds naming delete-like verbs or snapshot/backup/volume nouns. Resource kinds are provisional until WP-A/WP-B publish theirs; `ec2.subnet` is assumed for `network.blackhole_az`.
+
+### D-L03 — Placeholders, not guesses
+Drafts carry `REPLACE_ME_*` placeholders (stop alarm ARN, PromQL, FIS role, AZ, CIDR, Litmus service account and probe URL, Toxiproxy proxy name). A human fills them before anyone runs a draft. Request ids are `sha256(finding_id NUL action)[:16]`.
+
+### D-L04 — Refinement is hypothesis-only and enforced
+`draft.Refiner` returns a whole ExperimentRequest; `draft.Refine` rejects it unless every field except `hypothesis` equals the deterministic draft, and the hypothesis passes `experiments.CheckHypothesis` (one line, at most 400 characters). The orchestrator wires an LLM-backed Refiner (JobType DRAFT_EXPERIMENT) and the skill validator to it.
+
+### D-L05 — `timmy draft` inputs until `scan` exists (M2)
+`timmy draft <finding-id> --findings <file.json> --facts <file.json>`: JSON arrays of `contracts.Finding` and `contracts.Fact`. Writes `<out_dir>/experiments/<finding>-<action>.<engine>.<ext>` plus `<finding>-<action>.request.json`. Level 0 refuses (exit 1); the Referee must ALLOW before any file is written (a non-nil Referee error is a refusal); an unknown finding id is a usage error (exit 2); audit events `policy.decision` and `experiment.drafted` are recorded. Nothing is executed.
+
+### D-L06 — FIS target selection
+Targets are tag-based using the first target's tags, otherwise listed by ARN. `selectionMode` is `COUNT(max_targets)`. Kubernetes label selectors use the target's tags, else `app=<name>`.
+## WP-B
+
+### D-B1 — client-go v0.37.4
+The newest k8s.io/client-go, api and apimachinery whose go.mod `go` directive is <= 1.26 (v0.38 needs Go 1.27). testcontainers-go and its k3s module are v0.45.0. Bump client-go together with the Go toolchain.
+
+### D-B2 — Environment: context mapping beats the `env` label
+`ResourceRef.Environment` is the config environment that lists the kube context; only when the context is unmapped does the object's own `env` label apply. Labels are editable by anyone with write access to the workload, so they must not downgrade a protected environment that config says a context belongs to.
+
+### D-B3 — Context name in `ResourceRef.Account`
+Kubernetes ids ("namespace/name") collide across clusters, so the kube context name is stored in `Account`. In-cluster runs have no context name and leave it empty. Fact ids hash only (resource id, key), so facts from two clusters with identical ids still collide in a FactIndex; flagged for the orchestrator.
+
+### D-B4 — Fact vocabulary and `FactKeys`
+`k8s.FactKeys` (kind -> keys, per-container keys as `containers.*.<key>`) is the contract for WP-F; a test keeps it equal to what the scout emits for the good and bad fixtures. Absent optional values are JSON null (requests/limits, tag of a digest-only image, node zone), never omitted, so checks can tell "unset" from "not collected". Images without tag and digest report tag `latest`. `placement.*` counts only non-terminal pods bound to a node. `pdb.covered` matches the PDB selector against the pod template labels in the same namespace (an empty selector covers everything, an invalid one nothing). Extras beyond the plan: `hpa.covered`, `pdb.names`, `placement.pods`, `service.selected_pods`.
+
+### D-B5 — Errors and permission gaps
+A forbidden list is audited as `scout.permission_gap` (payload scout, context, resource) and skipped; any other list/connect error is collected and returned joined while the rest is still scanned. A NotFound on Certificates means cert-manager is not installed and is silent. The first invalid fact (e.g. zero clock) stops further emission for that context to avoid a flood of identical errors.
+
+### D-B6 — RBAC cross-check uses the fake clients' recorded actions
+`docs/rbac/timmy-viewer.yaml` is compared to the (group, resource, verb) triples the scout actually issued against the client-go fakes, both ways (no ungranted call, no unused list grant). The scout only issues `list`; `get`/`watch` are granted per the plan.
+
+### D-B7 — Integration tests tweak fixtures for a real control plane
+k3s ignores status on create and runs real controllers, so the test applier skips terminal pods and gives workload templates and unbound pods an unsatisfiable nodeSelector; fixture nodes are API-only Node objects with zone labels set by the test. A minimal Certificate CRD is installed for the cert-manager case.
+## Open follow-ups (orchestrator)
+
+- [ ] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)
+- [ ] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
+- [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
+- [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
+- [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
+
+- [ ] Memory: fixed-detection assumes each scan covers every provider; a partial scan (`--only terraform`) would wrongly mark other open findings fixed. Scope fixed-detection to the providers a scan ran before M2 wires `scan`. (WP-N)
+- [ ] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
+- [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
+- [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
+- [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)

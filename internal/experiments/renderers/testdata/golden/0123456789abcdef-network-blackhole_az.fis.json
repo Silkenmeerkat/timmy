@@ -1,0 +1,43 @@
+{
+  "description": "Timmy draft: network.blackhole_az on arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-1 (finding 0123456789abcdef). Hypothesis: It survives.",
+  "targets": {
+    "Target": {
+      "resourceType": "aws:ec2:subnet",
+      "resourceTags": {
+        "team": "payments",
+        "timmy": "allowed"
+      },
+      "selectionMode": "COUNT(1)"
+    }
+  },
+  "actions": {
+    "Run": {
+      "actionId": "aws:network:disrupt-connectivity",
+      "description": "Deny traffic to and from the tagged subnets of one Availability Zone for a bounded time.",
+      "parameters": {
+        "duration": "PT2M",
+        "scope": "all"
+      },
+      "targets": {
+        "Subnets": "Target"
+      }
+    }
+  },
+  "stopConditions": [
+    {
+      "source": "aws:cloudwatch:alarm",
+      "value": "arn:aws:cloudwatch:eu-west-1:123456789012:alarm:stop"
+    }
+  ],
+  "roleArn": "arn:aws:iam::123456789012:role/REPLACE_ME_FIS_EXPERIMENT_ROLE",
+  "tags": {
+    "timmy:action": "network.blackhole_az",
+    "timmy:draft": "true",
+    "timmy:finding": "0123456789abcdef",
+    "timmy:request": "req-network.blackhole_az"
+  },
+  "experimentOptions": {
+    "accountTargeting": "single-account",
+    "emptyTargetResolutionMode": "fail"
+  }
+}

@@ -89,6 +89,10 @@ func (e *exitError) Error() string { return e.err.Error() }
 
 func withCode(code int, err error) error { return &exitError{code: code, err: err} }
 
+// UsageError marks err as a usage mistake (bad flag value, wrong arguments): the
+// process exits with ExitUsage.
+func UsageError(err error) error { return withCode(ExitUsage, err) }
+
 func run(ctx context.Context, args []string, o options) int {
 	d := &Deps{Clock: o.Clock, Audit: o.Audit, Stdout: o.Stdout, Stderr: o.Stderr, Actor: "cli"}
 	if u := o.Getenv("USER"); u != "" {
