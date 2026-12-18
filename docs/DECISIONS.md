@@ -112,3 +112,23 @@ A file that cannot be read or parsed is reported in the joined error returned by
 - [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
 - [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
 - [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
+
+## WP-L
+
+### D-L01 — Package layout
+`internal/experiments` (catalog, embedded `catalog.yaml`), `internal/experiments/renderers` (FIS, Chaos Mesh, Litmus, Toxiproxy), `internal/experiments/draft` (`For`, `Refine`, the `draft` command). The skill validator at `skills/drafting-chaos-experiments/scripts/validate.go` calls `experiments.Default().Validate` and `experiments.CheckHypothesis`.
+
+### D-L02 — Catalog extras
+Each action also has `alt_engines` (Litmus for `k8s.pod_kill`, `k8s.cpu_stress`, `k8s.network_delay`, selectable with `timmy draft --engine litmus`), a `hypothesis` template (`{resource}`, `{duration}`; keeps prose out of Go) and `params` with typed defaults that renderers read (ExperimentRequest has no free-form params). The loader rejects destructive actions, unknown engines, duplicate ids, and ids or resource kinds naming delete-like verbs or snapshot/backup/volume nouns. Resource kinds are provisional until WP-A/WP-B publish theirs; `ec2.subnet` is assumed for `network.blackhole_az`.
+
+### D-L03 — Placeholders, not guesses
+Drafts carry `REPLACE_ME_*` placeholders (stop alarm ARN, PromQL, FIS role, AZ, CIDR, Litmus service account and probe URL, Toxiproxy proxy name). A human fills them before anyone runs a draft. Request ids are `sha256(finding_id NUL action)[:16]`.
+
+### D-L04 — Refinement is hypothesis-only and enforced
+`draft.Refiner` returns a whole ExperimentRequest; `draft.Refine` rejects it unless every field except `hypothesis` equals the deterministic draft, and the hypothesis passes `experiments.CheckHypothesis` (one line, at most 400 characters). The orchestrator wires an LLM-backed Refiner (JobType DRAFT_EXPERIMENT) and the skill validator to it.
+
+### D-L05 — `timmy draft` inputs until `scan` exists (M2)
+`timmy draft <finding-id> --findings <file.json> --facts <file.json>`: JSON arrays of `contracts.Finding` and `contracts.Fact`. Writes `<out_dir>/experiments/<finding>-<action>.<engine>.<ext>` plus `<finding>-<action>.request.json`. Level 0 refuses (exit 1); the Referee must ALLOW before any file is written (a non-nil Referee error is a refusal); an unknown finding id is a usage error (exit 2); audit events `policy.decision` and `experiment.drafted` are recorded. Nothing is executed.
+
+### D-L06 — FIS target selection
+Targets are tag-based using the first target's tags, otherwise listed by ARN. `selectionMode` is `COUNT(max_targets)`. Kubernetes label selectors use the target's tags, else `app=<name>`.

@@ -587,3 +587,28 @@ actions:
 		}
 	}
 }
+
+func TestBoundaryValues(t *testing.T) {
+	req := request(samples[4])
+	req.DurationS = 60 // exactly FIS's minimum
+	if _, err := Render(experiments.Default(), req); err != nil {
+		t.Errorf("60s rejected: %v", err)
+	}
+	prefix := "Timmy draft: rds.failover on " + samples[2].target.ID + " (finding 0123456789abcdef). Hypothesis: "
+	for _, extra := range []int{0, 1} { // description exactly at, then one over, the 512 limit
+		r := request(samples[2])
+		r.Hypothesis = strings.Repeat("x", 512-len([]rune(prefix))+extra)
+		var doc map[string]any
+		if err := json.Unmarshal([]byte(render(t, r).Rendered), &doc); err != nil {
+			t.Fatal(err)
+		}
+		if got := len(doc["description"].(string)); got != 512 {
+			t.Errorf("extra=%d: description length %d, want 512", extra, got)
+		}
+	}
+	r := request(samples[5])
+	r.FindingID = "12345678" // exactly the short id length
+	if got := render(t, r).Rendered; !strings.Contains(got, "name: timmy-k8s-pod-kill-12345678\n") {
+		t.Errorf("name wrong:\n%s", got)
+	}
+}

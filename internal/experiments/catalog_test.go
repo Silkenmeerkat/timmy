@@ -265,3 +265,12 @@ func TestCheckHypothesis(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadDurationBoundaries(t *testing.T) {
+	for _, d := range []string{"1", "3600"} {
+		doc := strings.Replace(validDoc, "max_duration_s: 300", "max_duration_s: "+d, 1)
+		if _, err := Load([]byte(doc)); err != nil {
+			t.Errorf("max_duration_s %s rejected: %v", d, err)
+		}
+	}
+}
