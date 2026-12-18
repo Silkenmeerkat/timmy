@@ -106,18 +106,10 @@ func openSQLite(ctx context.Context, path string) (*sql.DB, error) {
 	if path == "" {
 		return nil, errors.New("memory: sqlite path is empty")
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return nil, fmt.Errorf("memory: create state directory: %w", err)
+	if err := ensureSQLiteFile(path); err != nil {
+		return nil, err
 	}
-	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
-	if err != nil {
-		return nil, fmt.Errorf("memory: create database file: %w", err)
-	}
-	if err := f.Close(); err != nil {
-		return nil, fmt.Errorf("memory: create database file: %w", err)
-	}
-	dsn := (&url.URL{Scheme: "file", Opaque: (&url.URL{Path: path}).EscapedPath(), RawQuery: "_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)"}).String()
-	db, err := sql.Open("sqlite", dsn)
+	db, err := sql.Open("sqlite", sqliteDSN(path))
 	if err != nil {
 		return nil, fmt.Errorf("memory: open sqlite: %w", err)
 	}
@@ -171,4 +163,44 @@ func nextID(ctx context.Context, q interface {
 	var id int64
 	err := q.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) + 1 FROM `+table).Scan(&id)
 	return id, err
+}
+
+// scanner is the part of *sql.Rows row-decoders need.
+type scanner interface{ Scan(dest ...any) error }
+
+// queryAll runs q (written with "?" placeholders) and decodes every row.
+func queryAll[T any](ctx context.Context, s *Store, q string, args []any, decode func(scanner) (T, error)) ([]T, error) {
+	rows, err := s.db.QueryContext(ctx, s.d.bind(q), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []T
+	for rows.Next() {
+		v, err := decode(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// ensureSQLiteFile creates path (0600) and its parent directories (0700) when
+// missing; an existing file keeps its mode.
+func ensureSQLiteFile(path string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("memory: create state directory: %w", err)
+	}
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return fmt.Errorf("memory: create database file: %w", err)
+	}
+	return f.Close()
+}
+
+// sqliteDSN builds the modernc DSN for path with our pragmas.
+func sqliteDSN(path string) string {
+	u := url.URL{Scheme: "file", Opaque: (&url.URL{Path: path}).EscapedPath(), RawQuery: "_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)"}
+	return u.String()
 }

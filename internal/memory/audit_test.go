@@ -49,10 +49,10 @@ func TestAuditRoundTripPreservesOrderAndPayload(t *testing.T) {
 func TestAuditRejectsInvalidEvents(t *testing.T) {
 	s, _ := newTestStore(t)
 	tests := map[string]contracts.AuditEvent{
-		"zero time":     {Kind: "k", Actor: "a"},
-		"empty kind":    {At: t0, Actor: "a"},
-		"empty actor":   {At: t0, Kind: "k"},
-		"bad payload":   {At: t0, Kind: "k", Actor: "a", Payload: map[string]any{"c": make(chan int)}},
+		"zero time":   {Kind: "k", Actor: "a"},
+		"empty kind":  {At: t0, Actor: "a"},
+		"empty actor": {At: t0, Kind: "k"},
+		"bad payload": {At: t0, Kind: "k", Actor: "a", Payload: map[string]any{"c": make(chan int)}},
 	}
 	for name, e := range tests {
 		t.Run(name, func(t *testing.T) {

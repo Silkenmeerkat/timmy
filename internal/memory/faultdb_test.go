@@ -92,7 +92,9 @@ func (c *faultConn) PrepareContext(ctx context.Context, q string) (driver.Stmt, 
 	return &faultStmt{Stmt: st, h: c.h}, nil
 }
 
-func (c *faultConn) Begin() (driver.Tx, error) { return c.BeginTx(context.Background(), driver.TxOptions{}) }
+func (c *faultConn) Begin() (driver.Tx, error) {
+	return c.BeginTx(context.Background(), driver.TxOptions{})
+}
 
 func (c *faultConn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
 	if err := c.h.step(""); err != nil {
