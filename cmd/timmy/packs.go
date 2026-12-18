@@ -4,4 +4,9 @@ package main
 // its scouts, checks, renderers and commands register themselves via init().
 // Keep the list sorted.
 
-import _ "github.com/Silkenmeerkat/timmy/internal/experiments/draft"
+import (
+	_ "github.com/Silkenmeerkat/timmy/internal/brain/router"
+	_ "github.com/Silkenmeerkat/timmy/internal/checks/engine"
+	_ "github.com/Silkenmeerkat/timmy/internal/experiments/draft"
+	_ "github.com/Silkenmeerkat/timmy/internal/scouts/terraform"
+)
