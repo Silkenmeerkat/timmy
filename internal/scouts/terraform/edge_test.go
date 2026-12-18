@@ -246,3 +246,20 @@ func TestParseToleratesMissingModules(t *testing.T) {
 		t.Errorf("doc = %+v", d)
 	}
 }
+
+func TestTwoAvailabilityZonesIsMultiAZ(t *testing.T) {
+	o := observeDoc(t, plan([]string{res("aws_rds_cluster", "c", `{"engine":"aurora-mysql","availability_zones":["a","b"]}`)}, nil, ""))
+	if v := factMap(t, o["aws_rds_cluster.c"])["multi_az"]; v != true {
+		t.Errorf("multi_az = %v, want true for exactly two AZs", v)
+	}
+}
+
+func TestResourcesWithoutReferencesHaveNoRefsEntry(t *testing.T) {
+	d, err := parse(fixture(t, "plan_bad.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := d.refs["aws_s3_bucket.logs"]; ok {
+		t.Error("a resource without references must not get a refs entry")
+	}
+}

@@ -48,3 +48,23 @@ gremlins needs `--timeout-coefficient 30` (its default timeout is derived from a
 
 ### D-014 — Coverage exclusions live in .testcoverage.yml
 The original "coverage-exceptions.txt" idea is replaced by the `exclude` list in `.testcoverage.yml` (only `test/` and `tools/`). Any new entry needs a justification comment and orchestrator approval.
+
+## WP-C
+
+### D-C1 — Terraform JSON parsed with hashicorp/terraform-json v0.29.0
+State and plan documents are decoded with `github.com/hashicorp/terraform-json` (`tfjson.State`, `tfjson.Plan`), which also validates `format_version`. A document with `planned_values` is a plan, anything else is a state. Only managed resources are mapped; data sources are skipped.
+
+### D-C2 — Kinds and keys mirror the AWS scout; parity is tested
+Kinds: `rds.db_instance`, `rds.db_cluster`, `s3.bucket`, `ec2.autoscaling_group`, `elasticache.replication_group`, `ec2.nat_gateway`. Keys follow the original WP-A spec (`backup.retention_days`, `backup.pitr_enabled`, `multi_az`, `read_replicas.count`, `versioning.status`, `public_access_block.*`, `lifecycle.rules_count`, `object_lock.enabled`, `azs`, `num_nodes`, ...). Until WP-A's `test/fixtures/aws/fact_keys.json` exists, the parity test reads `test/fixtures/terraform/aws_fact_keys.json`, which is a stand-in derived from the spec; it prefers the AWS file when present. The test fails if Terraform emits a kind or a key (other than `tf.*`) that the AWS list lacks, so any naming drift between WP-A and WP-C surfaces at merge. The stand-in file can be deleted once WP-A merges.
+
+### D-C3 — Unknown values make no claim
+In a plan, attributes that are unknown until apply (`after_unknown`) produce no fact, rather than a default that could trigger a false finding. Examples: `backup_retention_period` unknown yields neither `backup.retention_days` nor `backup.pitr_enabled`; an ASG with no `availability_zones` (spread defined by subnets) yields no `azs`. Absent-but-known attributes use Terraform defaults (booleans false, retention 0, health check `EC2`, NAT connectivity `public`).
+
+### D-C4 — S3 sub-resources are joined to their bucket
+`aws_s3_bucket_versioning`, `_public_access_block` and `_lifecycle_configuration` join to a bucket by `bucket` name (matching the bucket's `bucket` or `id`), or, when the name is unknown until apply, by the references in the plan's `configuration` (module-prefixed). First joined resource wins. With no joined resource the bucket reports `versioning.status` from the legacy inline `versioning` block (else `Disabled`), `public_access_block.*` false and `lifecycle.rules_count` 0. `encryption.enabled` is deliberately not emitted: S3 encrypts by default and `aws_s3_bucket_server_side_encryption_configuration` is not in scope, so absence would be a false negative.
+
+### D-C5 — tf.source carries file and address, not line numbers
+`terraform show -json` contains no source positions. The `tf.source` fact holds `file` (the input path), `document` (state|plan), `address`, `type`, `module` and plan `actions`. SARIF output can map the address to a line later using the HCL files; the scout never reads `.tf` sources.
+
+### D-C6 — Failures are per file
+A file that cannot be read or parsed is reported in the joined error returned by `Collect`; facts from the other files are still emitted. `New` fails when `state_files` is empty or no clock is supplied.
