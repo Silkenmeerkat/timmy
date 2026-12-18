@@ -139,14 +139,14 @@ func TestNameRules(t *testing.T) {
 		name, header string
 		want         []string
 	}{
-		{"max length ok", "name: " + strings.Repeat("a", 64), nil},
-		{"too long", "name: " + strings.Repeat("a", 65), []string{"name-format", "name-dir-mismatch"}},
+		{"max length is valid", "name: " + strings.Repeat("a", 64), []string{"name-dir-mismatch", "name-gerund"}},
+		{"too long", "name: " + strings.Repeat("a", 65), []string{"name-format", "name-dir-mismatch", "name-gerund"}},
 		{"empty", "name:", []string{"name-format", "name-dir-mismatch", "name-gerund"}},
 		{"digits and hyphens", "name: testing-2-things", []string{"name-dir-mismatch"}},
 		{"uppercase", "name: Testing-things", []string{"name-format", "name-dir-mismatch"}},
-		{"anthropic", "name: anthropic-testing", []string{"name-reserved", "name-dir-mismatch"}},
+		{"anthropic", "name: anthropic-testing", []string{"name-reserved", "name-dir-mismatch", "name-gerund"}},
 		{"claude", "name: testing-claude", []string{"name-reserved", "name-dir-mismatch"}},
-		{"gerund suffix only counts on first word", "name: test-things", []string{"name-gerund", "name-dir-mismatch"}},
+		{"gerund is judged on the first word", "name: test-things", []string{"name-dir-mismatch", "name-gerund"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -490,7 +490,7 @@ func TestLintFSIgnoresHiddenAndFiles(t *testing.T) {
 }
 
 func TestLoaderLintUsesEffectiveSkillsAndSourceKind(t *testing.T) {
-	embedded := base(map[string]string{"SKILL.md": "---\nname: testing-things\ndescription: bad\n---\n[x](scripts/validate.go)\n", "scripts/validate.go": "\x00"})
+	embedded := base(map[string]string{"SKILL.md": "---\nname: testing-things\ndescription: bad\n---\n[x](scripts/validate.go)\n", "scripts/validate.go": "\x00", "evals/a.jsonl": "\x00"})
 	dir := t.TempDir()
 	skillDir := filepath.Join(dir, "testing-things")
 	if err := os.MkdirAll(skillDir, 0o750); err != nil {

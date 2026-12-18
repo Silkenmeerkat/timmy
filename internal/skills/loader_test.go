@@ -297,7 +297,7 @@ type flakyFS struct {
 }
 
 func (f flakyFS) ReadFile(name string) ([]byte, error) {
-	if strings.HasSuffix(name, "unreadable.md") {
+	if strings.Contains(name, "unreadable") {
 		return nil, os.ErrPermission
 	}
 	return f.MapFS.ReadFile(name)

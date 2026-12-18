@@ -86,14 +86,8 @@ func NewLoader(sources ...Source) *FSLoader {
 func (l *FSLoader) skillDirs() map[string]Source {
 	out := map[string]Source{}
 	for _, src := range l.sources {
-		entries, err := fs.ReadDir(src.FS, ".")
-		if err != nil {
-			continue
-		}
-		for _, e := range entries {
-			if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
-				out[e.Name()] = src
-			}
+		for _, name := range dirNames(src.FS) {
+			out[name] = src
 		}
 	}
 	return out
