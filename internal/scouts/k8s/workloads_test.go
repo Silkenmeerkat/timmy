@@ -1,6 +1,11 @@
 package k8s
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
 
 func TestDeploymentFactsGoodCluster(t *testing.T) {
 	got := newRig(t, "good-cluster").mustCollect(t)
@@ -136,4 +141,58 @@ func TestHPAFacts(t *testing.T) {
 		{h, "shop/web", "hpa.max_replicas", 10},
 		{h, "shop/web", "hpa.target", "Deployment/web"},
 	})
+}
+
+func TestHPADefaultsMinReplicasToOne(t *testing.T) {
+	r := newRig(t, "good-cluster")
+	h, err := r.kube.AutoscalingV2().HorizontalPodAutoscalers("shop").Get(context.Background(), "web", metaGet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Spec.MinReplicas = nil
+	if _, err := r.kube.AutoscalingV2().HorizontalPodAutoscalers("shop").Update(context.Background(), h, metaUpdate); err != nil {
+		t.Fatal(err)
+	}
+	checkFacts(t, r.mustCollect(t), []factCase{{"autoscaling/v2/HorizontalPodAutoscaler", "shop/web", "hpa.min_replicas", 1}})
+}
+
+func TestInvalidPDBSelectorCoversNothing(t *testing.T) {
+	r := newRig(t, "good-cluster")
+	p, err := r.kube.PolicyV1().PodDisruptionBudgets("shop").Get(context.Background(), "web", metaGet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Spec.Selector = &metav1.LabelSelector{MatchExpressions: []metav1.LabelSelectorRequirement{{Key: "app", Operator: "Bogus"}}}
+	if _, err := r.kube.PolicyV1().PodDisruptionBudgets("shop").Update(context.Background(), p, metaUpdate); err != nil {
+		t.Fatal(err)
+	}
+	checkFacts(t, r.mustCollect(t), []factCase{{"apps/v1/Deployment", "shop/web", "pdb.covered", false}})
+}
+
+func TestEmptyPDBSelectorCoversEveryWorkloadInTheNamespace(t *testing.T) {
+	r := newRig(t, "good-cluster")
+	p, err := r.kube.PolicyV1().PodDisruptionBudgets("shop").Get(context.Background(), "web", metaGet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Spec.Selector = &metav1.LabelSelector{}
+	if _, err := r.kube.PolicyV1().PodDisruptionBudgets("shop").Update(context.Background(), p, metaUpdate); err != nil {
+		t.Fatal(err)
+	}
+	checkFacts(t, r.mustCollect(t), []factCase{
+		{"apps/v1/StatefulSet", "shop/db", "pdb.names", []string{"db", "web"}},
+	})
+}
+
+func TestPDBInAnotherNamespaceDoesNotCover(t *testing.T) {
+	r := newRig(t, "good-cluster")
+	for _, name := range []string{"web", "db"} {
+		p, _ := r.kube.PolicyV1().PodDisruptionBudgets("shop").Get(context.Background(), name, metaGet)
+		_ = r.kube.PolicyV1().PodDisruptionBudgets("shop").Delete(context.Background(), name, metav1.DeleteOptions{})
+		p.Namespace, p.ResourceVersion = "elsewhere", ""
+		if _, err := r.kube.PolicyV1().PodDisruptionBudgets("elsewhere").Create(context.Background(), p, metav1.CreateOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	checkFacts(t, r.mustCollect(t), []factCase{{"apps/v1/Deployment", "shop/web", "pdb.covered", false}})
 }
