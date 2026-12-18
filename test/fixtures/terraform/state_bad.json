@@ -1,0 +1,49 @@
+{
+  "format_version": "1.0",
+  "terraform_version": "1.9.5",
+  "values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_db_instance.legacy",
+          "mode": "managed", "type": "aws_db_instance", "name": "legacy",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 2,
+          "values": {
+            "id": "db-LEGACY",
+            "identifier": "legacy",
+            "arn": "arn:aws:rds:eu-west-1:111122223333:db:legacy",
+            "engine": "mysql",
+            "multi_az": false,
+            "backup_retention_period": 0,
+            "deletion_protection": false,
+            "storage_encrypted": false,
+            "tags": {"timmy": "never"}
+          }
+        },
+        {
+          "address": "aws_db_instance.legacy_replica",
+          "mode": "managed", "type": "aws_db_instance", "name": "legacy_replica",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"id": "db-REPLICA", "identifier": "legacy-replica", "engine": "mysql",
+                     "replicate_source_db": "arn:aws:rds:eu-west-1:111122223333:db:legacy",
+                     "backup_retention_period": 0, "multi_az": false, "deletion_protection": false, "storage_encrypted": false}
+        },
+        {
+          "address": "aws_s3_bucket.uploads",
+          "mode": "managed", "type": "aws_s3_bucket", "name": "uploads",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"id": "acme-uploads", "bucket": "acme-uploads", "object_lock_enabled": false,
+                     "versioning": [{"enabled": false, "mfa_delete": false}]}
+        },
+        {
+          "address": "aws_s3_bucket.public",
+          "mode": "managed", "type": "aws_s3_bucket", "name": "public",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"id": "acme-public", "bucket": "acme-public", "object_lock_enabled": false,
+                     "versioning": [{"enabled": true, "mfa_delete": false}]}
+        }
+      ]
+    }
+  }
+}
