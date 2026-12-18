@@ -1,0 +1,22 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: timmy-k8s-network-delay-01234567
+  namespace: shop
+  annotations:
+    timmy.dev/finding-id: 0123456789abcdef
+    timmy.dev/hypothesis: It survives.
+    timmy.dev/request-id: req-k8s.network_delay
+spec:
+  action: delay
+  mode: one
+  selector:
+    namespaces:
+      - shop
+    labelSelectors:
+      app: checkout
+  delay:
+    latency: 200ms
+    jitter: 20ms
+    correlation: "0"
+  duration: 120s

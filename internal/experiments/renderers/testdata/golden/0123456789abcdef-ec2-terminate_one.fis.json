@@ -1,0 +1,42 @@
+{
+  "description": "Timmy draft: ec2.terminate_one on arn:aws:ec2:eu-west-1:123456789012:instance/i-0abc (finding 0123456789abcdef). Hypothesis: It survives.",
+  "targets": {
+    "Target": {
+      "resourceType": "aws:ec2:instance",
+      "resourceTags": {
+        "team": "payments",
+        "timmy": "allowed"
+      },
+      "selectionMode": "COUNT(1)"
+    }
+  },
+  "actions": {
+    "Run": {
+      "actionId": "aws:ec2:terminate-instances",
+      "description": "Terminate one tagged EC2 instance and observe replacement and traffic recovery.",
+      "parameters": {
+        "skipOsShutdown": "false"
+      },
+      "targets": {
+        "Instances": "Target"
+      }
+    }
+  },
+  "stopConditions": [
+    {
+      "source": "aws:cloudwatch:alarm",
+      "value": "arn:aws:cloudwatch:eu-west-1:123456789012:alarm:stop"
+    }
+  ],
+  "roleArn": "arn:aws:iam::123456789012:role/REPLACE_ME_FIS_EXPERIMENT_ROLE",
+  "tags": {
+    "timmy:action": "ec2.terminate_one",
+    "timmy:draft": "true",
+    "timmy:finding": "0123456789abcdef",
+    "timmy:request": "req-ec2.terminate_one"
+  },
+  "experimentOptions": {
+    "accountTargeting": "single-account",
+    "emptyTargetResolutionMode": "fail"
+  }
+}

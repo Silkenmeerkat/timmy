@@ -129,6 +129,25 @@ Slur tokens are matched by hash of the lowercase token so the repository carries
 - **Router seam.** `*Store` satisfies `router.OutcomeStore` (`Record`, `Recent`) and `audit.Sink`. Skill evals use the router's `{skill, job, model, passed, total}` shape. Cache values are strings.
 - **Audit.** `AuditLog` exposes only `Append` and `Events`; a reflection test pins that, and a recording-driver test asserts no mutating SQL touches audit_events.
 - **Test seams.** `jsonMarshal` and `migrationSource` are package vars so tests can inject failures; a fault-injecting `database/sql` driver fails every DB step in turn to cover and verify all error paths.
+## WP-L
+
+### D-L01 — Package layout
+`internal/experiments` (catalog, embedded `catalog.yaml`), `internal/experiments/renderers` (FIS, Chaos Mesh, Litmus, Toxiproxy), `internal/experiments/draft` (`For`, `Refine`, the `draft` command). The skill validator at `skills/drafting-chaos-experiments/scripts/validate.go` calls `experiments.Default().Validate` and `experiments.CheckHypothesis`.
+
+### D-L02 — Catalog extras
+Each action also has `alt_engines` (Litmus for `k8s.pod_kill`, `k8s.cpu_stress`, `k8s.network_delay`, selectable with `timmy draft --engine litmus`), a `hypothesis` template (`{resource}`, `{duration}`; keeps prose out of Go) and `params` with typed defaults that renderers read (ExperimentRequest has no free-form params). The loader rejects destructive actions, unknown engines, duplicate ids, and ids or resource kinds naming delete-like verbs or snapshot/backup/volume nouns. Resource kinds are provisional until WP-A/WP-B publish theirs; `ec2.subnet` is assumed for `network.blackhole_az`.
+
+### D-L03 — Placeholders, not guesses
+Drafts carry `REPLACE_ME_*` placeholders (stop alarm ARN, PromQL, FIS role, AZ, CIDR, Litmus service account and probe URL, Toxiproxy proxy name). A human fills them before anyone runs a draft. Request ids are `sha256(finding_id NUL action)[:16]`.
+
+### D-L04 — Refinement is hypothesis-only and enforced
+`draft.Refiner` returns a whole ExperimentRequest; `draft.Refine` rejects it unless every field except `hypothesis` equals the deterministic draft, and the hypothesis passes `experiments.CheckHypothesis` (one line, at most 400 characters). The orchestrator wires an LLM-backed Refiner (JobType DRAFT_EXPERIMENT) and the skill validator to it.
+
+### D-L05 — `timmy draft` inputs until `scan` exists (M2)
+`timmy draft <finding-id> --findings <file.json> --facts <file.json>`: JSON arrays of `contracts.Finding` and `contracts.Fact`. Writes `<out_dir>/experiments/<finding>-<action>.<engine>.<ext>` plus `<finding>-<action>.request.json`. Level 0 refuses (exit 1); the Referee must ALLOW before any file is written (a non-nil Referee error is a refusal); an unknown finding id is a usage error (exit 2); audit events `policy.decision` and `experiment.drafted` are recorded. Nothing is executed.
+
+### D-L06 — FIS target selection
+Targets are tag-based using the first target's tags, otherwise listed by ARN. `selectionMode` is `COUNT(max_targets)`. Kubernetes label selectors use the target's tags, else `app=<name>`.
 ## Open follow-ups (orchestrator)
 
 - [ ] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)

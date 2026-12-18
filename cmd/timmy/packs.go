@@ -7,5 +7,6 @@ package main
 import (
 	_ "github.com/Silkenmeerkat/timmy/internal/brain/router"
 	_ "github.com/Silkenmeerkat/timmy/internal/checks/engine"
+	_ "github.com/Silkenmeerkat/timmy/internal/experiments/draft"
 	_ "github.com/Silkenmeerkat/timmy/internal/scouts/terraform"
 )

@@ -1,0 +1,21 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: timmy-k8s-zone-partition-01234567
+  namespace: shop
+  annotations:
+    timmy.dev/finding-id: 0123456789abcdef
+    timmy.dev/hypothesis: It survives.
+    timmy.dev/request-id: req-k8s.zone_partition
+spec:
+  action: partition
+  mode: one
+  selector:
+    namespaces:
+      - shop
+    labelSelectors:
+      app: checkout
+  direction: both
+  externalTargets:
+    - REPLACE_ME_CIDR
+  duration: 120s
