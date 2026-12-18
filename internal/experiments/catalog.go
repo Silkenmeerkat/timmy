@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 
 	"gopkg.in/yaml.v3"
 
@@ -270,4 +271,23 @@ func (c *Catalog) NotInCatalog(action, kind string) string {
 		ids[i] = a.ID
 	}
 	return fmt.Sprintf("Action '%s' not in catalog. Available actions for %s: %s.", action, kind, strings.Join(ids, ", "))
+}
+
+// MaxHypothesisChars bounds a hypothesis: long enough for two sentences,
+// short enough to fit a FIS description and a chat line.
+const MaxHypothesisChars = 400
+
+// CheckHypothesis returns "" when h is an acceptable one-line hypothesis,
+// otherwise a message saying what to fix.
+func CheckHypothesis(h string) string {
+	if strings.TrimSpace(h) == "" {
+		return "hypothesis must not be blank"
+	}
+	if strings.ContainsFunc(h, unicode.IsControl) {
+		return "hypothesis must be a single line of plain text"
+	}
+	if n := len([]rune(h)); n > MaxHypothesisChars {
+		return fmt.Sprintf("hypothesis must be at most %d characters, got %d", MaxHypothesisChars, n)
+	}
+	return ""
 }

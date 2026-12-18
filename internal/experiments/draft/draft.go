@@ -13,7 +13,6 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/Silkenmeerkat/timmy/internal/config"
 	"github.com/Silkenmeerkat/timmy/internal/experiments"
@@ -25,9 +24,8 @@ const Job = contracts.JobDraftExperiment
 
 const (
 	idLen = 16 // hex characters of a request id, matching other Timmy ids
-	// MaxHypothesisChars bounds a refined hypothesis: long enough for two
-	// sentences, short enough to fit a FIS description and a Slack line.
-	MaxHypothesisChars = 400
+	// MaxHypothesisChars is the longest accepted hypothesis.
+	MaxHypothesisChars = experiments.MaxHypothesisChars
 	maxTargets         = 1 // drafts start with a single target
 	stopAlarmName      = "REPLACE_ME_STOP_ALARM"
 	stopPromQL         = "REPLACE_ME_PROMQL"
@@ -139,14 +137,8 @@ func Refine(ctx context.Context, base contracts.ExperimentRequest, r Refiner) (c
 		return contracts.ExperimentRequest{}, fmt.Errorf("LLM may refine only the hypothesis, but it also changed: %s", strings.Join(changed, ", "))
 	}
 	h := strings.TrimSpace(proposed)
-	if h == "" {
-		return contracts.ExperimentRequest{}, errors.New("hypothesis must not be blank")
-	}
-	if strings.ContainsFunc(h, unicode.IsControl) {
-		return contracts.ExperimentRequest{}, errors.New("hypothesis must be a single line of plain text")
-	}
-	if n := len([]rune(h)); n > MaxHypothesisChars {
-		return contracts.ExperimentRequest{}, fmt.Errorf("hypothesis must be at most %d characters, got %d", MaxHypothesisChars, n)
+	if msg := experiments.CheckHypothesis(h); msg != "" {
+		return contracts.ExperimentRequest{}, errors.New(msg)
 	}
 	got.Hypothesis = h
 	if msgs := experiments.Default().Validate(got); len(msgs) > 0 {

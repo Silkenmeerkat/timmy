@@ -138,3 +138,12 @@ func TestEvalsAreValidJSONLWithValidatorInputs(t *testing.T) {
 		t.Error("evals must include a serious-issue scenario")
 	}
 }
+
+func TestBlankHypothesisIsReportedOnce(t *testing.T) {
+	r := goodRequest()
+	r.Hypothesis = ""
+	got := Validate(r)
+	if len(got) != 1 || !strings.Contains(got[0], "hypothesis") {
+		t.Fatalf("got %q", got)
+	}
+}
