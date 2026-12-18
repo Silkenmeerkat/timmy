@@ -312,7 +312,7 @@ func TestStoriesAndDraftsRoundTripInLatestScan(t *testing.T) {
 		{FindingIDs: []string{finding.ID}, Rank: 1, Headline: "first", Narrative: "n", Voice: "v", CitedFactIDs: []string{fact.ID}},
 		{FindingIDs: []string{finding.ID}, Rank: 2, Headline: "second", Narrative: "n", CitedFactIDs: []string{fact.ID}},
 	}
-	drafts := []contracts.ExperimentDraft{{Rendered: "yaml: 1", Filename: "x.yaml"}}
+	drafts := []contracts.ExperimentDraft{mustDraft(t)}
 	if err := s.RecordStories(ctx, scan, stories); err != nil {
 		t.Fatal(err)
 	}
@@ -364,8 +364,11 @@ func TestStoriesAndDraftsErrors(t *testing.T) {
 	if err := s.RecordStories(ctx, scan, []contracts.Story{{}}); err == nil {
 		t.Error("invalid story accepted")
 	}
-	if err := s.RecordDrafts(ctx, 99, []contracts.ExperimentDraft{{}}); err == nil {
+	if err := s.RecordDrafts(ctx, 99, []contracts.ExperimentDraft{mustDraft(t)}); err == nil {
 		t.Error("unknown scan accepted for drafts")
+	}
+	if err := s.RecordDrafts(ctx, scan, []contracts.ExperimentDraft{{}}); err == nil {
+		t.Error("invalid draft accepted")
 	}
 }
 
@@ -425,7 +428,7 @@ func TestScanFailuresSurface(t *testing.T) {
 		prepare(s)
 		_ = s.RecordFacts(ctx, 1, []contracts.Fact{fact})
 		_ = s.RecordStories(ctx, 1, []contracts.Story{story})
-		_ = s.RecordDrafts(ctx, 1, []contracts.ExperimentDraft{{Rendered: "x", Filename: "x.yaml"}})
+		_ = s.RecordDrafts(ctx, 1, []contracts.ExperimentDraft{mustDraft(t)})
 	}
 	ops := map[string]struct {
 		setup func(*Store)
@@ -447,7 +450,7 @@ func TestScanFailuresSurface(t *testing.T) {
 		}},
 		"RecordStories": {func(s *Store) { _, _ = s.StartScan(ctx) }, func(s *Store) error { return s.RecordStories(ctx, 1, []contracts.Story{story}) }},
 		"RecordDrafts": {func(s *Store) { _, _ = s.StartScan(ctx) }, func(s *Store) error {
-			return s.RecordDrafts(ctx, 1, []contracts.ExperimentDraft{{Rendered: "x", Filename: "x.yaml"}})
+			return s.RecordDrafts(ctx, 1, []contracts.ExperimentDraft{mustDraft(t)})
 		}},
 		"Dismiss":    {prepare, func(s *Store) error { return s.Dismiss(ctx, finding.ID) }},
 		"Findings":   {prepare, func(s *Store) error { _, err := s.Findings(ctx, ""); return err }},

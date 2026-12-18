@@ -54,3 +54,19 @@ func mustFinding(t *testing.T, checkID, resource string, fact contracts.Fact) co
 	}
 	return f
 }
+
+func mustDraft(t *testing.T) contracts.ExperimentDraft {
+	t.Helper()
+	d := contracts.ExperimentDraft{
+		Request: contracts.ExperimentRequest{
+			ID: "exp-1", FindingID: "f1", Action: "aws:ec2:stop-instances", Engine: contracts.EngineAWSFIS, Environment: "staging",
+			Targets: []contracts.ResourceRef{ref("i-1")}, MaxTargets: 1, MaxCapacityPct: 10, DurationS: 60,
+			Hypothesis: "service survives", StopConditions: []contracts.StopCondition{{Kind: contracts.StopCloudWatchAlarm, Ref: "alarm"}},
+		},
+		Rendered: "{}", Filename: "exp-1.json",
+	}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
