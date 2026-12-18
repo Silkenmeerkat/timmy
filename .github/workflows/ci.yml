@@ -5,6 +5,9 @@ on:
     branches: [main]
     tags: ["v*", "m*"]
   pull_request:
+  schedule:
+    - cron: "17 3 * * *" # nightly full mutation run
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -59,8 +62,11 @@ jobs:
           path: coverage/merged.out
 
   mutation:
-    # Mutation testing on every package that changed (all packages on main).
+    # Mutation testing on the packages a PR or push changed; every package
+    # nightly and on manual runs. Tags point at commits main already tested.
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,9 +79,9 @@ jobs:
             tools/go.sum
       - name: Mutate changed packages
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -n "$BASE" ]; then
+          if [ -n "$BASE" ] && ! echo "$BASE" | grep -qE '^0+$'; then
             pkgs=$(git diff --name-only "$BASE" HEAD -- '*.go' | grep -v '_test.go$' | grep -Ev '^(test|tools)/' | xargs -r -n1 dirname | sort -u)
           else
             pkgs=$(go list -f '{{if .GoFiles}}{{.Dir}}{{end}}' ./... | sed "s#^$PWD/##")
