@@ -105,14 +105,6 @@ A file that cannot be read or parsed is reported in the joined error returned by
 - **Seams:** `router.OutcomeStore` (`Record`, `Recent(job, model, n)`) is what WP-N must implement; `router.MemoryStore` is the in-memory version. Scorers take plain booleans/counts so the router imports no other WP.
 - **`timmy models stats`:** reads outcomes from `--outcomes <file.jsonl>` (one `contracts.Outcome` per line) until M2 swaps in the database. It applies the configured window and weights and ranks models per job by posterior mean.
 - **Gamma sampler** requires shape >= 1 (always true for the posteriors), so Marsaglia-Tsang needs no shape<1 boost branch.
-## Open follow-ups (orchestrator)
-
-- [ ] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)
-- [ ] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
-- [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
-- [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
-- [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
-
 ## WP-H
 
 ### D-H1 — Fallback templates carry four placeholders
@@ -129,3 +121,19 @@ Slur tokens are matched by hash of the lowercase token so the repository carries
 
 ### D-H5 — Attitude sections are `## Level N` headings in ATTITUDES.md
 `persona.Voice.Guide` reads ATTITUDES.md through `skills.Loader.ReadFile` and extracts the `## Level N` section; serious findings load SERIOUS.md instead; attitude 0 never touches the loader.
+## WP-N
+
+- **Portable schema, no auto-increment.** Integer keys (scans, audit_events, router_outcomes, skill_evals) are allocated as `MAX(id)+1` under a store mutex, timestamps are BIGINT unix nanoseconds, JSON documents are TEXT. One migration set runs unchanged on SQLite and Postgres (proved by the shared `internal/memory/storetest` suite). Trade-off: a single writer process per database; two processes writing concurrently to Postgres could collide on a key (primary key makes it fail loudly, not corrupt).
+- **Migrator.** Embedded `migrations/*.sql`, split on `;`, one transaction per migration, `schema_migrations(version, applied_at)`.
+- **Findings history.** Finding ids are stable (check+resource), so `findings` is one row per id with first_seen/last_seen/times_seen/status. Open findings absent from a scan become `fixed`; a fixed finding that returns reopens; `Dismiss`ed findings stay dismissed. Re-recording the same scan does not double count. A scan that only covers some providers would mark the others fixed: callers should record per full scan.
+- **Router seam.** `*Store` satisfies `router.OutcomeStore` (`Record`, `Recent`) and `audit.Sink`. Skill evals use the router's `{skill, job, model, passed, total}` shape. Cache values are strings.
+- **Audit.** `AuditLog` exposes only `Append` and `Events`; a reflection test pins that, and a recording-driver test asserts no mutating SQL touches audit_events.
+- **Test seams.** `jsonMarshal` and `migrationSource` are package vars so tests can inject failures; a fault-injecting `database/sql` driver fails every DB step in turn to cover and verify all error paths.
+## Open follow-ups (orchestrator)
+
+- [ ] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)
+- [ ] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
+- [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
+- [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
+- [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
+
