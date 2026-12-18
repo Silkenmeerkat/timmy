@@ -159,7 +159,7 @@ func TestExperimentsDraftReportsUnknownFindingAndBadAction(t *testing.T) {
 	f, facts := experimentFixture(t, c)
 	findings, factsPath := writeExperimentInputs(t, dir, 1, f, facts)
 	r := harness.Run(t, dir, nil, "draft", "deadbeef", "--findings", findings, "--facts", factsPath)
-	harness.WantCode(t, r, 1)
+	harness.WantCode(t, r, 2)
 	if !strings.Contains(r.Stderr, "finding 'deadbeef' not found") {
 		t.Errorf("stderr = %q", r.Stderr)
 	}

@@ -1,6 +1,7 @@
 package draft
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -12,6 +13,8 @@ import (
 	"github.com/Silkenmeerkat/timmy/internal/cli"
 	"github.com/Silkenmeerkat/timmy/internal/experiments"
 	"github.com/Silkenmeerkat/timmy/internal/experiments/renderers"
+	"github.com/Silkenmeerkat/timmy/internal/killswitch"
+	"github.com/Silkenmeerkat/timmy/internal/referee"
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
 )
 
@@ -33,8 +36,8 @@ func Command(d *cli.Deps) *cobra.Command {
 		Use:   "draft <finding-id>",
 		Short: "Draft an experiment for a finding (level 1); nothing is executed",
 		Args:  cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
-			return run(d, args[0], findingsPath, factsPath, engine)
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return run(cmd.Context(), d, args[0], findingsPath, factsPath, engine)
 		},
 	}
 	cmd.Flags().StringVar(&findingsPath, "findings", "", "JSON file containing an array of findings")
@@ -45,7 +48,7 @@ func Command(d *cli.Deps) *cobra.Command {
 	return cmd
 }
 
-func run(d *cli.Deps, findingID, findingsPath, factsPath, engine string) error {
+func run(ctx context.Context, d *cli.Deps, findingID, findingsPath, factsPath, engine string) error {
 	if d.Config.Level < contracts.LevelDare {
 		return fmt.Errorf("drafting experiments needs level 1 (dare); this config is level %d (%s). Set level: 1 in timmy.yaml",
 			int(d.Config.Level), d.Config.Level)
@@ -72,6 +75,18 @@ func run(d *cli.Deps, findingID, findingsPath, factsPath, engine string) error {
 	rendered, err := renderers.Render(experiments.Default(), req)
 	if err != nil {
 		return err
+	}
+	decision, err := referee.Evaluate(ctx, req, d.Config, referee.Context{
+		KillSwitch: (killswitch.Switch{Dir: d.StateDir}).Status(),
+		Catalog:    catalogSet(),
+		Now:        d.Clock.Now(),
+		Audit:      d.Audit,
+	})
+	if err != nil {
+		return fmt.Errorf("the Referee could not decide, so no draft was written: %w", err)
+	}
+	if !decision.Allowed {
+		return fmt.Errorf("the Referee denied this draft: %s", strings.Join(failures(decision.Reasons), "; "))
 	}
 	dir := filepath.Join(d.Config.Outputs.OutDir, experimentsDir)
 	if err := os.MkdirAll(dir, dirMode); err != nil {
@@ -107,7 +122,7 @@ func pick(findings []contracts.Finding, id, path string) (contracts.Finding, err
 	if len(have) > 0 {
 		list = strings.Join(have, ", ")
 	}
-	return contracts.Finding{}, fmt.Errorf("finding '%s' not found in %s (have: %s)", id, path, list)
+	return contracts.Finding{}, cli.UsageError(fmt.Errorf("finding '%s' not found in %s (have: %s)", id, path, list))
 }
 
 func readJSON[T any](path string) (T, error) {
@@ -120,4 +135,24 @@ func readJSON[T any](path string) (T, error) {
 		return v, fmt.Errorf("parsing %s: %w", path, err)
 	}
 	return v, nil
+}
+
+// catalogSet is the catalog's action ids in the shape the Referee wants.
+func catalogSet() map[string]struct{} {
+	set := map[string]struct{}{}
+	for _, id := range experiments.Default().IDs() {
+		set[id] = struct{}{}
+	}
+	return set
+}
+
+// failures keeps the reasons for rules that failed.
+func failures(reasons []string) []string {
+	var out []string
+	for _, r := range reasons {
+		if strings.HasPrefix(r, "FAIL ") || strings.HasPrefix(r, "DENY ") {
+			out = append(out, r)
+		}
+	}
+	return out
 }
