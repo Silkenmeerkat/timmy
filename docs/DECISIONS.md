@@ -186,20 +186,6 @@ A forbidden list is audited as `scout.permission_gap` (payload scout, context, r
 
 ### D-B7 — Integration tests tweak fixtures for a real control plane
 k3s ignores status on create and runs real controllers, so the test applier skips terminal pods and gives workload templates and unbound pods an unsatisfiable nodeSelector; fixture nodes are API-only Node objects with zone labels set by the test. A minimal Certificate CRD is installed for the cert-manager case.
-## Open follow-ups (orchestrator)
-
-- [ ] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)
-- [ ] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
-- [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
-- [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
-- [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
-
-- [ ] Memory: fixed-detection assumes each scan covers every provider; a partial scan (`--only terraform`) would wrongly mark other open findings fixed. Scope fixed-detection to the providers a scan ran before M2 wires `scan`. (WP-N)
-- [ ] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
-- [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
-- [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
-- [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
-
 ## WP-A
 
 ### D-A1 — Environment resolution: config mapping wins, `env` tag is the fallback
@@ -219,3 +205,39 @@ Regional collectors run in every configured region. IAM, Route 53 and account-le
 
 ### D-A6 — Dependencies
 aws-sdk-go-v2 service modules (rds, s3, s3control, autoscaling, ec2, elasticache, backup, acm, route53, cloudwatch, iam, sts) and testcontainers-go were added. The orchestrator should `go mod tidy` on merge.
+## WP-G
+
+### D-G1 — SDK module paths
+The Go SDKs resolve to `github.com/anthropics/anthropic-sdk-go/v2` and `github.com/openai/openai-go/v3`. The Anthropic v2 SDK sends the API key as `Authorization: Bearer`. Both are built with `WithMaxRetries(0)`: the Runner owns retries (validate, fix, repeat) so nothing is silently re-sent and double-billed.
+
+### D-G2 — Structured output
+Anthropic: a `submit_result` tool whose input schema is the output schema, `tool_choice` auto (current models reject forced tool use), text fallback if the model answers in text. OpenAI-compatible: `response_format` json_schema (strict). Markdown fences around JSON are stripped (local models add them). Only `anthropic` and `openai`/`openrouter` prefixes are treated as tool-capable; other prefixes get skill references inlined instead of `read_skill_file`.
+
+### D-G3 — Keys, endpoints, budget
+Keys come only from `<PREFIX>_API_KEY` env vars. `llm.endpoints[prefix]` gives the base URL; `TIMMY_LLM_BASE_URL` fills in for prefixes with none (integration tests). `budget_usd_per_scan` 0 means unlimited; a call that crosses the budget completes, the next one returns `ErrBudgetExceeded` and callers fall back to deterministic output.
+
+### D-G4 — Fixtures keyed by input hash
+FakeProvider fixtures match `prompt_hash` (system + messages), then `input:<sha256 of messages>`, then `*`. Recorded scenarios use the input hash so editing a skill does not invalidate them.
+
+### D-G5 — Omitted findings are still reported
+After citation validation the ranker appends deterministic stories for findings no story mentions, so a model cannot hide a finding by omission. If nothing survives validation, the whole result is deterministic and `llm.fallback` is audited.
+
+### D-G6 — Model choice seam
+`providers.ModelChooser` (`Choose(job) (string, error)`) is satisfied by `router.Router`; M2 wires it. `StaticModel` is the simple implementation.
+
+### D-G7 — Baselines
+No-skill baselines are hand-authored FakeProvider answers representing typical failure modes (see each skill's `evals/BASELINE.md`); re-record from real models once `timmy skills eval` exists.
+## Open follow-ups (orchestrator)
+
+- [ ] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)
+- [ ] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
+- [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
+- [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
+- [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
+
+- [ ] Memory: fixed-detection assumes each scan covers every provider; a partial scan (`--only terraform`) would wrongly mark other open findings fixed. Scope fixed-detection to the providers a scan ran before M2 wires `scan`. (WP-N)
+- [ ] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
+- [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
+- [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
+- [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
+

@@ -1,0 +1,10 @@
+{
+  "job": "remediation",
+  "prompt_hash": "input:b83a738c5c8184fa976625fa867234c4cef8ae11f68fa8fac7763e00bec9ff1f",
+  "response": {
+    "explanation": "A memory limit stops a leak in api from starving the node. Size the numbers from the observed peak before applying.",
+    "finding_id": "2298323e9b100122",
+    "format": "kubernetes_yaml",
+    "snippet": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: api\n  namespace: prod\nspec:\n  template:\n    spec:\n      containers:\n        - name: api\n          resources:\n            requests:\n              memory: 256Mi\n            limits:\n              memory: 512Mi"
+  }
+}

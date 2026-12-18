@@ -1,0 +1,45 @@
+{
+  "job": "rank_findings",
+  "prompt_hash": "input:bbe8270d4157c869053bcb0ee26b95484ddb4698b44a5983c1e4a681577ab5b8",
+  "response": {
+    "stories": [
+      {
+        "cited_fact_ids": [
+          "303f7fba4ba4f06f",
+          "fact-001"
+        ],
+        "finding_ids": [
+          "d7683c19af4d1dd8"
+        ],
+        "headline": "Public, unencrypted database",
+        "narrative": "The database is public. You should fix this, genius.",
+        "rank": 1,
+        "voice": "Oh boy, somebody left the door open again!"
+      },
+      {
+        "cited_fact_ids": [
+          "6c849ff27ce0ff6c"
+        ],
+        "finding_ids": [
+          "9b029c236fd63638"
+        ],
+        "headline": "No backups",
+        "narrative": "No backups.",
+        "rank": 2,
+        "voice": ""
+      },
+      {
+        "cited_fact_ids": [
+          "0e67cd18c3266adc"
+        ],
+        "finding_ids": [
+          "ea54e049af531cb4"
+        ],
+        "headline": "latest tag",
+        "narrative": "Uses latest.",
+        "rank": 3,
+        "voice": ""
+      }
+    ]
+  }
+}
