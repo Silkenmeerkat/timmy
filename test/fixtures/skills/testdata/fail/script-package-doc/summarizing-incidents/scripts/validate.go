@@ -1,7 +1,7 @@
 package validate
 
-// MaxWords is the longest summary the template allows.
-const MaxWords = 120
+// MaxChars is the longest summary, in bytes, the template allows.
+const MaxChars = 1200
 
 // Validate returns one message per problem with output.
 func Validate(output any) []string {
@@ -9,7 +9,7 @@ func Validate(output any) []string {
 	if !ok {
 		return []string{"summary must be a string"}
 	}
-	if len(s) > MaxWords*10 {
+	if len(s) > MaxChars {
 		return []string{"summary is too long"}
 	}
 	return nil

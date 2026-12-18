@@ -1,7 +1,7 @@
 // Package validate checks incident summaries produced by the skill.
 package validate
 
-const MaxWords = 120
+const MaxChars = 1200
 
 // Validate returns one message per problem with output.
 func Validate(output any) []string {
@@ -9,7 +9,7 @@ func Validate(output any) []string {
 	if !ok {
 		return []string{"summary must be a string"}
 	}
-	if len(s) > MaxWords*10 {
+	if len(s) > MaxChars {
 		return []string{"summary is too long"}
 	}
 	return nil
