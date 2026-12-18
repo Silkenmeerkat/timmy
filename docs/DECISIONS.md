@@ -118,6 +118,7 @@ A file that cannot be read or parsed is reported in the joined error returned by
 - **Fixtures** live in `test/fixtures/skills/testdata/` (the `testdata` name keeps the Go tool from compiling the fixture validators).
 - **Scaffolder:** logic lives in `internal/skills/newcheck` (testable, 100% covered); `skills/authoring-timmy-checks/scripts/newcheck/main.go` is a thin `main`. The generated test starts red on purpose.
 - **Mirror:** `.claude/skills/authoring-timmy-checks/` is a byte-for-byte copy of `skills/authoring-timmy-checks/`, enforced by `TestClaudeCodeCopyOfAuthoringSkillIsInSync`.
+- **Eval scenario shapes (WP-H, WP-L reconciliation).** `evals/*.jsonl` accepts both our `{"id","input","checks"}` and the Anthropic best-practices shape `{"id","skills","query","input","expected_behavior"}` used by `writing-timmy-voice` and `drafting-chaos-experiments`. For the latter the user message is `query` + blank line + `input` (objects as compact JSON), `expected_behavior` is reviewer-facing rubric text, and with no explicit `checks` the skill's registered validator is the pass/fail check (JSON outputs are decoded, text outputs are passed as text). Extra fields (`skills`, `attitude`, `serious`) are ignored. Those two skills therefore only score once the orchestrator registers their validators.
 
 
 ## WP-H

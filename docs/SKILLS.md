@@ -71,7 +71,7 @@ Rules the linter cannot check still apply: concise instructions, consistent term
 
 ## Evals and qualification
 
-A scenario is one JSON line: `{"id": "...", "input": "text or JSON", "checks": [...]}`. Check types: `contains`, `not_contains` and `matches` (need `value`), `json` (the output parses, a Markdown fence is tolerated) and `validator` (the output is JSON and the skill's registered validator reports nothing).
+A scenario is one JSON line (the Anthropic shape `{"id","query","input","expected_behavior"}` is also accepted; with no `checks` the skill's validator decides): `{"id": "...", "input": "text or JSON", "checks": [...]}`. Check types: `contains`, `not_contains` and `matches` (need `value`), `json` (the output parses, a Markdown fence is tolerated) and `validator` (the output is JSON and the skill's registered validator reports nothing).
 
 `timmy skills eval <name> --models a,b` runs every scenario with the skill loaded as the system prompt (body plus always-inline references). `timmy skills baseline <name> --models a,b` runs them with no system prompt. Without a wired provider use `--replay file.json`, a JSON object of scenario id to output text.
 
