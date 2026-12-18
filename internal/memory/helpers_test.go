@@ -79,3 +79,9 @@ func validStory(t *testing.T) contracts.Story {
 	}
 	return s
 }
+
+// dbPathOf finds the SQLite file behind s.
+func dbPathOf(t *testing.T, s *Store) string {
+	t.Helper()
+	return s.path
+}
