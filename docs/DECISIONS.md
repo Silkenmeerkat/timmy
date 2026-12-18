@@ -148,6 +148,28 @@ Drafts carry `REPLACE_ME_*` placeholders (stop alarm ARN, PromQL, FIS role, AZ, 
 
 ### D-L06 — FIS target selection
 Targets are tag-based using the first target's tags, otherwise listed by ARN. `selectionMode` is `COUNT(max_targets)`. Kubernetes label selectors use the target's tags, else `app=<name>`.
+## WP-B
+
+### D-B1 — client-go v0.37.4
+The newest k8s.io/client-go, api and apimachinery whose go.mod `go` directive is <= 1.26 (v0.38 needs Go 1.27). testcontainers-go and its k3s module are v0.45.0. Bump client-go together with the Go toolchain.
+
+### D-B2 — Environment: context mapping beats the `env` label
+`ResourceRef.Environment` is the config environment that lists the kube context; only when the context is unmapped does the object's own `env` label apply. Labels are editable by anyone with write access to the workload, so they must not downgrade a protected environment that config says a context belongs to.
+
+### D-B3 — Context name in `ResourceRef.Account`
+Kubernetes ids ("namespace/name") collide across clusters, so the kube context name is stored in `Account`. In-cluster runs have no context name and leave it empty. Fact ids hash only (resource id, key), so facts from two clusters with identical ids still collide in a FactIndex; flagged for the orchestrator.
+
+### D-B4 — Fact vocabulary and `FactKeys`
+`k8s.FactKeys` (kind -> keys, per-container keys as `containers.*.<key>`) is the contract for WP-F; a test keeps it equal to what the scout emits for the good and bad fixtures. Absent optional values are JSON null (requests/limits, tag of a digest-only image, node zone), never omitted, so checks can tell "unset" from "not collected". Images without tag and digest report tag `latest`. `placement.*` counts only non-terminal pods bound to a node. `pdb.covered` matches the PDB selector against the pod template labels in the same namespace (an empty selector covers everything, an invalid one nothing). Extras beyond the plan: `hpa.covered`, `pdb.names`, `placement.pods`, `service.selected_pods`.
+
+### D-B5 — Errors and permission gaps
+A forbidden list is audited as `scout.permission_gap` (payload scout, context, resource) and skipped; any other list/connect error is collected and returned joined while the rest is still scanned. A NotFound on Certificates means cert-manager is not installed and is silent. The first invalid fact (e.g. zero clock) stops further emission for that context to avoid a flood of identical errors.
+
+### D-B6 — RBAC cross-check uses the fake clients' recorded actions
+`docs/rbac/timmy-viewer.yaml` is compared to the (group, resource, verb) triples the scout actually issued against the client-go fakes, both ways (no ungranted call, no unused list grant). The scout only issues `list`; `get`/`watch` are granted per the plan.
+
+### D-B7 — Integration tests tweak fixtures for a real control plane
+k3s ignores status on create and runs real controllers, so the test applier skips terminal pods and gives workload templates and unbound pods an unsatisfiable nodeSelector; fixture nodes are API-only Node objects with zone labels set by the test. A minimal Certificate CRD is installed for the cert-manager case.
 ## Open follow-ups (orchestrator)
 
 - [ ] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)

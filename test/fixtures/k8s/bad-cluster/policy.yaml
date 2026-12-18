@@ -1,0 +1,7 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: ghost, namespace: legacy}
+spec:
+  minAvailable: "50%"
+  selector: {matchLabels: {app: ghost}}
+status: {disruptionsAllowed: 0}
