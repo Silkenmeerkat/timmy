@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 
+	appsv1 "k8s.io/api/apps/v1"
+	autoscalingv2 "k8s.io/api/autoscaling/v2"
 	corev1 "k8s.io/api/core/v1"
+	policyv1 "k8s.io/api/policy/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -31,6 +34,18 @@ func (c *cluster) collect(ctx context.Context) error {
 	pods := listAll[*corev1.Pod](ctx, c, "pods", func(ctx context.Context, o metav1.ListOptions) (runtime.Object, error) {
 		return c.clients.Kube.CoreV1().Pods(metav1.NamespaceAll).List(ctx, o)
 	})
+	deployments := listAll[*appsv1.Deployment](ctx, c, "deployments", func(ctx context.Context, o metav1.ListOptions) (runtime.Object, error) {
+		return c.clients.Kube.AppsV1().Deployments(metav1.NamespaceAll).List(ctx, o)
+	})
+	statefulSets := listAll[*appsv1.StatefulSet](ctx, c, "statefulsets", func(ctx context.Context, o metav1.ListOptions) (runtime.Object, error) {
+		return c.clients.Kube.AppsV1().StatefulSets(metav1.NamespaceAll).List(ctx, o)
+	})
+	pdbs := listAll[*policyv1.PodDisruptionBudget](ctx, c, "poddisruptionbudgets", func(ctx context.Context, o metav1.ListOptions) (runtime.Object, error) {
+		return c.clients.Kube.PolicyV1().PodDisruptionBudgets(metav1.NamespaceAll).List(ctx, o)
+	})
+	hpas := listAll[*autoscalingv2.HorizontalPodAutoscaler](ctx, c, "horizontalpodautoscalers", func(ctx context.Context, o metav1.ListOptions) (runtime.Object, error) {
+		return c.clients.Kube.AutoscalingV2().HorizontalPodAutoscalers(metav1.NamespaceAll).List(ctx, o)
+	})
 	zones := map[string]string{}
 	for _, n := range nodes {
 		zones[n.Name] = n.Labels[zoneLabel]
@@ -40,6 +55,18 @@ func (c *cluster) collect(ctx context.Context) error {
 	}
 	for _, p := range pods {
 		c.podFacts(p, zones)
+	}
+	for _, d := range deployments {
+		c.workloadFacts(deploymentView(d), pods, zones, pdbs, hpas)
+	}
+	for _, s := range statefulSets {
+		c.workloadFacts(statefulSetView(s), pods, zones, pdbs, hpas)
+	}
+	for _, p := range pdbs {
+		c.pdbFacts(p, deployments, statefulSets)
+	}
+	for _, h := range hpas {
+		c.hpaFacts(h)
 	}
 	return errors.Join(c.errs...)
 }
