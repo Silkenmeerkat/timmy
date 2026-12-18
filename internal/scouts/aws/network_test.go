@@ -49,7 +49,7 @@ const ec2p = "arn:aws:ec2:eu-west-1:111111111111:"
 
 func TestNetworkFacts(t *testing.T) {
 	api := &fakeNet{
-		vpcs: [][]types.Vpc{{{VpcId: awssdk.String("vpc-good")}}, {{VpcId: awssdk.String("vpc-bad")}, {VpcId: awssdk.String("vpc-empty")}}},
+		vpcs: [][]types.Vpc{{{VpcId: awssdk.String("vpc-good"), Tags: []types.Tag{{Key: awssdk.String("env"), Value: awssdk.String("prod")}}}}, {{VpcId: awssdk.String("vpc-bad")}, {VpcId: awssdk.String("vpc-empty")}}},
 		subnets: [][]types.Subnet{
 			{subnet("s1", "vpc-good", "eu-west-1b"), subnet("s2", "vpc-good", "eu-west-1a")},
 			{subnet("s3", "vpc-good", "eu-west-1a"), subnet("s4", "vpc-bad", "eu-west-1a")},
@@ -94,5 +94,25 @@ func TestNetworkDeniedAndErrors(t *testing.T) {
 		if err := collectNetwork(context.Background(), api, newHarness(config.Default()).e); !errors.Is(err, boom) {
 			t.Errorf("%s: want boom, got %v", name, err)
 		}
+	}
+}
+
+func TestNetworkEnvironmentFromTags(t *testing.T) {
+	n := nat("nat-t", "vpc-good", "s1", types.NatGatewayStateAvailable)
+	n.Tags = []types.Tag{{Key: awssdk.String("env"), Value: awssdk.String("stage")}}
+	api := &fakeNet{
+		vpcs: [][]types.Vpc{{{VpcId: awssdk.String("vpc-good"), Tags: []types.Tag{{Key: awssdk.String("env"), Value: awssdk.String("prod")}}}}},
+		nats: [][]types.NatGateway{{n}},
+	}
+	h := newHarness(config.Default())
+	if err := collectNetwork(context.Background(), api, h.e); err != nil {
+		t.Fatal(err)
+	}
+	envs := map[string]string{}
+	for _, f := range h.facts {
+		envs[f.Resource.Kind] = f.Resource.Environment
+	}
+	if envs["network.vpc"] != "prod" || envs["ec2.nat_gateway"] != "stage" {
+		t.Errorf("environments from tags: %v", envs)
 	}
 }

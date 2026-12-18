@@ -58,7 +58,7 @@ func (f *fakeBackup) GetBackupSelection(_ context.Context, in *backup.GetBackupS
 const volPrefix = "arn:aws:ec2:eu-west-1:111111111111:volume/"
 
 func vol(id string, attached bool) types.Volume {
-	v := types.Volume{VolumeId: awssdk.String(id)}
+	v := types.Volume{VolumeId: awssdk.String(id), Tags: []types.Tag{{Key: awssdk.String("env"), Value: awssdk.String("qa")}}}
 	if attached {
 		v.Attachments = []types.VolumeAttachment{{InstanceId: awssdk.String("i-1")}}
 	}
@@ -175,5 +175,15 @@ func TestWildcardMatch(t *testing.T) {
 		if got := wildcardMatch(c.pattern, c.s); got != c.want {
 			t.Errorf("wildcardMatch(%q,%q) = %v, want %v", c.pattern, c.s, got, c.want)
 		}
+	}
+}
+
+func TestEBSEnvironmentFromTags(t *testing.T) {
+	h := newHarness(config.Default())
+	if err := collectEBS(context.Background(), &fakeEBS{volumes: [][]types.Volume{{vol("vol-a", true)}}}, &fakeBackup{}, h.e); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.facts[0].Resource.Environment; got != "qa" {
+		t.Errorf("environment = %q", got)
 	}
 }

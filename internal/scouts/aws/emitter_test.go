@@ -182,3 +182,15 @@ func TestIsCode(t *testing.T) {
 		t.Error("non-matching must not match")
 	}
 }
+
+func TestEmitterWithoutClockEmitsNothingAndFailsLoudly(t *testing.T) {
+	h := newHarness(config.Default())
+	h.e.clock = contracts.FixedClock(time.Time{}) // zero time: facts and audit events are invalid
+	h.e.fact(h.e.ref("k", "id", nil), "key", 1, "src")
+	if len(h.facts) != 0 {
+		t.Error("a fact without a collection time must not be emitted")
+	}
+	if err := h.e.fail("rds", "X", accessDenied("AccessDenied")); err == nil {
+		t.Error("a permission gap that cannot be audited must surface as an error")
+	}
+}

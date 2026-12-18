@@ -325,3 +325,25 @@ func TestSDKFactoryUnknownProfileFails(t *testing.T) {
 		t.Fatal("unknown profile must fail")
 	}
 }
+
+type cancellingSTS struct{ cancel context.CancelFunc }
+
+func (c cancellingSTS) GetCallerIdentity(context.Context, *sts.GetCallerIdentityInput, ...func(*sts.Options)) (*sts.GetCallerIdentityOutput, error) {
+	c.cancel()
+	return &sts.GetCallerIdentityOutput{Account: awssdk.String("111111111111")}, nil
+}
+
+func TestScoutStopsBetweenCollectorsWhenCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cl := fullClients()
+	cl.sts = cancellingSTS{cancel}
+	s, err := newScout(awsConfig("eu-west-1"), scout.Env{Clock: contracts.FixedClock(testNow), Audit: audit.Discard{}}, staticFactory(cl))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	err = s.Collect(ctx, func(contracts.Fact) { n++ })
+	if !errors.Is(err, context.Canceled) || n != 0 {
+		t.Errorf("err=%v facts=%d", err, n)
+	}
+}
