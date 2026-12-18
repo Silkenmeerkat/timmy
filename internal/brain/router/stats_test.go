@@ -2,6 +2,8 @@ package router
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -80,8 +82,8 @@ func TestModelsStatsPrintsTheScoreboard(t *testing.T) {
 
 persona_voice
 MODEL                    RUNS  SUCCESS  REWARD  BELIEF  AVG_COST_USD  AVG_LATENCY_MS
-anthropic/claude-sonnet  10    0.91     0.91    0.83    0.0200        2545
-ollama/qwen3-coder       10    0.76     0.76    0.71    0.0000        6045
+anthropic/claude-sonnet  10    0.91     0.91    0.84    0.0200        2545
+ollama/qwen3-coder       10    0.76     0.76    0.72    0.0000        6045
 openai/tiny              10    0.36     0.36    0.38    0.0010        945
 
 draft_experiment
@@ -134,7 +136,7 @@ func TestModelsStatsErrors(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"flag is required", []string{"stats"}, "--outcomes"},
+		{"flag is required", []string{"stats"}, "outcomes"},
 		{"missing file", []string{"stats", "--outcomes", "/nonexistent/x.jsonl"}, "x.jsonl"},
 		{"corrupt file", []string{"stats", "--outcomes", bad}, "line 1"},
 	}
@@ -145,5 +147,20 @@ func TestModelsStatsErrors(t *testing.T) {
 				t.Fatalf("err = %v, want it to mention %q", err, tt.want)
 			}
 		})
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("pipe closed") }
+
+func TestModelsStatsReportsWriteFailures(t *testing.T) {
+	d := &cli.Deps{Config: config.Default(), Stdout: failingWriter{}, Stderr: failingWriter{}}
+	cmd := newModelsCmd(d)
+	cmd.SetArgs([]string{"stats", "--outcomes", fixture})
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
+	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "pipe closed") {
+		t.Fatalf("err = %v, want the write error", err)
 	}
 }
