@@ -61,7 +61,7 @@ func write(w io.Writer, format string, rows []row) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(rows)
 	}
-	return fmt.Errorf("unknown format %q (want %s)", format, formats)
+	return cli.UsageError(fmt.Errorf("unknown format %q (want %s)", format, formats))
 }
 
 func writeTable(w io.Writer, rows []row) error {
