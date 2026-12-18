@@ -292,3 +292,47 @@ func TestEnvironmentLookupIsDeterministic(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateBoundariesAreInclusive(t *testing.T) {
+	type knob struct {
+		name string
+		set  func(*Config, float64)
+		ok   []float64
+		bad  []float64
+	}
+	knobs := []knob{
+		{"attitude", func(c *Config, v float64) { c.Attitude = int(v) }, []float64{0, 3}, []float64{-1, 4}},
+		{"llm.router.window", func(c *Config, v float64) { c.LLM.Router.Window = int(v) }, []float64{1}, []float64{0}},
+		{"llm.router.explore_floor", func(c *Config, v float64) { c.LLM.Router.ExploreFloor = v }, []float64{0, 1}, []float64{-0.01, 1.01}},
+		{"llm.budget_usd_per_scan", func(c *Config, v float64) { c.LLM.BudgetUSDPerScan = v }, []float64{0}, []float64{-0.01}},
+		{"llm.router.cost_weight", func(c *Config, v float64) { c.LLM.Router.CostWeight = v }, []float64{0}, []float64{-0.01}},
+		{"llm.router.latency_weight", func(c *Config, v float64) { c.LLM.Router.LatencyWeight = v }, []float64{0}, []float64{-0.01}},
+		{"policy.max_capacity_pct", func(c *Config, v float64) { c.Policy.MaxCapacityPct = int(v) }, []float64{1, 100}, []float64{0, 101}},
+		{"policy.max_duration_s", func(c *Config, v float64) { c.Policy.MaxDurationS = int(v) }, []float64{1, 3600}, []float64{0, 3601}},
+	}
+	for _, k := range knobs {
+		for _, v := range k.ok {
+			c := Default()
+			k.set(&c, v)
+			if err := c.Validate(); err != nil {
+				t.Errorf("%s=%v should be accepted: %v", k.name, v, err)
+			}
+		}
+		for _, v := range k.bad {
+			c := Default()
+			k.set(&c, v)
+			if err := c.Validate(); err == nil || !strings.Contains(err.Error(), k.name) {
+				t.Errorf("%s=%v should be rejected, got %v", k.name, v, err)
+			}
+		}
+	}
+	c := Default()
+	c.LLM.Pricing = map[string]Price{"a/b": {InputPerMTok: 0, OutputPerMTok: 0}}
+	if err := c.Validate(); err != nil {
+		t.Errorf("zero prices (local models) must be accepted: %v", err)
+	}
+	c.LLM.Pricing = map[string]Price{"a/b": {OutputPerMTok: -1}}
+	if err := c.Validate(); err == nil {
+		t.Error("negative output price must be rejected")
+	}
+}

@@ -10,7 +10,7 @@
   - `make lint` — gofmt, go vet, golangci-lint
   - `make ci` — everything CI runs
 - **Strict TDD**: write the test, run it, see it fail for the right reason, then implement the minimum, then refactor. Commit `test(area): …` before `feat(area): …`.
-- **100% meaningful coverage**: assert observable behaviour; no assertion-free tests; no dead code. coverage-exceptions.txt is orchestrator-only and should stay empty.
+- **100% meaningful coverage**: assert observable behaviour; no assertion-free tests; no dead code. The `exclude` list in .testcoverage.yml is orchestrator-only and should stay empty.
 - **Integration tests for every feature** in test/integration/ (build tag `integration`), driving the real binary.
 - Determinism: inject Clock, *rand.Rand, filesystem roots, HTTP clients. No time.Now()/global rand outside cmd/.
 - Tests use stdlib testing + github.com/google/go-cmp. No testify.

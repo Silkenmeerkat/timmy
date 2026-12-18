@@ -1,0 +1,14 @@
+# Merged unit + integration coverage gate (make cover). Every file, package
+# and the total must be at 100%.
+profile: coverage/merged.out
+local-prefix: github.com/Silkenmeerkat/timmy
+threshold:
+  file: 100
+  package: 100
+  total: 100
+exclude:
+  paths:
+    - ^test/   # integration harness: test code, exercised by the integration suite itself
+    - ^tools/  # pinned tool versions only
+    # Any other exclusion is orchestrator-only and needs a one-line justification here.
+    # The goal is that this list never grows.

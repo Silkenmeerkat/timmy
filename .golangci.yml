@@ -1,0 +1,53 @@
+version: "2"
+run:
+  tests: true
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - nilerr
+    - revive
+    - unconvert
+    - unparam
+  settings:
+    errcheck:
+      exclude-functions:
+        # Writes to the terminal: a failed write to stderr has no useful recovery.
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - fmt.Fprint
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+        - name: indent-error-flow
+        - name: errorf
+        - name: unused-parameter
+          disabled: true
+    gosec:
+      excludes:
+        - G304 # reading files from user-supplied paths is the point of a config/state CLI
+  exclusions:
+    paths:
+      - ".*/testdata/.*"
+    rules:
+      - path: _test\.go
+        linters: [gosec, errcheck]
+      - path: ^test/ # integration harness launches the binary under test by design
+        linters: [gosec]
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/Silkenmeerkat/timmy
+  exclusions:
+    paths:
+      - ".*/testdata/.*"

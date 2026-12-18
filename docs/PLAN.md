@@ -39,7 +39,7 @@ See the file at the repo root; it summarises §0.2–§0.5 and the commands.
 - **Red → green → refactor.** For each behaviour: write the test, run it, *see it fail for the right reason*, write the minimum code to pass, refactor with tests green.
 - **Auditable history.** Commit the failing test first (`test(<area>): <behaviour>`), then the implementation (`feat|fix(<area>): …`). Small behaviours may share one commit only if the message says `test+feat`. Reviewers check the order.
 - **100% gate.** `make cover` runs unit tests with `-test.gocoverdir`, runs integration tests against a binary built with `go build -cover`, merges both with `go tool covdata`, and `tools/covercheck` fails unless every package under `cmd/`, `internal/`, `pkg/` and every skill validator is at 100%.
-- **No dead code to dodge coverage.** If a branch can't be reached, delete it or restructure (inject the failing dependency). The *only* escape hatch is `coverage-exceptions.txt` (`path:func — justification`), which only the orchestrator edits and which should stay empty.
+- **No dead code to dodge coverage.** If a branch can't be reached, delete it or restructure (inject the failing dependency). The *only* escape hatch is the `exclude` list in `.testcoverage.yml` (one justification comment per entry), which only the orchestrator edits and which should stay empty.
 - **Meaningful coverage.** Every test asserts observable behaviour (return values, emitted Facts/Findings, written files, audit rows, HTTP requests made). No assertion-free tests. Use table tests, golden files (`-update` flag), and `go-cmp` diffs.
 - **Mutation testing proves it.** `make mutate` runs `gremlins` on changed packages; target efficacy ≥ 90% (killed / (killed + lived)). Surviving mutants are either killed with a new test or noted in the PR with a reason.
 - **Determinism.** Inject time (`contracts.Clock`), randomness (`*rand.Rand` seeded), IDs, filesystem roots and HTTP clients. No `time.Now()` or global rand in production code paths outside `cmd/`.
@@ -154,7 +154,7 @@ examples/demo-k8s/ demo-aws/  # M2/WP-P
 docs/ PLAN.md DECISIONS.md PERSONA.md CHECKS.md SAFETY.md SKILLS.md iam/ rbac/
 action.yml Dockerfile Makefile .golangci.yml go.mod go.sum
 CLAUDE.md README.md LICENSE (Apache-2.0) NOTICE SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md
-coverage-exceptions.txt       # should stay empty
+.testcoverage.yml             # 100% gate; its exclude list should stay empty
 ```
 
 Package import paths with hyphens (`skills/writing-timmy-voice/scripts`) are legal; those packages are named `validate`.
