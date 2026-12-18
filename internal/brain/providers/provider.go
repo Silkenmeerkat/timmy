@@ -174,7 +174,12 @@ func Data(label string, v any) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("encoding data block %q: %w", label, err)
 	}
-	return fmt.Sprintf("<data label=%q>\n%s\n</data>", label, body), nil
+	return wrapData(label, body), nil
+}
+
+// wrapData renders an already-escaped JSON body as a data block.
+func wrapData(label string, body []byte) string {
+	return fmt.Sprintf("<data label=%q>\n%s\n</data>", label, body)
 }
 
 // Budget tracks LLM spend across one scan. A limit of 0 means unlimited.

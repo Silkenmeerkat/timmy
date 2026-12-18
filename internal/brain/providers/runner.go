@@ -132,10 +132,8 @@ func Run[T any](ctx context.Context, r *Runner, job Job, check func(T) []string)
 		if attempt == MaxRepairs {
 			return zero, fmt.Errorf("%w after %d repairs: %s", ErrInvalidOutput, MaxRepairs, strings.Join(msgs, "; "))
 		}
-		feedback, err := Data(errorsLabel, msgs)
-		if err != nil {
-			return zero, err
-		}
+		body, _ := json.Marshal(msgs) // a []string always marshals, and encoding/json escapes < > &
+		feedback := wrapData(errorsLabel, body)
 		req.Messages = append(req.Messages,
 			Message{Role: RoleAssistant, Content: string(resp.JSON)},
 			Message{Role: RoleUser, Content: feedback})
