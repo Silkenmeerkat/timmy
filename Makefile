@@ -22,7 +22,7 @@ test-integration: ## integration tests against the real binary (Docker for some)
 cover: ## merged unit+integration coverage, gated at 100%
 	rm -rf $(COVERDIR) && mkdir -p $(COVERDIR)/unit $(COVERDIR)/integration
 	$(GO) test -count=1 -covermode=atomic -coverpkg=./... ./... -args -test.gocoverdir=$(COVERDIR)/unit
-	TIMMY_GOCOVERDIR=$(COVERDIR)/integration $(GO) test -count=1 -tags integration ./test/integration/...
+	TIMMY_GOCOVERDIR=$(COVERDIR)/integration $(GO) test -count=1 -tags integration -covermode=atomic -coverpkg=./... ./test/integration/... -args -test.gocoverdir=$(COVERDIR)/integration
 	$(GO) tool covdata textfmt -i=$(COVERDIR)/unit,$(COVERDIR)/integration -o $(COVERDIR)/merged.out
 	$(GO) tool covdata percent -i=$(COVERDIR)/unit,$(COVERDIR)/integration
 	$(TOOL) go-test-coverage --config=.testcoverage.yml
