@@ -199,3 +199,23 @@ k3s ignores status on create and runs real controllers, so the test applier skip
 - [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
 - [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
 - [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
+
+## WP-A
+
+### D-A1 — Environment resolution: config mapping wins, `env` tag is the fallback
+`config.EnvironmentForAWSAccount` decides a resource's environment; the `env` tag is used only when the account is unmapped. A tag must never be able to downgrade a resource in an account the operator marked protected. Tags are read from the responses that carry them inline (RDS, ASG, EC2 instances/volumes/VPCs/NAT gateways); S3, ElastiCache, ACM and Route 53 tags would each need an extra call and are not collected yet.
+
+### D-A2 — Fact kinds and keys follow WP-C's stand-in file
+Kinds: `ec2.autoscaling_group`, `ec2.nat_gateway` (not `ec2.asg`, `network.nat_gateway`); S3 uses `versioning.status` ("Enabled" | "Suspended" | "Disabled") and four `public_access_block.*` flags (bucket and `s3.account`) instead of single booleans. Extras beyond WP-C's list: `rds.db_cluster` has `read_replicas.count`; `ec2.nat_gateway` also has `vpc_id`, `availability_zone`, `state`. Other kinds: `rds.*`, `s3.bucket`, `s3.account`, `ec2.instance`, `ebs.volume`, `elasticache.replication_group`, `network.vpc`, `acm.certificate`, `route53.record`, `cloudwatch.dimension`, `iam.account`. `aws.FactKeys` is the source of truth; `test/fixtures/aws/fact_keys.json` is regenerated with `go test ./internal/scouts/aws -run FactKeysFixture -update`.
+
+### D-A3 — A denied call omits the fact it would have produced
+AccessDenied is audited as `scout.permission_gap` (service, operation, region, account, code) and collection continues. A fact whose source call was denied is omitted, never emitted as `null`/`false`, so checks cannot mistake "unknown" for "absent". Exception: S3 "not configured" error codes (NoSuchLifecycleConfiguration, etc.) are real answers and become `0`/`false`. The network collector needs VPCs, subnets and NAT gateways together, so any denied call there drops the whole network view.
+
+### D-A4 — Global versus regional collection
+Regional collectors run in every configured region. IAM, Route 53 and account-level S3 run once (in the first region) with an empty region on their ResourceRefs. Buckets are listed with the `BucketRegion` filter so each is scanned once, in its own region. Route 53 records are limited to A/AAAA/CNAME (the types that can carry health checks and traffic). CloudWatch alarms are indexed by dimension as `cloudwatch.dimension` resources (`cloudwatch:dimension/<Name>/<Value>`).
+
+### D-A5 — IAM policy cross-check
+`docs/iam/timmy-readonly-policy.json` lists exactly the actions behind the narrow interfaces; `policy_test.go` derives the expected set from the interface methods with `go/ast` and fails if an interface is added without a service-prefix entry. `sts:GetCallerIdentity` needs no permission and is excluded.
+
+### D-A6 — Dependencies
+aws-sdk-go-v2 service modules (rds, s3, s3control, autoscaling, ec2, elasticache, backup, acm, route53, cloudwatch, iam, sts) and testcontainers-go were added. The orchestrator should `go mod tidy` on merge.

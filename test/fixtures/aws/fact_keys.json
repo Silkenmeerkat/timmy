@@ -1,0 +1,89 @@
+{
+  "acm.certificate": [
+    "not_after",
+    "status",
+    "expires_in_days"
+  ],
+  "cloudwatch.dimension": [
+    "alarms.count",
+    "alarms.names"
+  ],
+  "ebs.volume": [
+    "attached",
+    "snapshot.latest_at",
+    "backup.covered"
+  ],
+  "ec2.autoscaling_group": [
+    "min_size",
+    "max_size",
+    "desired",
+    "azs",
+    "health_check_type"
+  ],
+  "ec2.instance": [
+    "availability_zone"
+  ],
+  "ec2.nat_gateway": [
+    "vpc_id",
+    "subnet_id",
+    "availability_zone",
+    "state",
+    "connectivity_type"
+  ],
+  "elasticache.replication_group": [
+    "num_nodes",
+    "automatic_failover",
+    "multi_az"
+  ],
+  "iam.account": [
+    "root.access_keys_present",
+    "root.mfa_enabled"
+  ],
+  "network.vpc": [
+    "nat_gateway.count",
+    "nat_gateway.azs",
+    "subnet.azs"
+  ],
+  "rds.db_cluster": [
+    "engine",
+    "multi_az",
+    "backup.retention_days",
+    "backup.pitr_enabled",
+    "deletion_protection",
+    "read_replicas.count",
+    "storage_encrypted",
+    "latest_restorable_time",
+    "snapshot.latest_at"
+  ],
+  "rds.db_instance": [
+    "engine",
+    "multi_az",
+    "backup.retention_days",
+    "backup.pitr_enabled",
+    "deletion_protection",
+    "read_replicas.count",
+    "storage_encrypted",
+    "latest_restorable_time",
+    "snapshot.latest_at"
+  ],
+  "route53.record": [
+    "health_check.attached",
+    "type"
+  ],
+  "s3.account": [
+    "public_access_block.block_public_acls",
+    "public_access_block.block_public_policy",
+    "public_access_block.ignore_public_acls",
+    "public_access_block.restrict_public_buckets"
+  ],
+  "s3.bucket": [
+    "versioning.status",
+    "public_access_block.block_public_acls",
+    "public_access_block.block_public_policy",
+    "public_access_block.ignore_public_acls",
+    "public_access_block.restrict_public_buckets",
+    "lifecycle.rules_count",
+    "encryption.enabled",
+    "object_lock.enabled"
+  ]
+}
