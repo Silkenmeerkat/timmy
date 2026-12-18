@@ -5,6 +5,7 @@ package main
 // Keep the list sorted.
 
 import (
+	_ "github.com/Silkenmeerkat/timmy/internal/brain/router"
 	_ "github.com/Silkenmeerkat/timmy/internal/checks/engine"
 	_ "github.com/Silkenmeerkat/timmy/internal/scouts/terraform"
 )
