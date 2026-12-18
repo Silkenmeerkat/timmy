@@ -1,0 +1,119 @@
+# The action catalog (docs/PLAN.md safety rule 4). Experiments may only use
+# actions listed here. The loader rejects destructive: true and anything that
+# deletes data, snapshots, backups or volumes.
+#
+# hypothesis placeholders: {resource} = target id, {duration} = duration_s.
+actions:
+  - id: ec2.terminate_one
+    engine: aws_fis
+    description: Terminate one tagged EC2 instance and observe replacement and traffic recovery.
+    resource_kinds: [ec2.instance]
+    params:
+      skip_os_shutdown: {type: bool, default: false, description: Skip the graceful OS shutdown.}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If {resource} is terminated, its replacement is healthy and serving traffic within {duration}s with no sustained errors."
+
+  - id: ec2.az_outage_sim
+    engine: aws_fis
+    description: Stop tagged EC2 instances in one Availability Zone and restart them afterwards, simulating a zone power interruption.
+    resource_kinds: [ec2.instance]
+    params:
+      az: {type: string, default: REPLACE_ME_AZ, description: Availability Zone to interrupt.}
+    max_duration_s: 600
+    destructive: false
+    hypothesis: "If the Availability Zone hosting {resource} loses power for {duration}s, the service stays available from the remaining zones."
+
+  - id: rds.failover
+    engine: aws_fis
+    description: Reboot a Multi-AZ DB instance with forced failover.
+    resource_kinds: [rds.db_instance]
+    params:
+      force_failover: {type: bool, default: true, description: Force failover to the standby.}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If {resource} fails over to its standby, clients reconnect and recover within {duration}s with no data loss."
+
+  - id: elasticache.failover
+    engine: aws_fis
+    description: Interrupt power to one Availability Zone of an ElastiCache replication group and let a replica be promoted.
+    resource_kinds: [elasticache.replication_group]
+    params: {}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If {resource} loses its primary node, a replica is promoted and cache clients recover within {duration}s."
+
+  - id: network.blackhole_az
+    engine: aws_fis
+    description: Deny traffic to and from the tagged subnets of one Availability Zone for a bounded time.
+    resource_kinds: [ec2.subnet]
+    params:
+      scope: {type: string, default: all, description: Traffic scope to deny.}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If {resource} is cut off from the network for {duration}s, traffic is served from other zones and recovers when connectivity returns."
+
+  - id: k8s.pod_kill
+    engine: chaos_mesh
+    alt_engines: [litmus]
+    description: Kill a bounded share of a workload's pods.
+    resource_kinds: [apps/v1/Deployment, apps/v1/StatefulSet]
+    params:
+      grace_period_s: {type: int, default: 0, description: Pod termination grace period.}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If pods of {resource} are killed, the workload keeps serving and replacement pods are ready within {duration}s."
+
+  - id: k8s.node_drain_sim
+    engine: chaos_mesh
+    description: Kill the pods on one node, simulating a drain without evicting or cordoning anything.
+    resource_kinds: [v1/Node]
+    params: {}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If the pods on {resource} are lost, they are rescheduled elsewhere and services recover within {duration}s."
+
+  - id: k8s.cpu_stress
+    engine: chaos_mesh
+    alt_engines: [litmus]
+    description: Burn CPU on a bounded share of a workload's pods.
+    resource_kinds: [apps/v1/Deployment, apps/v1/StatefulSet]
+    params:
+      workers: {type: int, default: 2, description: Stress worker count per pod.}
+      load_pct: {type: int, default: 80, description: CPU load percentage per worker.}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If pods of {resource} are CPU starved for {duration}s, latency stays within the SLO or autoscaling absorbs the load."
+
+  - id: k8s.network_delay
+    engine: chaos_mesh
+    alt_engines: [litmus]
+    description: Add network latency to a bounded share of a workload's pods.
+    resource_kinds: [apps/v1/Deployment, apps/v1/StatefulSet]
+    params:
+      latency_ms: {type: int, default: 200, description: Added latency in milliseconds.}
+      jitter_ms: {type: int, default: 20, description: Latency jitter in milliseconds.}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If network latency to {resource} rises by 200ms for {duration}s, callers time out gracefully and recover afterwards."
+
+  - id: k8s.zone_partition
+    engine: chaos_mesh
+    description: Partition a workload's pods from a stated network range for a bounded time.
+    resource_kinds: [apps/v1/Deployment, apps/v1/StatefulSet]
+    params:
+      external_target: {type: string, default: REPLACE_ME_CIDR, description: CIDR to partition from; must be filled in by a human.}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If {resource} is partitioned from the other zone for {duration}s, it degrades gracefully and heals when the partition ends."
+
+  - id: dep.latency
+    engine: toxiproxy
+    description: Add latency to a dependency behind a Toxiproxy proxy.
+    resource_kinds: [apps/v1/Deployment, v1/Service]
+    params:
+      latency_ms: {type: int, default: 500, description: Added latency in milliseconds.}
+      jitter_ms: {type: int, default: 50, description: Latency jitter in milliseconds.}
+    max_duration_s: 300
+    destructive: false
+    hypothesis: "If the dependency of {resource} slows down by 500ms for {duration}s, timeouts and fallbacks keep the caller healthy."

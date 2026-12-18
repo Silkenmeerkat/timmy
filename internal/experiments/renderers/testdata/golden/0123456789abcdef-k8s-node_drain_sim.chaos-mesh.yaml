@@ -1,0 +1,17 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: timmy-k8s-node-drain-sim-01234567
+  namespace: chaos-mesh
+  annotations:
+    timmy.dev/finding-id: 0123456789abcdef
+    timmy.dev/hypothesis: It survives.
+    timmy.dev/request-id: req-k8s.node_drain_sim
+spec:
+  action: pod-kill
+  mode: fixed-percent
+  value: "33"
+  selector:
+    nodes:
+      - node-a
+  duration: 120s

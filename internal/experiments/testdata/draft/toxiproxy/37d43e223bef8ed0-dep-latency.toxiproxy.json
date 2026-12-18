@@ -1,0 +1,15 @@
+{
+  "finding_id": "37d43e223bef8ed0",
+  "proxy": "REPLACE_ME_PROXY_NAME",
+  "duration_s": 300,
+  "toxic": {
+    "name": "timmy-latency",
+    "type": "latency",
+    "stream": "downstream",
+    "toxicity": 1,
+    "attributes": {
+      "jitter": 50,
+      "latency": 500
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "4b18d9f2f3124781",
+  "finding_id": "97e47b3b564dc653",
+  "action": "rds.failover",
+  "engine": "aws_fis",
+  "environment": "staging",
+  "targets": [
+    {
+      "provider": "aws",
+      "kind": "rds.db_instance",
+      "id": "arn:aws:rds:eu-west-1:123456789012:db:orders",
+      "region": "eu-west-1",
+      "account": "123456789012",
+      "environment": "staging",
+      "tags": {
+        "timmy": "allowed"
+      }
+    }
+  ],
+  "max_targets": 1,
+  "max_capacity_pct": 33,
+  "duration_s": 300,
+  "hypothesis": "If arn:aws:rds:eu-west-1:123456789012:db:orders fails over to its standby, clients reconnect and recover within 300s with no data loss.",
+  "stop_conditions": [
+    {
+      "kind": "cloudwatch_alarm",
+      "ref": "arn:aws:cloudwatch:eu-west-1:123456789012:alarm:REPLACE_ME_STOP_ALARM"
+    }
+  ]
+}

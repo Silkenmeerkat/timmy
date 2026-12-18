@@ -1,0 +1,19 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: timmy-k8s-pod-kill-57fd00e2
+  namespace: shop
+  annotations:
+    timmy.dev/finding-id: 57fd00e209f48cf8
+    timmy.dev/hypothesis: If pods of shop/checkout are killed, the workload keeps serving and replacement pods are ready within 300s.
+    timmy.dev/request-id: 6ddfb71bc345ac49
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces:
+      - shop
+    labelSelectors:
+      app: checkout
+  gracePeriod: 0
+  duration: 300s

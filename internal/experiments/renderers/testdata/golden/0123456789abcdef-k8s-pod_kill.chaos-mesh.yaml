@@ -1,0 +1,19 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: timmy-k8s-pod-kill-01234567
+  namespace: shop
+  annotations:
+    timmy.dev/finding-id: 0123456789abcdef
+    timmy.dev/hypothesis: It survives.
+    timmy.dev/request-id: req-k8s.pod_kill
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces:
+      - shop
+    labelSelectors:
+      app: checkout
+  gracePeriod: 0
+  duration: 120s
