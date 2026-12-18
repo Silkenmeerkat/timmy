@@ -3,9 +3,10 @@
 package rank
 
 import (
+	"cmp"
 	"context"
 	"errors"
-	"sort"
+	"slices"
 
 	"github.com/Silkenmeerkat/timmy/internal/brain/providers"
 	"github.com/Silkenmeerkat/timmy/internal/brain/stories"
@@ -71,7 +72,7 @@ func factsOf(findings []contracts.Finding, ix *contracts.FactIndex) []contracts.
 		seen[f.Resource.ID] = true
 		out = append(out, ix.ByResource(f.Resource.ID)...)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	slices.SortFunc(out, func(a, b contracts.Fact) int { return cmp.Compare(a.ID, b.ID) })
 	return out
 }
 

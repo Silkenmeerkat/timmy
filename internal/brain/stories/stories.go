@@ -3,8 +3,8 @@
 package stories
 
 import (
+	"cmp"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
@@ -15,11 +15,8 @@ import (
 // llm.enabled is false and the fallback whenever the LLM path fails.
 func Deterministic(findings []contracts.Finding) contracts.StoryBatch {
 	sorted := slices.Clone(findings)
-	sort.SliceStable(sorted, func(i, j int) bool {
-		if ri, rj := sorted[i].Severity.Rank(), sorted[j].Severity.Rank(); ri != rj {
-			return ri > rj
-		}
-		return sorted[i].ID < sorted[j].ID
+	slices.SortStableFunc(sorted, func(a, b contracts.Finding) int {
+		return cmp.Or(cmp.Compare(b.Severity.Rank(), a.Severity.Rank()), cmp.Compare(a.ID, b.ID))
 	})
 	out := make([]contracts.Story, len(sorted))
 	for i, f := range sorted {

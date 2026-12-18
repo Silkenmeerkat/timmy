@@ -177,3 +177,16 @@ func TestStoriesAuditFailureIsAnError(t *testing.T) {
 type failSink struct{}
 
 func (failSink) Audit(contracts.AuditEvent) error { return errors.New("down") }
+
+func TestStoriesKeepsInputOrderForEqualRanks(t *testing.T) {
+	w := newWorld(t)
+	em, _ := newEmitter()
+	a := story(1, []string{w.f1.ID}, []string{w.fact1a.ID})
+	a.Headline = "a"
+	b := story(1, []string{w.f2.ID}, []string{w.fact2.ID})
+	b.Headline = "b"
+	got, err := Stories(contracts.StoryBatch{Stories: []contracts.Story{a, b}}, w.findings, w.facts, em)
+	if err != nil || got.Stories[0].Headline != "a" || got.Stories[1].Headline != "b" {
+		t.Fatalf("%+v %v", got.Stories, err)
+	}
+}

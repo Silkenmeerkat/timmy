@@ -6,9 +6,9 @@
 package validate
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
-	"sort"
 
 	"github.com/Silkenmeerkat/timmy/internal/audit"
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
@@ -52,7 +52,7 @@ func Stories(b contracts.StoryBatch, findings []contracts.Finding, facts *contra
 			return contracts.StoryBatch{}, err
 		}
 	}
-	sort.SliceStable(kept, func(i, j int) bool { return kept[i].Rank < kept[j].Rank })
+	slices.SortStableFunc(kept, func(a, b contracts.Story) int { return cmp.Compare(a.Rank, b.Rank) })
 	out := make([]contracts.Story, len(kept))
 	for i, s := range kept {
 		s.Rank = i + 1

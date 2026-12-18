@@ -123,3 +123,11 @@ func TestMissingStoriesCoverUnmentionedFindings(t *testing.T) {
 		t.Fatalf("covered findings got extra stories: %+v", got.Stories)
 	}
 }
+
+func TestDeterministicKeepsHeadlineOfExactlyMaxLength(t *testing.T) {
+	title := strings.Repeat("x", contracts.MaxHeadlineRunes-1) + " "
+	f, _ := finding(t, "c.exact", "r", contracts.SeverityLow, title)
+	if got := Deterministic([]contracts.Finding{f}).Stories[0].Headline; got != title {
+		t.Fatalf("headline %q was altered although it fits", got)
+	}
+}
