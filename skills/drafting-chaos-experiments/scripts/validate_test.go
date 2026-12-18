@@ -147,3 +147,27 @@ func TestBlankHypothesisIsReportedOnce(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestSkillDocumentsEveryCatalogActionAndReference(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "SKILL.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(b)
+	for _, id := range experiments.Default().IDs() {
+		if !strings.Contains(body, "`"+id+"`") {
+			t.Errorf("SKILL.md does not list catalog action %s", id)
+		}
+	}
+	for _, ref := range []string{"FIS.md", "CHAOS_MESH.md", "LITMUS.md", "HYPOTHESES.md"} {
+		if !strings.Contains(body, "]("+ref+")") {
+			t.Errorf("SKILL.md does not link %s directly", ref)
+		}
+		if _, err := os.Stat(filepath.Join("..", ref)); err != nil {
+			t.Errorf("reference %s missing: %v", ref, err)
+		}
+	}
+	if n := strings.Count(body, "\n"); n > 200 {
+		t.Errorf("SKILL.md has %d lines; aim for under 200", n)
+	}
+}
