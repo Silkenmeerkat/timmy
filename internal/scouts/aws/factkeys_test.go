@@ -42,7 +42,7 @@ func TestFactKeysFixtureMatches(t *testing.T) {
 func TestFactKeysCoverTerraformStandIn(t *testing.T) {
 	b, err := os.ReadFile("../../../test/fixtures/terraform/aws_fact_keys.json")
 	if err != nil {
-		t.Skip("terraform fixture not present")
+		t.Fatal(err)
 	}
 	var tf map[string][]string
 	if err := json.Unmarshal(b, &tf); err != nil {

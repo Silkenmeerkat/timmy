@@ -10,7 +10,6 @@ import (
 	"time"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/service/acm"
 	acmtypes "github.com/aws/aws-sdk-go-v2/service/acm/types"
 	astypes "github.com/aws/aws-sdk-go-v2/service/autoscaling/types"
 	bktypes "github.com/aws/aws-sdk-go-v2/service/backup/types"
