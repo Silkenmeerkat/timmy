@@ -75,3 +75,11 @@ Drafts do not run, so being outside Mon-Fri 09:00-17:00 (wall clock of `Context.
 
 ### D-M5 — OPA dependency
 `github.com/open-policy-agent/opa` v1.23.3 (module path `.../opa/v1/...`), Rego v1 syntax. Rego unit tests (`policies/timmy_test.rego`) run through OPA's `tester` package from a Go test; gremlins cannot mutate Rego, so Rego boundary mutations were verified manually (13/13 killed).
+
+## Open follow-ups (orchestrator)
+
+- [ ] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)
+- [ ] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
+- [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
+- [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
+- [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
