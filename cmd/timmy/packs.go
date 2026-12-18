@@ -10,4 +10,5 @@ import (
 	_ "github.com/Silkenmeerkat/timmy/internal/experiments/draft"
 	_ "github.com/Silkenmeerkat/timmy/internal/scouts/k8s"
 	_ "github.com/Silkenmeerkat/timmy/internal/scouts/terraform"
+	_ "github.com/Silkenmeerkat/timmy/internal/skills"
 )

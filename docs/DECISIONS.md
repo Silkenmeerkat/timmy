@@ -105,6 +105,22 @@ A file that cannot be read or parsed is reported in the joined error returned by
 - **Seams:** `router.OutcomeStore` (`Record`, `Recent(job, model, n)`) is what WP-N must implement; `router.MemoryStore` is the in-memory version. Scorers take plain booleans/counts so the router imports no other WP.
 - **`timmy models stats`:** reads outcomes from `--outcomes <file.jsonl>` (one `contracts.Outcome` per line) until M2 swaps in the database. It applies the configured window and weights and ranks models per job by posterior mean.
 - **Gamma sampler** requires shape >= 1 (always true for the posteriors), so Marsaglia-Tsang needs no shape<1 boost branch.
+## WP-Q
+
+- **Loader type:** `skills.FSLoader` implements the frozen `skills.Loader` interface. Sources are the embedded `skills/` filesystem plus each `skills.paths` directory opened with `os.OpenRoot`. A later source replaces an earlier skill of the same name, so a checkout's `skills/` overrides the embedded copy during development. A skill whose frontmatter `name` differs from its directory is not loaded (lint reports it).
+- **`ReadFile`** rejects absolute paths, `..`, directories and any symlink along the path (even one that stays inside the root), on top of the `os.Root` guarantee.
+- **`LoadedSkill.AlwaysInline`** holds relative paths of reference files (read them with `ReadFile`). A SKILL.md line ending in `<!-- timmy:always-inline -->` after a markdown link marks the file; the marker is stripped from `Body`.
+- **Job mapping** is a fixed table in `internal/skills/jobs.go` (`SkillForJob`, `JobsOf`). `SkillMeta.Job` is the first job of the skill.
+- **Validators:** `skills.RegisterValidator(skill, v)` (panics on duplicates). `Validate` fails closed: no validator, a panic or a timeout (`ValidatorTimeout`, 5 s) each yield a message. The orchestrator wires `skills/<name>/scripts/validate.go` of WP-G, WP-H and WP-L by calling `RegisterValidator` at startup.
+- **Lint scope:** embedded skills ship no Go files, so script rules and links under `scripts/` are checked only for on-disk sources. Rule ids and severities are listed in docs/SKILLS.md. Warnings: `name-gerund`, `body-long`.
+- **Eval provider seam:** `skills.Provider` is `Complete(ctx, skills.Request) (string, error)`. WP-G's `providers.Provider` does not satisfy it directly; the orchestrator adds a small adapter and calls `skills.SetProviderFactory`. Until then `timmy skills eval` needs `--replay <file>` (a JSON map of scenario id to output text).
+- **Qualification records** are exactly the router's `EvalResult` JSONL (`skill, job, model, passed, total`), appended to `<state-dir>/skill-evals.jsonl` (`--results`), one line per job the skill serves. No-skill baselines go to `<state-dir>/skill-baselines.jsonl` and never qualify a model. Skills with no job record nothing. `EVAL_RESULTS.md` is regenerated from the latest record per model in both files and needs an on-disk skill directory.
+- **Fixtures** live in `test/fixtures/skills/testdata/` (the `testdata` name keeps the Go tool from compiling the fixture validators).
+- **Scaffolder:** logic lives in `internal/skills/newcheck` (testable, 100% covered); `skills/authoring-timmy-checks/scripts/newcheck/main.go` is a thin `main`. The generated test starts red on purpose.
+- **Mirror:** `.claude/skills/authoring-timmy-checks/` is a byte-for-byte copy of `skills/authoring-timmy-checks/`, enforced by `TestClaudeCodeCopyOfAuthoringSkillIsInSync`.
+- **Eval scenario shapes (WP-H, WP-L reconciliation).** `evals/*.jsonl` accepts both our `{"id","input","checks"}` and the Anthropic best-practices shape `{"id","skills","query","input","expected_behavior"}` used by `writing-timmy-voice` and `drafting-chaos-experiments`. For the latter the user message is `query` + blank line + `input` (objects as compact JSON), `expected_behavior` is reviewer-facing rubric text, and with no explicit `checks` the skill's registered validator is the pass/fail check (JSON outputs are decoded, text outputs are passed as text). Extra fields (`skills`, `attitude`, `serious`) are ignored. Those two skills therefore only score once the orchestrator registers their validators.
+
+
 ## WP-H
 
 ### D-H1 — Fallback templates carry four placeholders
