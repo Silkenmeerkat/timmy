@@ -1,0 +1,8 @@
+{"skill":"draft-experiment","job":"draft_experiment","model":"anthropic/claude-sonnet","passed":10,"total":10}
+{"skill":"draft-experiment","job":"draft_experiment","model":"ollama/qwen3-coder","passed":8,"total":10}
+{"skill":"draft-experiment","job":"draft_experiment","model":"openai/tiny","passed":3,"total":10}
+{"skill":"persona-voice","job":"persona_voice","model":"anthropic/claude-sonnet","passed":5,"total":5}
+{"skill":"persona-voice","job":"persona_voice","model":"ollama/qwen3-coder","passed":4,"total":5}
+{"skill":"persona-voice","job":"persona_voice","model":"openai/tiny","passed":4,"total":5}
+{"skill":"chain-stories","job":"chain_stories","model":"anthropic/claude-sonnet","passed":9,"total":10}
+{"skill":"chain-stories","job":"chain_stories","model":"ollama/qwen3-coder","passed":7,"total":10}
