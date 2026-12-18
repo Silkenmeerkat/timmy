@@ -2,8 +2,6 @@ module github.com/Silkenmeerkat/timmy
 
 go 1.26.0
 
-toolchain go1.26.12
-
 require (
 	github.com/anthropics/anthropic-sdk-go/v2 v2.25.0
 	github.com/aws/aws-sdk-go-v2 v1.51.1

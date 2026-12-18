@@ -233,7 +233,7 @@ No-skill baselines are hand-authored FakeProvider answers representing typical f
 - [ ] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
 - [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
 - [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
-- [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
+- [x] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
 
 - [ ] Memory: fixed-detection assumes each scan covers every provider; a partial scan (`--only terraform`) would wrongly mark other open findings fixed. Scope fixed-detection to the providers a scan ran before M2 wires `scan`. (WP-N)
 - [ ] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
