@@ -117,7 +117,7 @@ func score(t *testing.T, s scenario, answers string) []string {
 			}
 		}
 	}
-	if len(s.Expect.RankedBefore) == 2 && !(storyOf(s.Expect.RankedBefore[0]) < storyOf(s.Expect.RankedBefore[1])) {
+	if len(s.Expect.RankedBefore) == 2 && storyOf(s.Expect.RankedBefore[0]) >= storyOf(s.Expect.RankedBefore[1]) {
 		fails = append(fails, s.Expect.RankedBefore[0]+" is not ranked before "+s.Expect.RankedBefore[1])
 	}
 	if s.Expect.NoVoice {

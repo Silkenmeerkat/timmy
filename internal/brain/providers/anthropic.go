@@ -66,7 +66,7 @@ func (a *Anthropic) Complete(ctx context.Context, req Request) (Response, error)
 		return Response{}, err
 	}
 	params := anthropic.MessageNewParams{
-		Model:     anthropic.Model(model),
+		Model:     model,
 		MaxTokens: maxOutputTokens,
 		Messages:  anthropicMessages(req.Messages),
 		Tools:     tools,

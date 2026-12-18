@@ -38,13 +38,9 @@ type remEnv struct {
 	ix  *contracts.FactIndex
 }
 
-func newRemEnv(t *testing.T, fixture string, l loader) *remEnv {
+func newRemEnv(t *testing.T) *remEnv {
 	t.Helper()
-	fsys := fstest.MapFS{}
-	if fixture != "" {
-		fsys["r.json"] = &fstest.MapFile{Data: []byte(fixture)}
-	}
-	fake, err := providers.NewFake(fsys)
+	fake, err := providers.NewFake(fstest.MapFS{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +49,7 @@ func newRemEnv(t *testing.T, fixture string, l loader) *remEnv {
 	f, fact := finding(t, "aws.rds.backup", "arn:rds:db", contracts.SeverityHigh, "No backups")
 	return &remEnv{
 		rem: &Remediator{
-			Runner:  &providers.Runner{Provider: fake, Skills: l, Cache: providers.NewMemoryCache(), Audit: rec, Clock: clock},
+			Runner:  &providers.Runner{Provider: fake, Skills: loader{}, Cache: providers.NewMemoryCache(), Audit: rec, Clock: clock},
 			Models:  providers.StaticModel("fake/model"),
 			Enabled: true,
 			Emitter: validate.Emitter{Sink: rec, Clock: clock},
@@ -67,7 +63,7 @@ func fixtureFor(id string) string {
 }
 
 func TestRemediateReturnsValidatedModelOutput(t *testing.T) {
-	e := newRemEnv(t, "", loader{})
+	e := newRemEnv(t)
 	e.rem.Runner.Provider = mustFake(t, fixtureFor(e.f.ID))
 	got, err := e.rem.Remediate(context.Background(), e.f, e.ix)
 	if err != nil {
@@ -89,7 +85,7 @@ func mustFake(t *testing.T, fixture string) providers.Provider {
 }
 
 func TestRemediateSendsFindingAndFactsAsData(t *testing.T) {
-	e := newRemEnv(t, "", loader{})
+	e := newRemEnv(t)
 	var seen providers.Request
 	e.rem.Runner.Provider = recording{inner: mustFake(t, fixtureFor(e.f.ID)), seen: &seen}
 	if _, err := e.rem.Remediate(context.Background(), e.f, e.ix); err != nil {
@@ -117,10 +113,14 @@ func (r recording) Complete(ctx context.Context, req providers.Request) (provide
 func TestRemediateFallsBackToTheFindingsOwnRemediation(t *testing.T) {
 	boom := errors.New("boom")
 	cases := map[string]func(e *remEnv){
-		"disabled":         func(e *remEnv) { e.rem.Enabled = false },
-		"no model":         func(e *remEnv) { e.rem.Models = providers.StaticModel("") },
-		"no fixture":       func(e *remEnv) { e.rem.Runner.Provider = mustFake(t, `{"job":"rank_findings","prompt_hash":"*","response":{}}`) },
-		"invalid output":   func(e *remEnv) { e.rem.Runner.Skills = loader{validator: func(any) []string { return []string{"bad"} }} },
+		"disabled": func(e *remEnv) { e.rem.Enabled = false },
+		"no model": func(e *remEnv) { e.rem.Models = providers.StaticModel("") },
+		"no fixture": func(e *remEnv) {
+			e.rem.Runner.Provider = mustFake(t, `{"job":"rank_findings","prompt_hash":"*","response":{}}`)
+		},
+		"invalid output": func(e *remEnv) {
+			e.rem.Runner.Skills = loader{validator: func(any) []string { return []string{"bad"} }}
+		},
 		"wrong finding id": func(e *remEnv) { e.rem.Runner.Provider = mustFake(t, fixtureFor("someone-else")) },
 		"budget": func(e *remEnv) {
 			b := providers.NewBudget(1)
@@ -131,7 +131,7 @@ func TestRemediateFallsBackToTheFindingsOwnRemediation(t *testing.T) {
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
-			e := newRemEnv(t, "", loader{})
+			e := newRemEnv(t)
 			e.rem.Runner.Provider = mustFake(t, fixtureFor(e.f.ID))
 			mutate(e)
 			got, err := e.rem.Remediate(context.Background(), e.f, e.ix)
@@ -164,7 +164,7 @@ func (e errProvider) Complete(context.Context, providers.Request) (providers.Res
 }
 
 func TestRemediateFailsClosedWhenFallbackCannotBeAudited(t *testing.T) {
-	e := newRemEnv(t, "", loader{})
+	e := newRemEnv(t)
 	e.rem.Models = providers.StaticModel("")
 	e.rem.Emitter = validate.Emitter{Sink: failingSink{}, Clock: contracts.FixedClock(at)}
 	if _, err := e.rem.Remediate(context.Background(), e.f, e.ix); err == nil {

@@ -59,9 +59,9 @@ func newAnthropicServer(t *testing.T, replies ...reply) *anthropicServer {
 	return s
 }
 
-func msgBody(stop string, usage string, blocks ...string) string {
+func msgBody(stop string, blocks ...string) string {
 	return `{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-5-5","stop_reason":"` + stop +
-		`","content":[` + strings.Join(blocks, ",") + `],"usage":` + usage + `}`
+		`","content":[` + strings.Join(blocks, ",") + `],"usage":` + usage1 + `}`
 }
 
 const usage1 = `{"input_tokens":120,"output_tokens":45}`
@@ -86,7 +86,7 @@ func baseRequest() Request {
 }
 
 func TestAnthropicStructuredOutputViaToolUse(t *testing.T) {
-	s := newAnthropicServer(t, reply{200, msgBody("tool_use", usage1,
+	s := newAnthropicServer(t, reply{200, msgBody("tool_use",
 		`{"type":"tool_use","id":"tu_1","name":"submit_result","input":{"answer":"yes","items":["a"]}}`)})
 	a := newTestAnthropic(t, s)
 
@@ -140,7 +140,7 @@ func TestAnthropicStructuredOutputViaToolUse(t *testing.T) {
 }
 
 func TestAnthropicExtraToolsAndToolCalls(t *testing.T) {
-	s := newAnthropicServer(t, reply{200, msgBody("tool_use", usage1,
+	s := newAnthropicServer(t, reply{200, msgBody("tool_use",
 		`{"type":"text","text":"let me look"}`,
 		`{"type":"tool_use","id":"tu_9","name":"read_skill_file","input":{"path":"SEVERITY.md"}}`)})
 	a := newTestAnthropic(t, s)
@@ -170,7 +170,7 @@ func TestAnthropicExtraToolsAndToolCalls(t *testing.T) {
 }
 
 func TestAnthropicTextOnlyAnswerIsReturnedAsJSON(t *testing.T) {
-	s := newAnthropicServer(t, reply{200, msgBody("end_turn", usage1, `{"type":"text","text":"{\"answer\":\"x\"}"}`)})
+	s := newAnthropicServer(t, reply{200, msgBody("end_turn", `{"type":"text","text":"{\"answer\":\"x\"}"}`)})
 	resp, err := newTestAnthropic(t, s).Complete(context.Background(), baseRequest())
 	if err != nil {
 		t.Fatal(err)
@@ -181,7 +181,7 @@ func TestAnthropicTextOnlyAnswerIsReturnedAsJSON(t *testing.T) {
 }
 
 func TestAnthropicConvertsToolConversation(t *testing.T) {
-	s := newAnthropicServer(t, reply{200, msgBody("end_turn", usage1, `{"type":"text","text":"{}"}`)})
+	s := newAnthropicServer(t, reply{200, msgBody("end_turn", `{"type":"text","text":"{}"}`)})
 	req := baseRequest()
 	req.Messages = []Message{
 		{Role: RoleUser, Content: "go"},
@@ -218,10 +218,10 @@ func TestAnthropicErrors(t *testing.T) {
 		"http 400":      {400, `{"type":"error","error":{"type":"invalid_request_error","message":"bad model"}}`},
 		"http 401":      {401, `{"type":"error","error":{"type":"authentication_error","message":"nope"}}`},
 		"http 500":      {500, `{"type":"error","error":{"type":"api_error","message":"down"}}`},
-		"refusal":       {200, msgBody("refusal", usage1, `{"type":"text","text":"no"}`)},
-		"truncated":     {200, msgBody("max_tokens", usage1, `{"type":"text","text":"{\"answ"}`)},
-		"empty content": {200, msgBody("end_turn", usage1)},
-		"bad tool args": {200, msgBody("tool_use", usage1, `{"type":"tool_use","id":"t","name":"x","input":null}`)},
+		"refusal":       {200, msgBody("refusal", `{"type":"text","text":"no"}`)},
+		"truncated":     {200, msgBody("max_tokens", `{"type":"text","text":"{\"answ"}`)},
+		"empty content": {200, msgBody("end_turn")},
+		"bad tool args": {200, msgBody("tool_use", `{"type":"tool_use","id":"t","name":"x","input":null}`)},
 	}
 	for name, rep := range cases {
 		t.Run(name, func(t *testing.T) {

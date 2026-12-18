@@ -58,7 +58,7 @@ func TestNewRoutesByPrefix(t *testing.T) {
 		if got := r.Header.Get("Authorization"); got != "Bearer sk-from-env" {
 			t.Errorf("anthropic auth = %q: key must come from ANTHROPIC_API_KEY", got)
 		}
-		writeJSON(w, msgBody("end_turn", usage1, `{"type":"text","text":"{\"from\":\"anthropic\"}"}`))
+		writeJSON(w, msgBody("end_turn", `{"type":"text","text":"{\"from\":\"anthropic\"}"}`))
 	}))
 	defer anth.Close()
 	oll := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
