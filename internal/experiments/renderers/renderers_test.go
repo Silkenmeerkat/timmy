@@ -567,3 +567,23 @@ func TestRenderRejectsUnknownEngine(t *testing.T) {
 		t.Fatalf("err = %v, want an engine error", err)
 	}
 }
+
+func TestUnmappedActionsAreRejectedPerEngine(t *testing.T) {
+	cat, err := experiments.Load([]byte(`
+actions:
+  - {id: custom.fis, engine: aws_fis, description: d, resource_kinds: [ec2.instance], max_duration_s: 300, hypothesis: h}
+  - {id: custom.mesh, engine: chaos_mesh, description: d, resource_kinds: [apps/v1/Deployment], max_duration_s: 300, hypothesis: h}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fis := request(samples[0])
+	fis.Action = "custom.fis"
+	mesh := request(samples[5])
+	mesh.Action = "custom.mesh"
+	for req, want := range map[string]contracts.ExperimentRequest{"no AWS FIS mapping for action 'custom.fis'": fis, "no Chaos Mesh mapping for action 'custom.mesh'": mesh} {
+		if _, err := Render(cat, want); err == nil || !strings.Contains(err.Error(), req) {
+			t.Errorf("err = %v, want %q", err, req)
+		}
+	}
+}
