@@ -14,7 +14,7 @@ func TestValidate(t *testing.T) {
 	tests := []struct {
 		name   string
 		output any
-		want   []string // substrings, one per expected message
+		want   []string // substrings that must appear in the single message (none = valid)
 	}{
 		{"clean string", "Your backups are a rumor. Set retention to 7 days.", nil},
 		{"insult string", "What an idiot config.", []string{"idiot"}},
@@ -41,12 +41,16 @@ func TestValidate(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got := Validate(tc.output)
-			if len(got) != len(tc.want) {
-				t.Fatalf("messages = %q, want %d containing %q", got, len(tc.want), tc.want)
+			wantN := 0
+			if len(tc.want) > 0 {
+				wantN = 1
 			}
-			for i, w := range tc.want {
-				if !strings.Contains(got[i], w) {
-					t.Errorf("message %d = %q, want it to contain %q", i, got[i], w)
+			if len(got) != wantN {
+				t.Fatalf("messages = %q, want %d containing %q", got, wantN, tc.want)
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(got[0], w) {
+					t.Errorf("message = %q, want it to contain %q", got[0], w)
 				}
 			}
 		})
