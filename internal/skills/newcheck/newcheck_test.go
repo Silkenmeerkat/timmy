@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"text/template"
 )
 
 func spec() Spec {
@@ -179,5 +180,16 @@ func TestRunReportsUnwritableOutputDirectory(t *testing.T) {
 	args := []string{"-id", "aws.rds.backup_retention", "-kind", "k", "-fact", "f", "-out", filepath.Join(t.TempDir(), "missing")}
 	if code := Run(args, &out, &errb); code != 1 || errb.Len() == 0 {
 		t.Fatalf("code = %d, stderr = %q", code, errb.String())
+	}
+}
+
+func TestRenderReportsTemplatesThatProduceInvalidGo(t *testing.T) {
+	good := checkTemplate
+	broken := template.Must(template.New("broken").Parse("package x\nfunc ("))
+	if _, err := renderWith(spec(), broken, good); err == nil {
+		t.Error("an invalid check template must be reported")
+	}
+	if _, err := renderWith(spec(), good, broken); err == nil {
+		t.Error("an invalid test template must be reported")
 	}
 }
