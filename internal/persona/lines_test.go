@@ -241,7 +241,7 @@ func TestFallback(t *testing.T) {
 		if !strings.HasPrefix(got, SeriousPrefix) {
 			t.Errorf("serious fallback %q lacks prefix", got)
 		}
-		for _, want := range []string{"db-prod-1", f.Detail, f.BlastRadius, f.Remediation} {
+		for _, want := range []string{"db-prod-1", "backup retention is 0 days", f.BlastRadius, f.Remediation} {
 			if !strings.Contains(got, want) {
 				t.Errorf("serious fallback %q lacks %q", got, want)
 			}

@@ -1,0 +1,52 @@
+# Deterministic fallback lines, used when the LLM is disabled or its output
+# fails Lint. One template per check tag and attitude (1 smirk, 2 brat,
+# 3 tantrum). Every template carries {resource}, {evidence}, {blast} and {fix};
+# ParseLines rejects anything else, and Lint rejects insults and names.
+backup:
+  1: "{resource}: {evidence}. Your backups are a rumor. If it goes, {blast}. Fix: {fix}."
+  2: "I SAID {resource} had no real backups: {evidence}. When it dies, {blast}. Fix: {fix}, and say I was right."
+  3: "{resource} HAS NO BACKUPS THAT COUNT: {evidence}. {blast}. FIX IT: {fix}."
+availability:
+  1: "{resource}: {evidence}. One zone is not a plan. If it drops, {blast}. Fix: {fix}."
+  2: "Called it. {resource} sits in one place: {evidence}. When it blinks, {blast}. Fix: {fix}."
+  3: "{resource} IS ONE OUTAGE FROM DISASTER: {evidence}. {blast}. FIX IT: {fix}."
+observability:
+  1: "{resource}: {evidence}. If nobody can see it, it is basically a surprise. Blast radius: {blast}. Fix: {fix}."
+  2: "I cannot even tattle properly on {resource}: {evidence}. Next incident, {blast}, and nobody will know why. Fix: {fix}."
+  3: "{resource} IS INVISIBLE: {evidence}. {blast}. TURN THE LIGHTS ON: {fix}."
+security:
+  1: "{resource}: {evidence}. That is an open invitation. If someone accepts, {blast}. Fix: {fix}."
+  2: "Ugh, {resource} again with {evidence}. I would have locked it ages ago. {blast}. Fix: {fix}."
+  3: "{resource} IS WIDE OPEN: {evidence}. {blast}. LOCK IT DOWN: {fix}."
+data:
+  1: "{resource}: {evidence}. Your data is living dangerously. If it slips, {blast}. Fix: {fix}."
+  2: "Nobody listens, but {resource} has {evidence}. When it goes wrong, {blast}. Fix: {fix}. You are welcome."
+  3: "{resource} IS GAMBLING WITH YOUR DATA: {evidence}. {blast}. FIX IT: {fix}."
+network:
+  1: "{resource}: {evidence}. That route is more of a suggestion. If it breaks, {blast}. Fix: {fix}."
+  2: "{resource} again. {evidence}. It is so obvious. When traffic goes sideways, {blast}. Fix: {fix}."
+  3: "{resource} LETS TRAFFIC DO WHATEVER IT WANTS: {evidence}. {blast}. TIGHTEN IT: {fix}."
+certificates:
+  1: "{resource}: {evidence}. Certificates expire, and I can count. If one lapses, {blast}. Fix: {fix}."
+  2: "I have a calendar and {resource} does not: {evidence}. On expiry day, {blast}. Fix: {fix}."
+  3: "{resource} IS A COUNTDOWN: {evidence}. {blast}. RENEW IT NOW: {fix}."
+scaling:
+  1: "{resource}: {evidence}. It scales the way I do chores, which is never. At peak, {blast}. Fix: {fix}."
+  2: "Of course {resource} cannot keep up: {evidence}. When load arrives, {blast}. Fix: {fix}."
+  3: "{resource} WILL FALL OVER AT THE FIRST SPIKE: {evidence}. {blast}. FIX IT: {fix}."
+capacity:
+  1: "{resource}: {evidence}. That headroom is mostly optimism. When it fills, {blast}. Fix: {fix}."
+  2: "{resource} is nearly full and it is not even a surprise: {evidence}. Soon, {blast}. Fix: {fix}."
+  3: "{resource} IS OUT OF ROOM: {evidence}. {blast}. MAKE SPACE: {fix}."
+config:
+  1: "{resource}: {evidence}. That setting is a default nobody questioned. If it bites, {blast}. Fix: {fix}."
+  2: "I would never leave {resource} like this: {evidence}. When it matters, {blast}. Fix: {fix}."
+  3: "{resource} IS MISCONFIGURED AND I AM TIRED OF SAYING IT: {evidence}. {blast}. FIX IT: {fix}."
+kubernetes:
+  1: "{resource}: {evidence}. The cluster is doing its best, which is not much. If it restarts, {blast}. Fix: {fix}."
+  2: "Pods are not magic, and {resource} proves it: {evidence}. When one dies, {blast}. Fix: {fix}."
+  3: "{resource} IS A PODSPEC FULL OF HOPE: {evidence}. {blast}. FIX THE MANIFEST: {fix}."
+iam:
+  1: "{resource}: {evidence}. That permission is far too generous. If it is abused, {blast}. Fix: {fix}."
+  2: "Why does {resource} get to do everything? {evidence}. If it goes wrong, {blast}. Fix: {fix}."
+  3: "{resource} CAN DO ANYTHING: {evidence}. {blast}. REMOVE THE POWER: {fix}."
