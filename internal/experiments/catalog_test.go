@@ -235,3 +235,13 @@ func TestActionsReturnsCopy(t *testing.T) {
 		t.Fatal("Actions leaked internal slice")
 	}
 }
+
+func TestNotInCatalog(t *testing.T) {
+	c := Default()
+	if got, want := c.NotInCatalog("x.y", "rds.db_instance"), "Action 'x.y' not in catalog. Available actions for rds.db_instance: rds.failover."; got != want {
+		t.Errorf("got %q", got)
+	}
+	if got, want := c.NotInCatalog("x.y", ""), "Action 'x.y' not in catalog. Available actions: "+strings.Join(c.IDs(), ", ")+"."; got != want {
+		t.Errorf("got %q", got)
+	}
+}
