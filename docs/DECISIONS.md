@@ -48,3 +48,14 @@ gremlins needs `--timeout-coefficient 30` (its default timeout is derived from a
 
 ### D-014 — Coverage exclusions live in .testcoverage.yml
 The original "coverage-exceptions.txt" idea is replaced by the `exclude` list in `.testcoverage.yml` (only `test/` and `tools/`). Any new entry needs a justification comment and orchestrator approval.
+
+## WP-D
+
+### D-D1 — Check engine semantics
+`engine.Run(ctx, facts, cfg, checks)` runs checks sequentially in the given order (`check.All()` is sorted by id, so scans are deterministic) and returns `([]Finding, []CheckError)`. Disabled checks are skipped silently. Severity overrides replace `Finding.Severity` before validation. A check that returns an error, panics, emits an invalid finding, or emits a finding whose `CheckID` is not its own contributes no findings at all and yields one `CheckError`. Duplicate finding ids: the first wins. Output order: severity desc, title, id. After ctx cancellation each not-yet-started enabled check is reported with `ctx.Err()`; running checks are not interrupted (checks are pure functions over an in-memory index).
+
+### D-D2 — `checks list` lives in internal/checks/engine
+The command registers itself via `cli.Register` from the engine package's `init()` (blank import in `cmd/timmy/packs.go`). Formats: `table` (default), `md` (stable, for generating docs/CHECKS.md), `json`. An unknown `--format` exits 1 because `cli.withCode` is unexported (see follow-ups).
+
+### D-D3 — "Build your own timmy" (community check packs)
+Community packs are ordinary Go modules that register checks from `init()` (`check.Register(check.Func(meta, fn))`) and are linked in at compile time (D-002). Recipe: clone/fork timmy, add the pack's blank import to `cmd/timmy/packs.go` (e.g. `_ "github.com/example/timmy-checks-acme"`), `go get` it, then `go build -o timmy ./cmd/timmy`. `timmy checks list` shows the pack's checks. `internal/cli` is not importable from other modules, so a pack author cannot write their own `main` yet; revisit by exposing a public entry point if community packs take off.
