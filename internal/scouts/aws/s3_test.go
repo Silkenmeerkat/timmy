@@ -38,14 +38,21 @@ func (f *fakeS3) GetBucketVersioning(_ context.Context, in *s3.GetBucketVersioni
 	if err := f.errs["GetBucketVersioning/"+*in.Bucket]; err != nil {
 		return nil, err
 	}
-	return f.versioning[*in.Bucket], nil
+	if v := f.versioning[*in.Bucket]; v != nil {
+		return v, nil
+	}
+	return &s3.GetBucketVersioningOutput{}, nil
 }
 
 func (f *fakeS3) GetPublicAccessBlock(_ context.Context, in *s3.GetPublicAccessBlockInput, _ ...func(*s3.Options)) (*s3.GetPublicAccessBlockOutput, error) {
 	if err := f.errs["GetPublicAccessBlock/"+*in.Bucket]; err != nil {
 		return nil, err
 	}
-	return &s3.GetPublicAccessBlockOutput{PublicAccessBlockConfiguration: f.pab[*in.Bucket]}, nil
+	c := f.pab[*in.Bucket]
+	if c == nil {
+		c = &types.PublicAccessBlockConfiguration{}
+	}
+	return &s3.GetPublicAccessBlockOutput{PublicAccessBlockConfiguration: c}, nil
 }
 
 func (f *fakeS3) GetBucketLifecycleConfiguration(_ context.Context, in *s3.GetBucketLifecycleConfigurationInput, _ ...func(*s3.Options)) (*s3.GetBucketLifecycleConfigurationOutput, error) {
