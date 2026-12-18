@@ -147,6 +147,7 @@ func TestParseLinesErrors(t *testing.T) {
 		{"not yaml", ":\n\t- [", "parse"},
 		{"empty", "", "no lines"},
 		{"missing attitude", "backup:\n  1: \"{resource} {evidence} {blast} {fix}\"\n  3: \"{resource} {evidence} {blast} {fix} c\"\n", "attitude 2"},
+		{"missing top attitude", "backup:\n  1: \"{resource} {evidence} {blast} {fix}\"\n  2: \"{resource} {evidence} {blast} {fix} b\"\n", "attitude 3"},
 		{"extra attitude", full("backup", "  2: \"{resource} {evidence} {blast} {fix} b\"\n  4: \"x\"\n"), "attitude 4"},
 		{"missing placeholder", full("backup", "  2: \"{resource} {evidence} {blast}\"\n"), "{fix}"},
 		{"lint failure", full("backup", "  2: \"idiot {resource} {evidence} {blast} {fix}\"\n"), "idiot"},

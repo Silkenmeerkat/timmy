@@ -81,3 +81,10 @@ func TestMessages(t *testing.T) {
 		t.Errorf("Messages(nil) should be nil")
 	}
 }
+
+func TestLintReportsEveryPersonOccurrence(t *testing.T) {
+	got := Lint("ask @dave and @erin, or mail a@b.com and c@d.org", false)
+	if len(got) != 4 {
+		t.Errorf("got %d violations %v, want 4 (two handles, two emails)", len(got), got)
+	}
+}
