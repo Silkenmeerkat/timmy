@@ -64,8 +64,8 @@ func TestOpenRejectsBadURLs(t *testing.T) {
 		{"empty sqlite path", "sqlite://", "empty"},
 		{"parent is a file", "sqlite://" + filepath.Join(blocker, "sub", "x.db"), "create"},
 		{"path is a directory", "sqlite://" + dirAsFile, "open"},
-		{"postgres unreachable", "postgres://u:p@127.0.0.1:1/db?connect_timeout=1", "ping"},
-		{"postgresql scheme", "postgresql://u:p@127.0.0.1:1/db?connect_timeout=1", "ping"},
+		{"postgres unreachable", "postgres://u:p@127.0.0.1:1/db?connect_timeout=1", "open postgres"},
+		{"postgresql scheme", "postgresql://u:p@127.0.0.1:1/db?connect_timeout=1", "open postgres"},
 		{"postgres bad url", "postgres://u:p@127.0.0.1:notaport/db", ""},
 	}
 	for _, tt := range tests {
@@ -178,5 +178,16 @@ func TestMigrateFailuresSurface(t *testing.T) {
 		if !errors.Is(err, errInjected) {
 			t.Fatalf("step %d: err = %v, want the injected failure", n, err)
 		}
+	}
+}
+
+func TestOpenRejectsFileThatIsNotADatabase(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "garbage.db")
+	if err := os.WriteFile(path, []byte(strings.Repeat("this is not sqlite. ", 100)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Open(context.Background(), "sqlite://"+path, &testClock{now: t0})
+	if err == nil || !strings.Contains(err.Error(), "open sqlite database") {
+		t.Fatalf("err = %v", err)
 	}
 }

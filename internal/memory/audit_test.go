@@ -100,7 +100,7 @@ var auditMutation = regexp.MustCompile(`(?is)(\bupdate\b|\bdelete\b|\btruncate\b
 
 // Safety rule 8: no statement ever mutates existing rows of audit_events.
 func TestNoSQLMutatesAuditEvents(t *testing.T) {
-	s, h, _ := newFaultStore(t)
+	s, h := newFaultStore(t)
 	if err := s.Audit(mustEvent(t, t0, "scan.started", nil)); err != nil {
 		t.Fatal(err)
 	}

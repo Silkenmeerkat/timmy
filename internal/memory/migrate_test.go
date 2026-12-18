@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"io/fs"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -11,7 +12,7 @@ import (
 
 func mustMigrations(t *testing.T) []migration {
 	t.Helper()
-	ms, err := loadMigrations(migrationFS, "migrations")
+	ms, err := loadMigrations(migrationFS, migrationDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +95,7 @@ func TestMigrateIsTransactional(t *testing.T) {
 func TestMigrateAppliesOnlyNewMigrations(t *testing.T) {
 	db := memDB(t)
 	first := []migration{{version: "0001_a", statements: []string{"CREATE TABLE a (x INT)"}}}
-	second := append(first, migration{version: "0002_b", statements: []string{"CREATE TABLE b (x INT)"}})
+	second := append(slices.Clone(first), migration{version: "0002_b", statements: []string{"CREATE TABLE b (x INT)"}})
 	if err := migrate(context.Background(), db, sqliteDialect, first, 1); err != nil {
 		t.Fatal(err)
 	}

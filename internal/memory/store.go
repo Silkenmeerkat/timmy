@@ -77,7 +77,7 @@ func Open(ctx context.Context, rawURL string, clock contracts.Clock) (*Store, er
 }
 
 func newStore(ctx context.Context, db *sql.DB, d dialect, clock contracts.Clock) (*Store, error) {
-	ms, err := loadMigrations(migrationFS, "migrations")
+	ms, err := loadMigrations(migrationSource, migrationDir)
 	if err != nil {
 		_ = db.Close()
 		return nil, err
@@ -110,28 +110,33 @@ func openSQLite(ctx context.Context, path string) (*sql.DB, error) {
 	if err := ensureSQLiteFile(path); err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", sqliteDSN(path))
+	db, err := connect(ctx, "sqlite", sqliteDSN(path))
 	if err != nil {
-		return nil, fmt.Errorf("memory: open sqlite: %w", err)
+		return nil, fmt.Errorf("memory: open sqlite database: %w", err)
 	}
 	// One connection: SQLite serialises writers anyway and this avoids
 	// SQLITE_BUSY between our own goroutines.
 	db.SetMaxOpenConns(1)
-	if err := db.PingContext(ctx); err != nil {
-		_ = db.Close()
-		return nil, fmt.Errorf("memory: open sqlite database: %w", err)
-	}
 	return db, nil
 }
 
 func openPostgres(ctx context.Context, rawURL string) (*sql.DB, error) {
-	db, err := sql.Open("pgx", rawURL)
+	db, err := connect(ctx, "pgx", rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("memory: open postgres: %w", redact(err, rawURL))
 	}
+	return db, nil
+}
+
+// connect opens a database and checks it is reachable.
+func connect(ctx context.Context, driverName, dsn string) (*sql.DB, error) {
+	db, err := sql.Open(driverName, dsn)
+	if err != nil {
+		return nil, err
+	}
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("memory: ping postgres: %w", redact(err, rawURL))
+		return nil, err
 	}
 	return db, nil
 }
@@ -180,7 +185,7 @@ func queryAll[T any](ctx context.Context, q queryer, d dialect, query string, ar
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []T
 	for rows.Next() {
 		v, err := decode(rows)

@@ -114,7 +114,7 @@ type faultTx struct {
 
 func (t *faultTx) Commit() error {
 	if err := t.h.step(""); err != nil {
-		_ = t.Tx.Rollback()
+		_ = t.Rollback()
 		return err
 	}
 	return t.Tx.Commit()
@@ -173,7 +173,7 @@ func newFaultDB(t *testing.T) (*sql.DB, *faultHooks) {
 	return db, h
 }
 
-func newFaultStore(t *testing.T) (*Store, *faultHooks, *testClock) {
+func newFaultStore(t *testing.T) (*Store, *faultHooks) {
 	t.Helper()
 	db, h := newFaultDB(t)
 	clk := &testClock{now: t0}
@@ -182,7 +182,7 @@ func newFaultStore(t *testing.T) (*Store, *faultHooks, *testClock) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = s.Close() })
-	return s, h, clk
+	return s, h
 }
 
 // sweepFailures runs op once per database step, failing that step each time,
@@ -192,7 +192,7 @@ func newFaultStore(t *testing.T) (*Store, *faultHooks, *testClock) {
 func sweepFailures(t *testing.T, setup func(*Store), op func(*Store) error) int {
 	t.Helper()
 	for n := 1; ; n++ {
-		s, h, _ := newFaultStore(t)
+		s, h := newFaultStore(t)
 		if setup != nil {
 			setup(s)
 		}

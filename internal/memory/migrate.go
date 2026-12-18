@@ -14,6 +14,12 @@ import (
 //go:embed migrations/*.sql
 var migrationFS embed.FS
 
+// migrationDir is the directory inside migrationSource holding the .sql files.
+const migrationDir = "migrations"
+
+// migrationSource is where Open reads migrations from; tests replace it.
+var migrationSource fs.FS = migrationFS
+
 // migration is one embedded SQL file, split into statements.
 type migration struct {
 	version    string
