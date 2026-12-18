@@ -182,3 +182,4 @@ k3s ignores status on create and runs real controllers, so the test applier skip
 - [ ] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
 - [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
 - [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
+- [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
