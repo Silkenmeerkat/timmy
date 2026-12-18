@@ -3,3 +3,5 @@ package main
 // Registration file: each work package adds exactly one blank import here so
 // its scouts, checks, renderers and commands register themselves via init().
 // Keep the list sorted.
+
+import _ "github.com/Silkenmeerkat/timmy/internal/experiments/draft"
