@@ -8,10 +8,12 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	autoscalingv2 "k8s.io/api/autoscaling/v2"
 	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
 	policyv1 "k8s.io/api/policy/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/tools/pager"
 
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
@@ -46,6 +48,13 @@ func (c *cluster) collect(ctx context.Context) error {
 	hpas := listAll[*autoscalingv2.HorizontalPodAutoscaler](ctx, c, "horizontalpodautoscalers", func(ctx context.Context, o metav1.ListOptions) (runtime.Object, error) {
 		return c.clients.Kube.AutoscalingV2().HorizontalPodAutoscalers(metav1.NamespaceAll).List(ctx, o)
 	})
+	services := listAll[*corev1.Service](ctx, c, "services", func(ctx context.Context, o metav1.ListOptions) (runtime.Object, error) {
+		return c.clients.Kube.CoreV1().Services(metav1.NamespaceAll).List(ctx, o)
+	})
+	ingresses := listAll[*networkingv1.Ingress](ctx, c, "ingresses", func(ctx context.Context, o metav1.ListOptions) (runtime.Object, error) {
+		return c.clients.Kube.NetworkingV1().Ingresses(metav1.NamespaceAll).List(ctx, o)
+	})
+	certs := c.certificates(ctx)
 	zones := map[string]string{}
 	for _, n := range nodes {
 		zones[n.Name] = n.Labels[zoneLabel]
@@ -67,6 +76,15 @@ func (c *cluster) collect(ctx context.Context) error {
 	}
 	for _, h := range hpas {
 		c.hpaFacts(h)
+	}
+	for _, s := range services {
+		c.serviceFacts(s, pods)
+	}
+	for _, i := range ingresses {
+		c.ingressFacts(i)
+	}
+	for _, u := range certs {
+		c.certificateFacts(u)
 	}
 	return errors.Join(c.errs...)
 }
@@ -165,3 +183,5 @@ func nilIfEmpty(s string) any {
 	}
 	return s
 }
+
+var certificateGVR = schema.GroupVersionResource{Group: "cert-manager.io", Version: "v1", Resource: "certificates"}

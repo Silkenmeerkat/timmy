@@ -22,8 +22,6 @@ import (
 
 var fixedNow = time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 
-var certificateGVR = schema.GroupVersionResource{Group: "cert-manager.io", Version: "v1", Resource: "certificates"}
-
 // rig is a scout wired to fake clients seeded from a fixture cluster.
 type rig struct {
 	kube  *fake.Clientset
