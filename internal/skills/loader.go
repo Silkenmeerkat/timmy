@@ -13,7 +13,7 @@ import (
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
 )
 
-// AlwaysInlineMarker, placed at the end of a SKILL.md line that links to a
+// AlwaysInlineMarker is the marker that, placed at the end of a SKILL.md line that links to a
 // reference file, tells the loader to inline that file for models that
 // cannot call read_skill_file. The marker is removed from the loaded body.
 const AlwaysInlineMarker = "<!-- timmy:always-inline -->"
@@ -65,7 +65,7 @@ func CloseAll(srcs []*DirSource) {
 	}
 }
 
-// Loader implements the Loader interface from skills.go over one or more
+// FSLoader implements Loader over one or more
 // sources. When two sources define the same skill the later one wins, so
 // skills.paths can override the built-in skills.
 type FSLoader struct {

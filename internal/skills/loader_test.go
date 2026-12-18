@@ -261,7 +261,7 @@ func TestOpenDirErrors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if src.Source.Root == nil || src.Source.Label == "" {
+	if src.Root == nil || src.Label == "" {
 		t.Errorf("source = %+v", src.Source)
 	}
 	if err := src.Close(); err != nil {
