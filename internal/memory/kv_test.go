@@ -214,6 +214,10 @@ func TestRouterOutcomeStoreRecordAndRecent(t *testing.T) {
 	if len(all) != 5 {
 		t.Fatalf("len = %d", len(all))
 	}
+	one, _ := s.Recent(contracts.JobRankFindings, "a", 1)
+	if len(one) != 1 || one[0].Success != 0.4 {
+		t.Fatalf("n=1 returned %v, want only the newest outcome", one)
+	}
 	none, _ := s.Recent(contracts.JobRankFindings, "a", 0)
 	if len(none) != 0 {
 		t.Fatalf("n=0 returned %d", len(none))
