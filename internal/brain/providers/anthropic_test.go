@@ -108,8 +108,8 @@ func TestAnthropicStructuredOutputViaToolUse(t *testing.T) {
 	if body["model"] != "claude-sonnet-5-5" {
 		t.Errorf("model = %v, want provider prefix stripped", body["model"])
 	}
-	if s.headers[0].Get("x-api-key") != "sk-test" {
-		t.Errorf("x-api-key = %q", s.headers[0].Get("x-api-key"))
+	if got := s.headers[0].Get("Authorization"); got != "Bearer sk-test" {
+		t.Errorf("Authorization = %q", got)
 	}
 	system, _ := body["system"].([]any)
 	if len(system) != 1 || system[0].(map[string]any)["text"] != "system text" {
