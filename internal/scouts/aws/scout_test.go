@@ -59,7 +59,7 @@ func fullClients() *clients {
 		s3: &fakeS3{
 			buckets:    [][]s3types.Bucket{{bucket("b")}},
 			versioning: map[string]*s3.GetBucketVersioningOutput{"b": {Status: s3types.BucketVersioningStatusEnabled}},
-			pab:        map[string]*s3types.PublicAccessBlockConfiguration{"b": pab(true)},
+			pab:        map[string]*s3types.PublicAccessBlockConfiguration{"b": allBlocked()},
 		},
 		s3control: &fakeS3Control{cfg: &cptypes.PublicAccessBlockConfiguration{}},
 		asg: &fakeASG{pages: [][]astypes.AutoScalingGroup{{{

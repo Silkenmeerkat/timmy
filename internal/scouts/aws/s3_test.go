@@ -22,7 +22,6 @@ type fakeS3 struct {
 	versioning map[string]*s3.GetBucketVersioningOutput
 	pab        map[string]*types.PublicAccessBlockConfiguration
 	lifecycle  map[string][]types.LifecycleRule
-	encrypted  map[string]bool
 	lock       map[string]bool
 	// errs[op+"/"+bucket] overrides the call result with an error.
 	errs map[string]error
@@ -84,10 +83,10 @@ func (f *fakeS3) GetObjectLockConfiguration(_ context.Context, in *s3.GetObjectL
 
 func bucket(name string) types.Bucket { return types.Bucket{Name: awssdk.String(name)} }
 
-func pab(all bool) *types.PublicAccessBlockConfiguration {
+func allBlocked() *types.PublicAccessBlockConfiguration {
 	return &types.PublicAccessBlockConfiguration{
-		BlockPublicAcls: awssdk.Bool(all), BlockPublicPolicy: awssdk.Bool(all),
-		IgnorePublicAcls: awssdk.Bool(all), RestrictPublicBuckets: awssdk.Bool(all),
+		BlockPublicAcls: awssdk.Bool(true), BlockPublicPolicy: awssdk.Bool(true),
+		IgnorePublicAcls: awssdk.Bool(true), RestrictPublicBuckets: awssdk.Bool(true),
 	}
 }
 
@@ -119,7 +118,7 @@ func TestS3GoodAndBadBucketsAcrossPages(t *testing.T) {
 			"paused": {Status: types.BucketVersioningStatusSuspended},
 			"bad":    {},
 		},
-		pab:       map[string]*types.PublicAccessBlockConfiguration{"good": pab(true), "paused": pab(true)},
+		pab:       map[string]*types.PublicAccessBlockConfiguration{"good": allBlocked(), "paused": allBlocked()},
 		lifecycle: map[string][]types.LifecycleRule{"good": {{}, {}}, "paused": {{}}},
 		lock:      map[string]bool{"good": true},
 		errs: map[string]error{
@@ -154,7 +153,7 @@ func TestS3ProbeDeniedOmitsOnlyThatFact(t *testing.T) {
 		api := &fakeS3{
 			buckets:    [][]types.Bucket{{bucket("b")}},
 			versioning: map[string]*s3.GetBucketVersioningOutput{"b": {Status: types.BucketVersioningStatusEnabled}},
-			pab:        map[string]*types.PublicAccessBlockConfiguration{"b": pab(true)},
+			pab:        map[string]*types.PublicAccessBlockConfiguration{"b": allBlocked()},
 			errs:       map[string]error{op + "/b": accessDenied("AccessDenied")},
 		}
 		h := newHarness(config.Default())

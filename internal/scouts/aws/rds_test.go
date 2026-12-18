@@ -14,7 +14,7 @@ import (
 )
 
 type fakeRDS struct {
-	instances, clusters           [][]types.DBInstance
+	instances                     [][]types.DBInstance
 	clusterPages                  [][]types.DBCluster
 	snapshots                     [][]types.DBSnapshot
 	clusterSnapshots              [][]types.DBClusterSnapshot
