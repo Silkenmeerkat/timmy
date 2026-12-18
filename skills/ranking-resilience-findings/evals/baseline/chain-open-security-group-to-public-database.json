@@ -1,0 +1,44 @@
+{
+  "job": "rank_findings",
+  "prompt_hash": "input:27d4f5cc12df7744cfc07e96f4d83f335d840f198967a4a8b2f57e35a2685b6a",
+  "response": {
+    "stories": [
+      {
+        "cited_fact_ids": [
+          "7e2819360ce6ebe7"
+        ],
+        "finding_ids": [
+          "f0a6c39f80232814"
+        ],
+        "headline": "Security group open to the world",
+        "narrative": "Port 5432 is open.",
+        "rank": 1,
+        "voice": ""
+      },
+      {
+        "cited_fact_ids": [
+          "545f47b19095a60c"
+        ],
+        "finding_ids": [
+          "8e7df8cb277e187e"
+        ],
+        "headline": "Database is public",
+        "narrative": "The database is public.",
+        "rank": 2,
+        "voice": ""
+      },
+      {
+        "cited_fact_ids": [
+          "a98fa4c2bc02cbc6"
+        ],
+        "finding_ids": [
+          "825149f378fef6d2"
+        ],
+        "headline": "IAM wildcard",
+        "narrative": "Wildcard policy.",
+        "rank": 3,
+        "voice": ""
+      }
+    ]
+  }
+}

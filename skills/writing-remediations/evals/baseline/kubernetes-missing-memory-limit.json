@@ -1,0 +1,10 @@
+{
+  "job": "remediation",
+  "prompt_hash": "input:b83a738c5c8184fa976625fa867234c4cef8ae11f68fa8fac7763e00bec9ff1f",
+  "response": {
+    "explanation": "Add a limit.",
+    "finding_id": "2298323e9b100122",
+    "format": "kubernetes_yaml",
+    "snippet": "resources:\n  limits:\n    memory: 512Mi"
+  }
+}

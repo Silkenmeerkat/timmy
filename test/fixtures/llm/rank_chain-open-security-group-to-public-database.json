@@ -1,0 +1,35 @@
+{
+  "job": "rank_findings",
+  "prompt_hash": "input:27d4f5cc12df7744cfc07e96f4d83f335d840f198967a4a8b2f57e35a2685b6a",
+  "response": {
+    "stories": [
+      {
+        "cited_fact_ids": [
+          "7e2819360ce6ebe7",
+          "545f47b19095a60c",
+          "349d4d988fef94d2"
+        ],
+        "finding_ids": [
+          "f0a6c39f80232814",
+          "8e7df8cb277e187e"
+        ],
+        "headline": "Billing database reachable from the internet end to end",
+        "narrative": "The security group opens 5432 to 0.0.0.0/0 and billing-prod has a public endpoint and uses that group, so anyone can reach the database. Closing either link breaks the chain; close both.",
+        "rank": 1,
+        "voice": ""
+      },
+      {
+        "cited_fact_ids": [
+          "a98fa4c2bc02cbc6"
+        ],
+        "finding_ids": [
+          "825149f378fef6d2"
+        ],
+        "headline": "CI deploy role can do anything in the account",
+        "narrative": "The ci-deploy policy allows all actions on all resources. A compromised pipeline token owns the account.",
+        "rank": 2,
+        "voice": ""
+      }
+    ]
+  }
+}

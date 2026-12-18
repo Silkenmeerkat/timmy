@@ -1,0 +1,10 @@
+{
+  "job": "remediation",
+  "prompt_hash": "input:c760df6e81a9ad64d8ed7a37b849ea291f1b7928147aa2369302c780b442278c",
+  "response": {
+    "explanation": "customer-exports is readable by anyone on the internet. This turns on all four public-access blocks so only authorised principals can read it. Check access logs for past downloads.",
+    "finding_id": "9ccb8268427cbdf1",
+    "format": "terraform",
+    "snippet": "resource \"aws_s3_bucket_public_access_block\" \"customer_exports\" {\n  bucket                  = \"customer-exports\"\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "job": "remediation",
+  "prompt_hash": "input:1f3dc7ccd9dae33b3c421938d8326d8ee5156aed685203ce518d61afeeb21874",
+  "response": {
+    "explanation": "Seven days of automated backups give orders-prod a restore point. Apply in a maintenance window; changing retention does not restart the instance.",
+    "finding_id": "9b029c236fd63638",
+    "format": "terraform",
+    "snippet": "resource \"aws_db_instance\" \"orders_prod\" {\n  identifier              = \"orders-prod\"\n  backup_retention_period = 7\n}"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "job": "rank_findings",
+  "prompt_hash": "input:bbe8270d4157c869053bcb0ee26b95484ddb4698b44a5983c1e4a681577ab5b8",
+  "response": {
+    "stories": [
+      {
+        "cited_fact_ids": [
+          "303f7fba4ba4f06f",
+          "72c90cf2f17c6379",
+          "6c849ff27ce0ff6c"
+        ],
+        "finding_ids": [
+          "d7683c19af4d1dd8",
+          "9b029c236fd63638"
+        ],
+        "headline": "Public, unencrypted database with no backups",
+        "narrative": "orders-prod accepts public connections, stores data unencrypted and has no backups, so a leak cannot be recovered from. Fix exposure first, then enable encryption and backups.",
+        "rank": 1,
+        "voice": ""
+      },
+      {
+        "cited_fact_ids": [
+          "0e67cd18c3266adc"
+        ],
+        "finding_ids": [
+          "ea54e049af531cb4"
+        ],
+        "headline": "Staging deployment uses the latest tag",
+        "narrative": "web in staging can change on any restart. Low risk; pin a version when convenient.",
+        "rank": 2,
+        "voice": ""
+      }
+    ]
+  }
+}

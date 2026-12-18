@@ -1,0 +1,32 @@
+{
+  "job": "rank_findings",
+  "prompt_hash": "input:f87810eba3f37f047771170cc414677a15739c309f017b152e71072c700c54b5",
+  "response": {
+    "stories": [
+      {
+        "cited_fact_ids": [
+          "75c73db9524e0419"
+        ],
+        "finding_ids": [
+          "743e0e7a33f18905"
+        ],
+        "headline": "Bucket has versioning disabled",
+        "narrative": "High severity.",
+        "rank": 1,
+        "voice": ""
+      },
+      {
+        "cited_fact_ids": [
+          "5fc02679c7594495"
+        ],
+        "finding_ids": [
+          "f8405bd34a112a9c"
+        ],
+        "headline": "Single AZ",
+        "narrative": "Medium severity.",
+        "rank": 2,
+        "voice": ""
+      }
+    ]
+  }
+}
