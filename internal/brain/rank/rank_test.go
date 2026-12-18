@@ -323,3 +323,16 @@ func TestRankFailsClosedWhenAuditFails(t *testing.T) {
 type failSink struct{}
 
 func (failSink) Audit(contracts.AuditEvent) error { return fmt.Errorf("down") }
+
+func TestFactsOfListsEachResourceOnce(t *testing.T) {
+	w := newWorld(t, nil)
+	second := w.rds
+	second.ID = "other-finding-on-same-resource"
+	got := factsOf([]contracts.Finding{w.rds, second, w.sg}, w.facts)
+	if diff := cmp.Diff(2, len(got)); diff != "" {
+		t.Fatalf("facts = %+v", got)
+	}
+	if got[0].ID > got[1].ID {
+		t.Fatal("facts not sorted by id")
+	}
+}
