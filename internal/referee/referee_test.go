@@ -101,9 +101,13 @@ func TestEvaluateRules(t *testing.T) {
 		wantMsg  string // a reason that must be present
 	}{
 		{"all pass", func(*contracts.ExperimentRequest, *config.Config, *Context) {}, nil, "ALLOW decision: draft only"},
-		{"1 level 0", func(_ *contracts.ExperimentRequest, c *config.Config, _ *Context) { c.Level = contracts.LevelTattletale },
+		{"1 level 0", func(_ *contracts.ExperimentRequest, c *config.Config, _ *Context) {
+			c.Level = contracts.LevelTattletale
+		},
 			[]string{"level_min"}, "FAIL level_min: drafting disabled at level 0"},
-		{"2 level 2", func(_ *contracts.ExperimentRequest, c *config.Config, _ *Context) { c.Level = contracts.LevelSupervised },
+		{"2 level 2", func(_ *contracts.ExperimentRequest, c *config.Config, _ *Context) {
+			c.Level = contracts.LevelSupervised
+		},
 			[]string{"level_max"}, "FAIL level_max: execution not available in v0.1"},
 		{"2 level 3", func(_ *contracts.ExperimentRequest, c *config.Config, _ *Context) { c.Level = contracts.LevelUnleashed },
 			[]string{"level_max"}, ""},
@@ -113,9 +117,13 @@ func TestEvaluateRules(t *testing.T) {
 			[]string{"catalog"}, ""},
 		{"no targets", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.Targets = nil },
 			[]string{"targets_present"}, ""},
-		{"4 deny tag", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.Targets[0].Tags["timmy"] = "never" },
+		{"4 deny tag", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) {
+			r.Targets[0].Tags["timmy"] = "never"
+		},
 			[]string{"deny_tags"}, "FAIL deny_tags: targets at index [0] carry a deny tag"},
-		{"4 deny tag, other value ok", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.Targets[0].Tags["timmy"] = "allowed" },
+		{"4 deny tag, other value ok", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) {
+			r.Targets[0].Tags["timmy"] = "allowed"
+		},
 			nil, ""},
 		{"4 custom deny tag", func(r *contracts.ExperimentRequest, c *config.Config, _ *Context) {
 			c.Policy.DenyTags = map[string]string{"owner": "dba"}
@@ -501,7 +509,7 @@ func TestRegoUnitTests(t *testing.T) {
 		}
 		modules[f] = m
 	}
-	ch, err := tester.NewRunner().Run(context.Background(), modules)
+	ch, err := tester.NewRunner().SetModules(modules).RunTests(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

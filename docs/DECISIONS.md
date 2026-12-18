@@ -48,3 +48,20 @@ gremlins needs `--timeout-coefficient 30` (its default timeout is derived from a
 
 ### D-014 — Coverage exclusions live in .testcoverage.yml
 The original "coverage-exceptions.txt" idea is replaced by the `exclude` list in `.testcoverage.yml` (only `test/` and `tools/`). Any new entry needs a justification comment and orchestrator approval.
+
+## WP-M
+
+### D-M1 — Referee API and fail-closed behaviour
+`referee.Evaluate(ctx, req, cfg, rctx)` always returns a `PolicyDecision`. On any OPA preparation/evaluation error, undefined result, malformed result or audit failure the decision is a denial with a `DENY referee: ...` / `DENY audit: ...` reason and a non-nil error is returned alongside it. `Context` carries `KillSwitch killswitch.State`, `Catalog map[string]struct{}` (no import of internal/experiments), `Now time.Time` and `Audit audit.Sink` (nil discards). The query is prepared once (`sync.OnceValues`). Every evaluation emits a `policy.decision` audit event (actor `timmy`, timestamp `rctx.Now`) with request/finding id, action, environment, verdict, level and all reasons. An event that cannot be recorded denies the request (no unaudited approval).
+
+### D-M2 — Reason format and rule ids
+Each reason is `PASS|FAIL|INFO <rule_id>: <message>` followed by a final `ALLOW decision: draft only` or `DENY decision: N rule(s) failed`. Rule ids: level_min, level_max, catalog, targets_present, deny_tags, protected_env, capacity, duration, stop_conditions, kill_switch, business_hours. Rules pass only on positive evidence, so malformed input fails closed inside Rego too. Reasons never echo request strings (action, ids, tag values); deny-tag hits are reported by target index.
+
+### D-M3 — business_hours_only is informational
+Drafts do not run, so being outside Mon-Fri 09:00-17:00 (wall clock of `Context.Now`'s location) yields an `INFO business_hours` reason and never denies a draft. It is intended to gate execution in M3.
+
+### D-M4 — Additions beyond the original nine rules
+(a) A request with no targets is denied (`targets_present`); (b) `max_capacity_pct < 1` and `duration_s < 1` are denied alongside the upper limits; (c) protected-environment check covers both the request environment and each target's environment; protected set is `cfg.Environments[*].Protected`. `policy.allow_tags` is not consulted in v0.1.
+
+### D-M5 — OPA dependency
+`github.com/open-policy-agent/opa` v1.23.3 (module path `.../opa/v1/...`), Rego v1 syntax. Rego unit tests (`policies/timmy_test.rego`) run through OPA's `tester` package from a Go test; gremlins cannot mutate Rego, so Rego boundary mutations were verified manually (13/13 killed).
