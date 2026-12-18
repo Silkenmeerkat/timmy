@@ -289,3 +289,42 @@ func TestSkillsWhoseNameDiffersFromTheirDirectoryAreNotLoaded(t *testing.T) {
 		t.Errorf("List = %v, want none (lint reports the mismatch)", got)
 	}
 }
+
+// flakyFS fails reads of unreadable.md and listing the root when noList is set.
+type flakyFS struct {
+	fstest.MapFS
+	noList bool
+}
+
+func (f flakyFS) ReadFile(name string) ([]byte, error) {
+	if strings.HasSuffix(name, "unreadable.md") {
+		return nil, os.ErrPermission
+	}
+	return f.MapFS.ReadFile(name)
+}
+
+func (f flakyFS) ReadDir(name string) ([]os.DirEntry, error) {
+	if f.noList && name == "." {
+		return nil, os.ErrPermission
+	}
+	return f.MapFS.ReadDir(name)
+}
+
+func TestReadErrorsAreReported(t *testing.T) {
+	fsys := flakyFS{MapFS: fstest.MapFS{
+		"demo/SKILL.md":      skillFile("demo", "d. Use when x.", "b"),
+		"demo/unreadable.md": &fstest.MapFile{Data: []byte("x")},
+	}}
+	l := NewLoader(Source{Label: "embedded", FS: fsys})
+	if _, err := l.ReadFile("demo", "unreadable.md"); err == nil || !strings.Contains(err.Error(), "permission") {
+		t.Errorf("err = %v, want the read error", err)
+	}
+}
+
+func TestUnlistableSourceIsSkipped(t *testing.T) {
+	good := fstest.MapFS{"demo/SKILL.md": skillFile("demo", "d. Use when x.", "b")}
+	l := NewLoader(Source{Label: "good", FS: good}, Source{Label: "broken", FS: flakyFS{MapFS: fstest.MapFS{}, noList: true}})
+	if got := l.List(); len(got) != 1 || got[0].Name != "demo" {
+		t.Errorf("List = %v", got)
+	}
+}
