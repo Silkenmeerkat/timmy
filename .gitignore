@@ -6,3 +6,4 @@
 *.out
 *.test
 /.gremlins/
+/.claude/worktrees/

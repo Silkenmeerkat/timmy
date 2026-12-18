@@ -1,0 +1,8 @@
+{
+  "rds.db_instance": ["engine", "multi_az", "backup.retention_days", "backup.pitr_enabled", "deletion_protection", "read_replicas.count", "storage_encrypted", "latest_restorable_time", "snapshot.latest_at"],
+  "rds.db_cluster": ["engine", "multi_az", "backup.retention_days", "backup.pitr_enabled", "deletion_protection", "storage_encrypted", "latest_restorable_time", "snapshot.latest_at"],
+  "s3.bucket": ["versioning.status", "public_access_block.block_public_acls", "public_access_block.block_public_policy", "public_access_block.ignore_public_acls", "public_access_block.restrict_public_buckets", "lifecycle.rules_count", "encryption.enabled", "object_lock.enabled"],
+  "ec2.autoscaling_group": ["min_size", "max_size", "desired", "azs", "health_check_type"],
+  "elasticache.replication_group": ["num_nodes", "automatic_failover", "multi_az"],
+  "ec2.nat_gateway": ["subnet_id", "connectivity_type"]
+}
