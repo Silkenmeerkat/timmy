@@ -46,6 +46,7 @@ func evalLoader(t *testing.T) *FSLoader {
 		rankSkill + "/SKILL.md":          skillFile(rankSkill, "Ranks. Use when ranking.", body),
 		rankSkill + "/SEVERITY.md":       &fstest.MapFile{Data: []byte("SEVERITY TEXT")},
 		rankSkill + "/evals/basic.jsonl": &fstest.MapFile{Data: []byte(scenarios)},
+		rankSkill + "/evals/notes.md":    &fstest.MapFile{Data: []byte("not scenarios")},
 	}
 	l := NewLoader(Source{Label: "embedded", FS: fsys})
 	l.lookup = func(skill string) (Validator, bool) {
@@ -152,6 +153,9 @@ func TestHarnessErrors(t *testing.T) {
 	if _, err := h.Run(context.Background(), "nope", []string{"m"}, ModeSkill); err == nil || !strings.Contains(err.Error(), `skill "nope" not found`) {
 		t.Errorf("unknown skill err = %v", err)
 	}
+	if _, err := l.Scenarios("nope"); err == nil || !strings.Contains(err.Error(), `skill "nope" not found`) {
+		t.Errorf("Scenarios unknown err = %v", err)
+	}
 	if _, err := h.Run(context.Background(), rankSkill, nil, ModeSkill); err == nil || !strings.Contains(err.Error(), "at least one model") {
 		t.Errorf("no models err = %v", err)
 	}
@@ -187,11 +191,11 @@ func TestHarnessErrors(t *testing.T) {
 }
 
 func TestQualRecordsMatchTheRouterFormat(t *testing.T) {
-	results := []ModelResult{{Model: "ollama/qwen", Passed: 2, Total: 3}, {Model: "openai/tiny", Passed: 0, Total: 3}}
+	results := []ModelResult{{Model: "ollama/qwen", Passed: 3, Total: 3}, {Model: "openai/tiny", Passed: 0, Total: 3}}
 	recs := QualRecords(rankSkill, results)
 	want := []QualRecord{
-		{Skill: rankSkill, Job: contracts.JobRankFindings, Model: "ollama/qwen", Passed: 2, Total: 3},
-		{Skill: rankSkill, Job: contracts.JobChainStories, Model: "ollama/qwen", Passed: 2, Total: 3},
+		{Skill: rankSkill, Job: contracts.JobRankFindings, Model: "ollama/qwen", Passed: 3, Total: 3},
+		{Skill: rankSkill, Job: contracts.JobChainStories, Model: "ollama/qwen", Passed: 3, Total: 3},
 		{Skill: rankSkill, Job: contracts.JobRankFindings, Model: "openai/tiny", Passed: 0, Total: 3},
 		{Skill: rankSkill, Job: contracts.JobChainStories, Model: "openai/tiny", Passed: 0, Total: 3},
 	}
@@ -211,7 +215,7 @@ func TestQualRecordsMatchTheRouterFormat(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(path)
 	first, _, _ := strings.Cut(string(raw), "\n")
-	if first != `{"skill":"ranking-resilience-findings","job":"rank_findings","model":"ollama/qwen","passed":2,"total":3}` {
+	if first != `{"skill":"ranking-resilience-findings","job":"rank_findings","model":"ollama/qwen","passed":3,"total":3}` {
 		t.Errorf("first line = %s", first)
 	}
 	if n := strings.Count(string(raw), "\n"); n != 4 {
@@ -266,6 +270,9 @@ func TestReadRecordsKeepsTheLatestPerModel(t *testing.T) {
 	}
 	if _, err := ReadRecords(path, "a"); err == nil || !strings.Contains(err.Error(), "line 1") {
 		t.Errorf("bad line err = %v", err)
+	}
+	if _, err := ReadRecords("bad\x00path", "a"); err == nil {
+		t.Error("an unopenable path must error")
 	}
 	if _, err := ReadRecords(t.TempDir(), "a"); err == nil {
 		t.Error("a directory is not a results file")
