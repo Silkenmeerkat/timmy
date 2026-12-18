@@ -44,7 +44,7 @@ func mustFact(t *testing.T, resource, key string, value any) contracts.Fact {
 
 func mustFinding(t *testing.T, checkID, resource string, fact contracts.Fact) contracts.Finding {
 	t.Helper()
-	meta := contracts.CheckMeta{ID: checkID, Title: "t " + checkID, Provider: "aws", ResourceKinds: []string{"rds.db_instance"}, DefaultSeverity: contracts.SeverityHigh}
+	meta := contracts.CheckMeta{ID: checkID, Title: "t " + checkID, Provider: "aws", ResourceKinds: []string{"rds.db_instance"}, DefaultSeverity: contracts.SeverityHigh, Docs: "https://example.test/docs"}
 	f, err := contracts.NewFinding(meta, ref(resource), contracts.FindingInput{
 		Severity: contracts.SeverityHigh, Title: "no backups", Detail: "retention is 0",
 		Evidence: []string{fact.ID}, BlastRadius: "all orders", Remediation: "set retention to 7",
@@ -69,4 +69,13 @@ func mustDraft(t *testing.T) contracts.ExperimentDraft {
 		t.Fatal(err)
 	}
 	return d
+}
+
+func validStory(t *testing.T) contracts.Story {
+	t.Helper()
+	s := contracts.Story{FindingIDs: []string{"f1"}, Rank: 1, Headline: "h", Narrative: "n", CitedFactIDs: []string{"c1"}}
+	if err := s.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	return s
 }

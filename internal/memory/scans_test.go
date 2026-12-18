@@ -357,7 +357,7 @@ func TestLatestScanOmitsFindingsFromOtherScans(t *testing.T) {
 
 func TestStoriesAndDraftsErrors(t *testing.T) {
 	s, _ := newTestStore(t)
-	if err := s.RecordStories(ctx, 99, []contracts.Story{{}}); err == nil {
+	if err := s.RecordStories(ctx, 99, []contracts.Story{validStory(t)}); err == nil {
 		t.Error("unknown scan accepted for stories")
 	}
 	scan, _ := s.StartScan(ctx)
@@ -464,5 +464,41 @@ func TestScanFailuresSurface(t *testing.T) {
 				t.Fatal("operation performed no database steps")
 			}
 		})
+	}
+}
+
+func TestEncodingFailuresAreReported(t *testing.T) {
+	fact := mustFact(t, "r", "k", 1)
+	finding := mustFinding(t, "c", "r", fact)
+	orig := jsonMarshal
+	defer func() { jsonMarshal = orig }()
+	jsonMarshal = func(any) ([]byte, error) { return nil, errors.New("boom") }
+	s, _ := newTestStore(t)
+	scan, _ := s.StartScan(ctx)
+	if err := s.RecordFacts(ctx, scan, []contracts.Fact{fact}); err == nil {
+		t.Error("RecordFacts ignored an encoding failure")
+	}
+	if _, err := s.RecordFindings(ctx, scan, []contracts.Finding{finding}); err == nil {
+		t.Error("RecordFindings ignored an encoding failure")
+	}
+	if err := s.RecordStories(ctx, scan, []contracts.Story{validStory(t)}); err == nil {
+		t.Error("RecordStories ignored an encoding failure")
+	}
+	if err := s.Audit(mustEvent(t, t0, "k", nil)); err == nil {
+		t.Error("Audit ignored an encoding failure")
+	}
+}
+
+func TestRecordFactsRejectsIncompleteFacts(t *testing.T) {
+	s, _ := newTestStore(t)
+	scan, _ := s.StartScan(ctx)
+	good := mustFact(t, "r", "k", 1)
+	noKey, noID := good, good
+	noKey.Key = ""
+	noID.ID = ""
+	for name, f := range map[string]contracts.Fact{"no key": noKey, "no id": noID} {
+		if err := s.RecordFacts(ctx, scan, []contracts.Fact{f}); err == nil {
+			t.Errorf("%s accepted", name)
+		}
 	}
 }

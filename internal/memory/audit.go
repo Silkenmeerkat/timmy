@@ -2,7 +2,6 @@ package memory
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"time"
 
@@ -26,7 +25,7 @@ func (a *AuditLog) Append(ctx context.Context, e contracts.AuditEvent) error {
 	if err != nil {
 		return fmt.Errorf("memory: audit: %w", err)
 	}
-	payload, err := json.Marshal(norm.Payload)
+	payload, err := encodeJSON(norm.Payload)
 	if err != nil {
 		return fmt.Errorf("memory: audit payload: %w", err)
 	}
@@ -37,7 +36,7 @@ func (a *AuditLog) Append(ctx context.Context, e contracts.AuditEvent) error {
 		return fmt.Errorf("memory: audit: %w", err)
 	}
 	_, err = a.s.db.ExecContext(ctx, a.s.d.bind(`INSERT INTO audit_events (id, at, kind, actor, payload) VALUES (?, ?, ?, ?, ?)`),
-		id, norm.At.UnixNano(), norm.Kind, norm.Actor, string(payload))
+		id, norm.At.UnixNano(), norm.Kind, norm.Actor, payload)
 	if err != nil {
 		return fmt.Errorf("memory: audit: %w", err)
 	}
@@ -46,7 +45,7 @@ func (a *AuditLog) Append(ctx context.Context, e contracts.AuditEvent) error {
 
 // Events returns every audit event in append order.
 func (a *AuditLog) Events(ctx context.Context) ([]contracts.AuditEvent, error) {
-	out, err := queryAll(ctx, a.s, `SELECT at, kind, actor, payload FROM audit_events ORDER BY id`, nil,
+	out, err := queryAll(ctx, a.s.db, a.s.d, `SELECT at, kind, actor, payload FROM audit_events ORDER BY id`, nil,
 		func(sc scanner) (contracts.AuditEvent, error) {
 			var (
 				at              int64
@@ -55,8 +54,8 @@ func (a *AuditLog) Events(ctx context.Context) ([]contracts.AuditEvent, error) {
 			if err := sc.Scan(&at, &kind, &actor, &js); err != nil {
 				return contracts.AuditEvent{}, err
 			}
-			var payload map[string]any
-			if err := json.Unmarshal([]byte(js), &payload); err != nil {
+			payload, err := decodeJSON[map[string]any](js)
+			if err != nil {
 				return contracts.AuditEvent{}, fmt.Errorf("decode payload: %w", err)
 			}
 			return contracts.AuditEvent{At: time.Unix(0, at).UTC(), Kind: kind, Actor: actor, Payload: payload}, nil

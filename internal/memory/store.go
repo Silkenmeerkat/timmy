@@ -8,6 +8,7 @@ package memory
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -168,9 +169,14 @@ func nextID(ctx context.Context, q interface {
 // scanner is the part of *sql.Rows row-decoders need.
 type scanner interface{ Scan(dest ...any) error }
 
+// queryer is implemented by *sql.DB and *sql.Tx.
+type queryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
 // queryAll runs q (written with "?" placeholders) and decodes every row.
-func queryAll[T any](ctx context.Context, s *Store, q string, args []any, decode func(scanner) (T, error)) ([]T, error) {
-	rows, err := s.db.QueryContext(ctx, s.d.bind(q), args...)
+func queryAll[T any](ctx context.Context, q queryer, d dialect, query string, args []any, decode func(scanner) (T, error)) ([]T, error) {
+	rows, err := q.QueryContext(ctx, d.bind(query), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -184,6 +190,20 @@ func queryAll[T any](ctx context.Context, s *Store, q string, args []any, decode
 		out = append(out, v)
 	}
 	return out, rows.Err()
+}
+
+// jsonMarshal is a seam so tests can force encoding failures.
+var jsonMarshal = json.Marshal
+
+func encodeJSON(v any) (string, error) {
+	b, err := jsonMarshal(v)
+	return string(b), err
+}
+
+func decodeJSON[T any](s string) (T, error) {
+	var v T
+	err := json.Unmarshal([]byte(s), &v)
+	return v, err
 }
 
 // ensureSQLiteFile creates path (0600) and its parent directories (0700) when
