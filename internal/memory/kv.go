@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
@@ -50,27 +51,21 @@ func (s *Store) Outcomes(ctx context.Context, job contracts.JobType, window time
 		since = s.clock.Now().Add(-window).UnixNano()
 	}
 	out, err := queryAll(ctx, s.db, s.d, `SELECT job, model, success, cost_usd, latency_ms FROM router_outcomes WHERE job = ? AND at >= ? ORDER BY id`,
-		[]any{string(job), since}, func(sc scanner) (contracts.Outcome, error) {
-			var (
-				o   contracts.Outcome
-				job string
-			)
-			err := sc.Scan(&job, &o.Model, &o.Success, &o.CostUSD, &o.LatencyMS)
-			o.Job = contracts.JobType(job)
-			return o, err
-		})
+		[]any{string(job), since}, scanOutcome)
 	if err != nil {
 		return nil, fmt.Errorf("memory: outcomes: %w", err)
 	}
 	return out, nil
 }
 
-// EvalResult is one skill-eval qualification run of a model on a job.
+// EvalResult is one skill-eval qualification run of a model on a skill/job, in
+// the router's eval-results format (passed of total cases).
 type EvalResult struct {
+	Skill  string
 	Job    contracts.JobType
 	Model  string
-	Score  float64 // 0.0-1.0
-	Passed bool
+	Passed int
+	Total  int
 	At     time.Time // set by the store on record
 }
 
@@ -79,32 +74,27 @@ func (s *Store) RecordEval(ctx context.Context, e EvalResult) error {
 	if !e.Job.Valid() {
 		return fmt.Errorf("memory: record eval: unknown job type %q", e.Job)
 	}
-	if e.Model == "" {
-		return errors.New("memory: record eval: model must not be empty")
+	if e.Skill == "" || e.Model == "" {
+		return errors.New("memory: record eval: skill and model must not be empty")
 	}
-	if !(e.Score >= 0 && e.Score <= 1) {
-		return fmt.Errorf("memory: record eval: score must be within [0, 1], got %v", e.Score)
+	if e.Total < 1 || e.Passed < 0 || e.Passed > e.Total {
+		return fmt.Errorf("memory: record eval: need 0 <= passed <= total and total >= 1, got %d of %d", e.Passed, e.Total)
 	}
-	passed := 0
-	if e.Passed {
-		passed = 1
-	}
-	return s.insertWithID(ctx, "skill_evals", `INSERT INTO skill_evals (id, at, job, model, score, passed) VALUES (?, ?, ?, ?, ?, ?)`,
-		s.clock.Now().UnixNano(), string(e.Job), e.Model, e.Score, passed)
+	return s.insertWithID(ctx, "skill_evals", `INSERT INTO skill_evals (id, at, skill, job, model, passed, total) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		s.clock.Now().UnixNano(), e.Skill, string(e.Job), e.Model, e.Passed, e.Total)
 }
 
 // Evals returns the eval results recorded for job, oldest first.
 func (s *Store) Evals(ctx context.Context, job contracts.JobType) ([]EvalResult, error) {
-	out, err := queryAll(ctx, s.db, s.d, `SELECT at, job, model, score, passed FROM skill_evals WHERE job = ? ORDER BY id`,
+	out, err := queryAll(ctx, s.db, s.d, `SELECT at, skill, job, model, passed, total FROM skill_evals WHERE job = ? ORDER BY id`,
 		[]any{string(job)}, func(sc scanner) (EvalResult, error) {
 			var (
-				e      EvalResult
-				at     int64
-				job    string
-				passed int
+				e   EvalResult
+				at  int64
+				job string
 			)
-			err := sc.Scan(&at, &job, &e.Model, &e.Score, &passed)
-			e.At, e.Job, e.Passed = fromNanos(at), contracts.JobType(job), passed == 1
+			err := sc.Scan(&at, &e.Skill, &job, &e.Model, &e.Passed, &e.Total)
+			e.At, e.Job = fromNanos(at), contracts.JobType(job)
 			return e, err
 		})
 	if err != nil {
@@ -126,4 +116,31 @@ func (s *Store) insertWithID(ctx context.Context, table, query string, args ...a
 		return fmt.Errorf("memory: insert into %s: %w", table, err)
 	}
 	return nil
+}
+
+// Record stores an outcome; with Recent it makes *Store a router.OutcomeStore.
+func (s *Store) Record(o contracts.Outcome) error { return s.RecordOutcome(context.Background(), o) }
+
+// Recent returns up to n of the newest outcomes for (job, model), oldest first.
+func (s *Store) Recent(job contracts.JobType, model string, n int) ([]contracts.Outcome, error) {
+	if n < 1 {
+		return nil, nil
+	}
+	out, err := queryAll(context.Background(), s.db, s.d, `SELECT job, model, success, cost_usd, latency_ms FROM router_outcomes WHERE job = ? AND model = ? ORDER BY id DESC LIMIT ?`,
+		[]any{string(job), model, n}, scanOutcome)
+	if err != nil {
+		return nil, fmt.Errorf("memory: recent outcomes: %w", err)
+	}
+	slices.Reverse(out)
+	return out, nil
+}
+
+func scanOutcome(sc scanner) (contracts.Outcome, error) {
+	var (
+		o   contracts.Outcome
+		job string
+	)
+	err := sc.Scan(&job, &o.Model, &o.Success, &o.CostUSD, &o.LatencyMS)
+	o.Job = contracts.JobType(job)
+	return o, err
 }

@@ -71,12 +71,13 @@ CREATE TABLE router_outcomes (
 CREATE INDEX router_outcomes_job_at ON router_outcomes (job, at);
 
 CREATE TABLE skill_evals (
-    id     BIGINT           PRIMARY KEY,
-    at     BIGINT           NOT NULL,
-    job    TEXT             NOT NULL,
-    model  TEXT             NOT NULL,
-    score  DOUBLE PRECISION NOT NULL,
-    passed INTEGER          NOT NULL
+    id     BIGINT  PRIMARY KEY,
+    at     BIGINT  NOT NULL,
+    skill  TEXT    NOT NULL,
+    job    TEXT    NOT NULL,
+    model  TEXT    NOT NULL,
+    passed INTEGER NOT NULL,
+    total  INTEGER NOT NULL
 );
 
 CREATE INDEX skill_evals_job ON skill_evals (job)
