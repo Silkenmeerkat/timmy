@@ -2,10 +2,10 @@ package check
 
 import (
 	"errors"
-
-	"github.com/google/go-cmp/cmp"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
 )

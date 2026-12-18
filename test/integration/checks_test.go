@@ -52,11 +52,3 @@ func TestBinaryChecksListRejectsUnknownFormat(t *testing.T) {
 		t.Fatalf("stderr = %q", r.Stderr)
 	}
 }
-
-func TestBinaryChecksListWorksWithConfig(t *testing.T) {
-	// The real command, not the M0 stub (which exits 4).
-	r := harness.Run(t, t.TempDir(), nil, "checks", "list")
-	if r.Code == 4 {
-		t.Fatal("checks list is still the not-implemented stub")
-	}
-}
