@@ -233,7 +233,11 @@ func (c *Catalog) Validate(req contracts.ExperimentRequest) []string {
 	}
 	a, ok := c.Get(req.Action)
 	if !ok {
-		return append(msgs, c.unknownAction(req))
+		kind := ""
+		if len(req.Targets) > 0 {
+			kind = req.Targets[0].Kind
+		}
+		return append(msgs, c.NotInCatalog(req.Action, kind))
 	}
 	if !a.SupportsEngine(req.Engine) {
 		msgs = append(msgs, fmt.Sprintf("Action '%s' runs on engine %s, not %s.", a.ID, a.Engine, req.Engine))
@@ -250,18 +254,20 @@ func (c *Catalog) Validate(req contracts.ExperimentRequest) []string {
 	return msgs
 }
 
-func (c *Catalog) unknownAction(req contracts.ExperimentRequest) string {
-	if len(req.Targets) > 0 {
-		kind := req.Targets[0].Kind
-		if same := c.ForKind(kind); len(same) > 0 {
-			ids := make([]string, len(same))
-			for i, a := range same {
-				ids[i] = a.ID
-			}
-			return fmt.Sprintf("Action '%s' not in catalog. Available actions for %s: %s.", req.Action, kind, strings.Join(ids, ", "))
-		}
-		return fmt.Sprintf("Action '%s' not in catalog. No catalog action supports resource kind %s. Available actions: %s.",
-			req.Action, kind, strings.Join(c.IDs(), ", "))
+// NotInCatalog is the message for an action id that is not in the catalog,
+// listing what the target kind (when known) can use instead.
+func (c *Catalog) NotInCatalog(action, kind string) string {
+	if kind == "" {
+		return fmt.Sprintf("Action '%s' not in catalog. Available actions: %s.", action, strings.Join(c.IDs(), ", "))
 	}
-	return fmt.Sprintf("Action '%s' not in catalog. Available actions: %s.", req.Action, strings.Join(c.IDs(), ", "))
+	same := c.ForKind(kind)
+	if len(same) == 0 {
+		return fmt.Sprintf("Action '%s' not in catalog. No catalog action supports resource kind %s. Available actions: %s.",
+			action, kind, strings.Join(c.IDs(), ", "))
+	}
+	ids := make([]string, len(same))
+	for i, a := range same {
+		ids[i] = a.ID
+	}
+	return fmt.Sprintf("Action '%s' not in catalog. Available actions for %s: %s.", action, kind, strings.Join(ids, ", "))
 }
