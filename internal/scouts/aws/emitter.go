@@ -95,3 +95,8 @@ func isCode(err error, codes ...string) bool {
 
 // rfc3339 formats t for Fact values.
 func rfc3339(t time.Time) string { return t.UTC().Format(time.RFC3339) }
+
+// arn builds an EC2 ARN for a resource of the emitter's account and region.
+func (e *emitter) arn(resource, id string) string {
+	return fmt.Sprintf("arn:aws:ec2:%s:%s:%s/%s", e.region, e.account, resource, id)
+}
