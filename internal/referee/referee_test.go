@@ -152,10 +152,10 @@ func TestEvaluateRules(t *testing.T) {
 		{"6 duration zero", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.DurationS = 0 },
 			[]string{"duration"}, ""},
 		{"7 no stop conditions", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.StopConditions = nil },
-			[]string{"stop_conditions"}, "FAIL stop_conditions: no stop condition"},
+			[]string{"stop_conditions"}, "FAIL stop_conditions: no stop condition: refusing an experiment that cannot be stopped"},
 		{"8 grounded", func(_ *contracts.ExperimentRequest, _ *config.Config, x *Context) {
 			x.KillSwitch = killswitch.State{Grounded: true, Reason: "drill"}
-		}, []string{"kill_switch"}, "FAIL kill_switch: Timmy is grounded"},
+		}, []string{"kill_switch"}, "FAIL kill_switch: Timmy is grounded (kill switch active)"},
 		{"bh outside hours informational", func(_ *contracts.ExperimentRequest, _ *config.Config, x *Context) {
 			x.Now = time.Date(2026, 12, 15, 22, 0, 0, 0, time.UTC)
 		}, nil, "INFO business_hours: outside business hours; drafts do not run, so this is informational"},
