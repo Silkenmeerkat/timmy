@@ -43,11 +43,11 @@ func newWorld(t *testing.T) world {
 		return contracts.CheckMeta{ID: id, Title: id, Provider: "aws", ResourceKinds: []string{"x"}, DefaultSeverity: contracts.SeverityHigh, Docs: "d"}
 	}
 	var err error
-	w.f1, err = contracts.NewFinding(meta("aws.rds.backup"), rds, contracts.FindingInput{Detail: "d", Evidence: []string{w.fact1a.ID}})
+	w.f1, err = contracts.NewFinding(meta("aws.rds.backup"), rds, contracts.FindingInput{Detail: "d", BlastRadius: "b", Remediation: "r", Evidence: []string{w.fact1a.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	w.f2, err = contracts.NewFinding(meta("aws.sg.open"), sg, contracts.FindingInput{Detail: "d", Evidence: []string{w.fact2.ID}})
+	w.f2, err = contracts.NewFinding(meta("aws.sg.open"), sg, contracts.FindingInput{Detail: "d", BlastRadius: "b", Remediation: "r", Evidence: []string{w.fact2.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestStoriesDropsBadCitations(t *testing.T) {
 	}{
 		"unknown finding":     {story(1, []string{"nope"}, []string{w.fact1a.ID}), "unknown finding id"},
 		"unknown fact":        {story(1, []string{w.f1.ID}, []string{"invented"}), "unknown fact id"},
-		"fact of other thing": {story(1, []string{w.f1.ID}, []string{w.fact2.ID}), "does not belong"},
+		"fact of other thing": {story(1, []string{w.f1.ID}, []string{w.fact2.ID}), "none of the cited findings"},
 		"mixed valid+invalid": {story(1, []string{w.f1.ID}, []string{w.fact1a.ID, "invented"}), "unknown fact id"},
 		"structurally broken": {contracts.Story{FindingIDs: []string{w.f1.ID}, Rank: 1, Headline: strings.Repeat("x", 500), Narrative: "n", CitedFactIDs: []string{w.fact1a.ID}}, "invalid story"},
 	}
