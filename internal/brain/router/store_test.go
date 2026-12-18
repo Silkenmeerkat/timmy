@@ -137,3 +137,10 @@ func TestLoadOutcomesFileMissing(t *testing.T) {
 		t.Fatal("want an error for a missing file")
 	}
 }
+
+func TestLoadOutcomesRejectsAbsurdlyLongLines(t *testing.T) {
+	_, err := LoadOutcomes(strings.NewReader(strings.Repeat("x", maxLineBytes+10)))
+	if err == nil {
+		t.Fatal("want an error for a line longer than the limit")
+	}
+}
