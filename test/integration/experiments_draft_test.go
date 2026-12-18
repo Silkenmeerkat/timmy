@@ -175,3 +175,19 @@ func TestExperimentsDraftReportsUnknownFindingAndBadAction(t *testing.T) {
 		t.Errorf("stderr = %q, want %q", r.Stderr, want)
 	}
 }
+
+func TestExperimentsDraftRefusedByRefereeWritesNothing(t *testing.T) {
+	c := experimentCases()[0]
+	c.resource.Tags = map[string]string{"timmy": "never"}
+	dir := t.TempDir()
+	f, facts := experimentFixture(t, c)
+	findings, factsPath := writeExperimentInputs(t, dir, 1, f, facts)
+	r := harness.Run(t, dir, nil, "draft", f.ID, "--findings", findings, "--facts", factsPath)
+	harness.WantCode(t, r, 1)
+	if !strings.Contains(r.Stderr, "the Referee denied this draft") || !strings.Contains(r.Stderr, "FAIL deny_tags") {
+		t.Errorf("stderr = %q", r.Stderr)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "out")); !os.IsNotExist(err) {
+		t.Errorf("a denied draft must write nothing, stat err = %v", err)
+	}
+}
