@@ -45,6 +45,6 @@ func readFile[T any](path string, load func(io.Reader) (T, error)) (T, error) {
 		var zero T
 		return zero, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // read-only handle: nothing to lose on close
 	return load(f)
 }

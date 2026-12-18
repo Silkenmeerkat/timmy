@@ -374,3 +374,31 @@ func TestConcurrentUseIsSafe(t *testing.T) {
 		t.Errorf("recorded %v outcomes, want 800", got)
 	}
 }
+
+// zeroFirst is a rand.Source whose very first value is 0 (so the first
+// Float64 is exactly 0) and which then behaves like a seeded source.
+type zeroFirst struct {
+	rand.Source
+	used bool
+}
+
+func (z *zeroFirst) Int63() int64 {
+	if !z.used {
+		z.used = true
+		return 0
+	}
+	return z.Source.Int63()
+}
+
+func TestZeroExploreFloorNeverExploresEvenOnAZeroDraw(t *testing.T) {
+	store := NewMemoryStore()
+	for i := 0; i < 100; i++ {
+		_ = store.Record(contracts.Outcome{Job: job, Model: "leader", Success: 1})
+		_ = store.Record(contracts.Outcome{Job: job, Model: "loser", Success: 0})
+	}
+	rng := rand.New(&zeroFirst{Source: rand.NewSource(1)})
+	r := NewThompson([]string{"leader", "loser"}, routerCfg(100, 0), rng, store, AllowAll{})
+	if m, _ := r.Choose(job); m != "leader" {
+		t.Fatalf("Choose = %q; a floor of 0 must never explore", m)
+	}
+}

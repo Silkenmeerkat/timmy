@@ -48,3 +48,14 @@ gremlins needs `--timeout-coefficient 30` (its default timeout is derived from a
 
 ### D-014 — Coverage exclusions live in .testcoverage.yml
 The original "coverage-exceptions.txt" idea is replaced by the `exclude` list in `.testcoverage.yml` (only `test/` and `tools/`). Any new entry needs a justification comment and orchestrator approval.
+
+## WP-O
+- **Reward normalisation:** `reward = clip(success - cost_weight*min(1, cost_usd/0.05) - latency_weight*min(1, latency_ms/30000), 0, 1)`. The two scales are exported constants (`router.CostScaleUSD`, `router.LatencyScaleMS`), not config fields, because config is frozen; revisit if operators need to tune them. Both weights default to 0, so success alone drives routing until opted in.
+- **Posterior:** uniform Beta(1,1) prior plus the last `window` outcomes per (job, model); each outcome adds `r` to alpha and `1-r` to beta. Models with no history therefore have a wide posterior and get tried.
+- **Explore floor:** the leader is the eligible model with the highest posterior mean. With probability `explore_floor` a non-leader is chosen uniformly; otherwise one Beta draw per eligible model, highest wins. So the leader never gets more than `1 - explore_floor` of traffic.
+- **Qualification gate:** eligible iff the latest eval result for (job, model) has `passed/total >= 0.8` (`router.MinPassRate`). Until WP-Q exists the router reads the JSONL format documented in `internal/brain/router/doc.go` (`test/fixtures/router/eval_results.jsonl`): `{"skill","job","model","passed","total"}`. WP-Q should write exactly this (or replace `EvalResults` with an adapter that satisfies `router.Qualifications`).
+- **Shadow models** (`llm.router.shadow`) are excluded from `Choose`, are not qualification-gated (their output is never used), and are exposed by `Router.Shadows()`. The caller runs them, scores the output and calls `Record`. A shadow's outcomes build its posterior, so promoting it is a config change.
+- **No eligible model:** `Choose` returns an error wrapping `router.ErrNoEligibleModel`; callers fall back to deterministic output.
+- **Seams:** `router.OutcomeStore` (`Record`, `Recent(job, model, n)`) is what WP-N must implement; `router.MemoryStore` is the in-memory version. Scorers take plain booleans/counts so the router imports no other WP.
+- **`timmy models stats`:** reads outcomes from `--outcomes <file.jsonl>` (one `contracts.Outcome` per line) until M2 swaps in the database. It applies the configured window and weights and ranks models per job by posterior mean.
+- **Gamma sampler** requires shape >= 1 (always true for the posteriors), so Marsaglia-Tsang needs no shape<1 boost branch.

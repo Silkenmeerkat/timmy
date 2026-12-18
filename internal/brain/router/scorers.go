@@ -1,5 +1,7 @@
 package router
 
+import "math"
+
 // Scorers turn one model call into the Outcome.Success value (0 to 1) for
 // its job. They are pure functions of facts the caller has already computed
 // (did the output parse, how many stories survived validation), so the router
@@ -15,13 +17,10 @@ func ScoreDraftExperiment(parsed, passedRefereeSchema bool) float64 {
 // fraction of the model's items (stories or ranked findings) that survived
 // the skill's validator. No items scores 0; counts are clamped into range.
 func ScoreValidatedFraction(total, valid int) float64 {
-	if total <= 0 || valid <= 0 {
+	if total <= 0 {
 		return 0
 	}
-	if valid >= total {
-		return 1
-	}
-	return float64(valid) / float64(total)
+	return math.Max(0, math.Min(1, float64(valid)/float64(total)))
 }
 
 // ScorePersonaVoice scores a PERSONA_VOICE call: 1 if the text passed

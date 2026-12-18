@@ -50,12 +50,7 @@ func (s *MemoryStore) Recent(job contracts.JobType, model string, n int) ([]cont
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	all := s.data[storeKey{job, model}]
-	if n <= 0 {
-		return nil, nil
-	}
-	if len(all) > n {
-		all = all[len(all)-n:]
-	}
+	all = all[max(0, len(all)-max(0, n)):]
 	return append([]contracts.Outcome(nil), all...), nil
 }
 
