@@ -1,0 +1,92 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.5",
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_db_instance.main",
+          "mode": "managed", "type": "aws_db_instance", "name": "main",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "identifier": "orders-prod",
+            "engine": "postgres",
+            "multi_az": true,
+            "backup_retention_period": 14,
+            "deletion_protection": true,
+            "storage_encrypted": true,
+            "tags_all": {"env": "prod"}
+          }
+        },
+        {
+          "address": "aws_rds_cluster.ledger",
+          "mode": "managed", "type": "aws_rds_cluster", "name": "ledger",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "cluster_identifier": "ledger",
+            "engine": "aurora-postgresql",
+            "availability_zones": ["eu-west-1a", "eu-west-1b", "eu-west-1c"],
+            "backup_retention_period": 7,
+            "deletion_protection": true,
+            "storage_encrypted": true
+          }
+        },
+        {
+          "address": "aws_s3_bucket.data",
+          "mode": "managed", "type": "aws_s3_bucket", "name": "data",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"bucket": "acme-data", "object_lock_enabled": true}
+        },
+        {
+          "address": "aws_s3_bucket_versioning.data",
+          "mode": "managed", "type": "aws_s3_bucket_versioning", "name": "data",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"bucket": "acme-data", "versioning_configuration": [{"status": "Enabled"}]}
+        },
+        {
+          "address": "aws_s3_bucket_public_access_block.data",
+          "mode": "managed", "type": "aws_s3_bucket_public_access_block", "name": "data",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"bucket": "acme-data", "block_public_acls": true, "block_public_policy": true, "ignore_public_acls": true, "restrict_public_buckets": true}
+        },
+        {
+          "address": "aws_s3_bucket_lifecycle_configuration.data",
+          "mode": "managed", "type": "aws_s3_bucket_lifecycle_configuration", "name": "data",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"bucket": "acme-data", "rule": [{"id": "tier", "status": "Enabled"}]}
+        },
+        {
+          "address": "aws_nat_gateway.a",
+          "mode": "managed", "type": "aws_nat_gateway", "name": "a",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"subnet_id": "subnet-aaa"}
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.web",
+          "resources": [
+            {
+              "address": "module.web.aws_autoscaling_group.web",
+              "mode": "managed", "type": "aws_autoscaling_group", "name": "web",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "values": {"min_size": 3, "max_size": 9, "desired_capacity": 3,
+                         "availability_zones": ["eu-west-1c", "eu-west-1a", "eu-west-1b"], "health_check_type": "ELB"}
+            },
+            {
+              "address": "module.web.aws_elasticache_replication_group.sessions",
+              "mode": "managed", "type": "aws_elasticache_replication_group", "name": "sessions",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "values": {"num_node_groups": 2, "replicas_per_node_group": 2,
+                         "automatic_failover_enabled": true, "multi_az_enabled": true}
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {"address": "aws_db_instance.main", "mode": "managed", "type": "aws_db_instance", "name": "main",
+     "change": {"actions": ["no-op"], "before": {}, "after": {}, "after_unknown": {}}}
+  ]
+}
