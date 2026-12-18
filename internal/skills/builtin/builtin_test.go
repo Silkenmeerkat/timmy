@@ -18,6 +18,8 @@ func TestBuiltinValidatorsAreRegistered(t *testing.T) {
 	}{
 		{"writing-timmy-voice", "you idiot, @alice broke prod-db again"},
 		{"drafting-chaos-experiments", map[string]any{"action": "rds.delete_snapshot"}},
+		{"ranking-resilience-findings", map[string]any{"stories": []any{}}},
+		{"writing-remediations", map[string]any{"format": "terraform"}},
 	} {
 		msgs := l.Validate(tc.skill, tc.bad)
 		if len(msgs) == 0 {
