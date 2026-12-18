@@ -71,3 +71,20 @@ func TestDefaultConnectorBadKubeconfig(t *testing.T) {
 		t.Fatal("want an error for an unparsable kubeconfig")
 	}
 }
+
+func TestDefaultConnectorRejectsUnusableTLSAndServer(t *testing.T) {
+	for name, cluster := range map[string]string{
+		"bad CA":     `{server: "https://127.0.0.1:1", certificate-authority-data: "bm90LWEtY2VydA=="}`,
+		"bad server": `{server: "https://[::1"}`,
+	} {
+		cfg := "apiVersion: v1\nkind: Config\ncurrent-context: x\nclusters: [{name: c, cluster: " + cluster + "}]\n" +
+			"users: [{name: u, user: {token: t}}]\ncontexts: [{name: x, context: {cluster: c, user: u}}]\n"
+		p := filepath.Join(t.TempDir(), "kc")
+		if err := os.WriteFile(p, []byte(cfg), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := defaultConnector(p, ""); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+	}
+}
