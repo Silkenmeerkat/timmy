@@ -24,11 +24,17 @@ type Check struct {
 }
 
 // Scenario is one line of evals/*.jsonl: an input and the checks its output
-// must satisfy.
+// must satisfy. It also accepts the Anthropic best-practices shape
+// ({"skills", "query", "input", "expected_behavior"}); the prose in
+// ExpectedBehavior documents the rubric for reviewers, and a scenario with no
+// explicit Checks is checked by the skill's validator. Other fields are
+// ignored.
 type Scenario struct {
-	ID     string          `json:"id"`
-	Input  json.RawMessage `json:"input"`
-	Checks []Check         `json:"checks"`
+	ID               string          `json:"id"`
+	Query            string          `json:"query,omitempty"`
+	Input            json.RawMessage `json:"input"`
+	Checks           []Check         `json:"checks"`
+	ExpectedBehavior []string        `json:"expected_behavior,omitempty"`
 }
 
 // lineError is a problem on one line of a JSONL file.
@@ -48,7 +54,7 @@ func (s Scenario) validate() string {
 		return fmt.Sprintf("scenario %q needs an \"input\"", s.ID)
 	}
 	if len(s.Checks) == 0 {
-		return fmt.Sprintf("scenario %q needs at least one check", s.ID)
+		return fmt.Sprintf("scenario %q needs at least one check or an expected_behavior list", s.ID)
 	}
 	for _, c := range s.Checks {
 		if !slices.Contains(checkTypes, c.Type) {
@@ -78,6 +84,9 @@ func parseScenarios(data []byte) ([]Scenario, []lineError) {
 		if err := json.Unmarshal(line, &s); err != nil {
 			errs = append(errs, lineError{i + 1, "not valid JSON for a scenario: " + err.Error()})
 			continue
+		}
+		if len(s.Checks) == 0 && len(s.ExpectedBehavior) > 0 {
+			s.Checks = []Check{{Type: CheckValidator}}
 		}
 		if msg := s.validate(); msg != "" {
 			errs = append(errs, lineError{i + 1, msg})

@@ -114,7 +114,7 @@ func (h Harness) systemPrompt(skill string, loaded LoadedSkill) (string, error) 
 }
 
 func (h Harness) runScenario(ctx context.Context, skill, model, system string, sc Scenario) ScenarioResult {
-	out, err := h.Provider.Complete(ctx, Request{Skill: skill, ScenarioID: sc.ID, Model: model, System: system, User: inputText(sc.Input)})
+	out, err := h.Provider.Complete(ctx, Request{Skill: skill, ScenarioID: sc.ID, Model: model, System: system, User: userText(sc)})
 	if err != nil {
 		return ScenarioResult{ID: sc.ID, Failures: []string{"provider error: " + err.Error()}}
 	}
@@ -135,18 +135,20 @@ func (h Harness) runCheck(skill string, c Check, out string) []string {
 	if c.Type == CheckMatches && !regexp.MustCompile(c.Value).MatchString(out) {
 		return []string{fmt.Sprintf("matches %q: the output does not match", c.Value)}
 	}
-	if c.Type == CheckJSON || c.Type == CheckValidator {
-		var decoded any
-		if err := json.Unmarshal([]byte(stripFence(out)), &decoded); err != nil {
-			return []string{"json: the output is not valid JSON: " + err.Error()}
+	var decoded any
+	jsonErr := json.Unmarshal([]byte(stripFence(out)), &decoded)
+	if c.Type == CheckJSON && jsonErr != nil {
+		return []string{"json: the output is not valid JSON: " + jsonErr.Error()}
+	}
+	if c.Type == CheckValidator {
+		if jsonErr != nil {
+			decoded = out // text outputs (such as persona lines) are validated as text
 		}
-		if c.Type == CheckValidator {
-			msgs := h.Loader.Validate(skill, decoded)
-			for i, m := range msgs {
-				msgs[i] = "validator: " + m
-			}
-			return msgs
+		msgs := h.Loader.Validate(skill, decoded)
+		for i, m := range msgs {
+			msgs[i] = "validator: " + m
 		}
+		return msgs
 	}
 	return nil
 }
@@ -160,6 +162,14 @@ func stripFence(s string) string {
 	}
 	_, rest, _ := strings.Cut(s, "\n")
 	return strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(rest), "```"))
+}
+
+// userText is the user message: the optional query, then the input.
+func userText(sc Scenario) string {
+	if sc.Query == "" {
+		return inputText(sc.Input)
+	}
+	return sc.Query + "\n\n" + inputText(sc.Input)
 }
 
 // inputText is the scenario input as the user message: strings verbatim,
