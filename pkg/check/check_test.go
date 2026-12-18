@@ -1,6 +1,9 @@
 package check
 
 import (
+	"errors"
+
+	"github.com/google/go-cmp/cmp"
 	"strings"
 	"testing"
 
@@ -46,4 +49,55 @@ func TestRegisterRejectsInvalidMeta(t *testing.T) {
 		}
 	}()
 	Register(fake{bad})
+}
+
+func res() contracts.ResourceRef {
+	return contracts.ResourceRef{Provider: contracts.ProviderAWS, Kind: "k", ID: "r1"}
+}
+
+func TestFuncAdaptsPlainFunction(t *testing.T) {
+	m := meta("test.func")
+	want := []contracts.Finding{{ID: "x"}}
+	called := false
+	c := Func(m, func(ix *contracts.FactIndex) ([]contracts.Finding, error) {
+		called = ix != nil
+		return want, nil
+	})
+	if c.Meta().ID != "test.func" {
+		t.Fatalf("meta = %+v", c.Meta())
+	}
+	got, err := c.Run(contracts.NewFactIndex())
+	if err != nil || !called || len(got) != 1 || got[0].ID != "x" {
+		t.Fatalf("got %v, %v (called=%v)", got, err, called)
+	}
+}
+
+func TestFuncPropagatesError(t *testing.T) {
+	boom := errors.New("boom")
+	c := Func(meta("test.err"), func(*contracts.FactIndex) ([]contracts.Finding, error) { return nil, boom })
+	if _, err := c.Run(nil); !errors.Is(err, boom) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestFindingForBuildsFinding(t *testing.T) {
+	m := meta("test.ff")
+	f, err := FindingFor(m, res(), []string{"fact1"}, "detail", "blast", "fix", "hint.id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := contracts.Finding{
+		ID: contracts.FindingID("test.ff", "r1"), CheckID: "test.ff", Resource: res(),
+		Severity: contracts.SeverityLow, Title: "t", Detail: "detail", Evidence: []string{"fact1"},
+		BlastRadius: "blast", Remediation: "fix", ExperimentHint: "hint.id",
+	}
+	if diff := cmp.Diff(want, f); diff != "" {
+		t.Fatalf("finding mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestFindingForRejectsMissingEvidence(t *testing.T) {
+	if _, err := FindingFor(meta("test.ff"), res(), nil, "d", "b", "r", ""); err == nil {
+		t.Fatal("a finding without evidence must be rejected")
+	}
 }
