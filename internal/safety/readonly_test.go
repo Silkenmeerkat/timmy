@@ -71,3 +71,13 @@ func TestScanErrors(t *testing.T) {
 		t.Fatal("missing root must be an error, not a silent pass")
 	}
 }
+
+func TestImportsAliasesAndThirdPartyPackages(t *testing.T) {
+	v, err := ScanReadOnly("testdata/imports")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v) != 1 || v[0].Name != "DeleteDBInstance" {
+		t.Fatalf("want only the third-party DeleteDBInstance call, got %v", v)
+	}
+}

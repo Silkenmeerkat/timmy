@@ -13,7 +13,7 @@ type rdsAPI interface {
 
 func collect(ctx context.Context, c rdsAPI, m map[string]int) string {
 	out, _ := c.DescribeDBInstances(ctx, "x")
-	delete(m, "k")              // builtin, not an API call
+	delete(m, "k")                          // builtin, not an API call
 	out = strings.Replace(out, "a", "b", 1) // stdlib helper, not a mutation
 	out = strings.ReplaceAll(out, "c", "d")
 	updated := len(out) // identifiers merely starting with a verb-like word are fine
