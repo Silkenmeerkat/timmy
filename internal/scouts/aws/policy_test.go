@@ -30,6 +30,7 @@ var iamPrefix = map[string]string{
 // iamActionName translates SDK operation names that differ from IAM action names.
 var iamActionName = map[string]string{
 	"s3:ListBuckets":                     "s3:ListAllMyBuckets",
+	"s3:GetPublicAccessBlock":            "s3:GetBucketPublicAccessBlock",
 	"s3:GetBucketEncryption":             "s3:GetEncryptionConfiguration",
 	"s3:GetBucketLifecycleConfiguration": "s3:GetLifecycleConfiguration",
 	"s3:GetObjectLockConfiguration":      "s3:GetBucketObjectLockConfiguration",
