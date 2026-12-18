@@ -22,7 +22,8 @@ type Emitter struct {
 	Clock contracts.Clock
 }
 
-func (e Emitter) emit(kind string, payload map[string]any) error {
+// Emit writes one audit event.
+func (e Emitter) Emit(kind string, payload map[string]any) error {
 	ev, err := contracts.NewAuditEvent(e.Clock.Now(), kind, auditActor, payload)
 	if err != nil {
 		return err
@@ -45,7 +46,7 @@ func Stories(b contracts.StoryBatch, findings []contracts.Finding, facts *contra
 			kept = append(kept, s)
 			continue
 		}
-		if err := em.emit("story.dropped", map[string]any{
+		if err := em.Emit("story.dropped", map[string]any{
 			"story_index": i, "reason": reason, "finding_ids": s.FindingIDs, "cited_fact_ids": s.CitedFactIDs,
 		}); err != nil {
 			return contracts.StoryBatch{}, err
