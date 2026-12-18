@@ -22,6 +22,25 @@ func TestParseScenarios(t *testing.T) {
 	}
 }
 
+func TestParseScenariosAcceptsAnthropicStyleRubrics(t *testing.T) {
+	data := `{"id":"r1","skills":["demo"],"attitude":2,"query":"Do it.","input":{"a":1},"expected_behavior":["Names the resource"]}` + "\n"
+	got, errs := parseScenarios([]byte(data))
+	if len(errs) != 0 || len(got) != 1 {
+		t.Fatalf("got %+v, errs %v", got, errs)
+	}
+	if got[0].Query != "Do it." || len(got[0].ExpectedBehavior) != 1 {
+		t.Errorf("scenario = %+v", got[0])
+	}
+	if len(got[0].Checks) != 1 || got[0].Checks[0].Type != CheckValidator {
+		t.Errorf("a rubric without checks must default to the skill validator, got %+v", got[0].Checks)
+	}
+	explicit := `{"id":"r2","input":"x","expected_behavior":["a"],"checks":[{"type":"json"}]}` + "\n"
+	got, _ = parseScenarios([]byte(explicit))
+	if len(got[0].Checks) != 1 || got[0].Checks[0].Type != CheckJSON {
+		t.Errorf("explicit checks must win, got %+v", got[0].Checks)
+	}
+}
+
 func TestParseScenariosReportsEachProblemWithItsLine(t *testing.T) {
 	data := strings.Join([]string{
 		`{"id":"ok","input":"x","checks":[{"type":"json"}]}`,
@@ -37,7 +56,7 @@ func TestParseScenariosReportsEachProblemWithItsLine(t *testing.T) {
 	want := map[int]string{
 		2: `non-empty "id"`,
 		3: `needs an "input"`,
-		4: "at least one check",
+		4: "at least one check or an expected_behavior",
 		5: `unknown check type "vibes"`,
 		6: `needs a "value"`,
 		7: "invalid regular expression",

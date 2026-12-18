@@ -133,6 +133,43 @@ func TestHarnessBuildsPromptsFromTheSkill(t *testing.T) {
 	}
 }
 
+func TestHarnessRubricScenariosSendQueryAndUseTheValidatorOnRawText(t *testing.T) {
+	fsys := fstest.MapFS{
+		"demo/SKILL.md": skillFile("demo", "d. Use when x.", "b\n"),
+		"demo/evals/r.jsonl": &fstest.MapFile{Data: []byte(
+			`{"id":"r1","query":"Write the line.","input":{"k":1},"expected_behavior":["x"]}` + "\n" +
+				`{"id":"r2","query":"Write the line.","input":"plain","expected_behavior":["x"]}` + "\n")},
+	}
+	l := NewLoader(Source{Label: "x", FS: fsys})
+	var got []any
+	l.lookup = func(string) (Validator, bool) {
+		return func(o any) []string {
+			got = append(got, o)
+			if o == "good text" {
+				return nil
+			}
+			return []string{"bad"}
+		}, true
+	}
+	p := &fakeProvider{answers: map[string]string{"m/r1": "good text", "m/r2": `{"as":"json"}`}}
+	res, err := Harness{Loader: l, Provider: p}.Run(context.Background(), "demo", []string{"m"}, ModeSkill)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.seen[0].User != "Write the line.\n\n"+`{"k":1}` || p.seen[1].User != "Write the line.\n\nplain" {
+		t.Errorf("user messages = %q, %q", p.seen[0].User, p.seen[1].User)
+	}
+	if res[0].Passed != 1 || !res[0].Scenarios[0].Passed || res[0].Scenarios[1].Passed {
+		t.Errorf("result = %+v", res[0])
+	}
+	if got[0] != "good text" {
+		t.Errorf("non-JSON output must reach the validator as text, got %#v", got[0])
+	}
+	if m, ok := got[1].(map[string]any); !ok || m["as"] != "json" {
+		t.Errorf("JSON output must reach the validator decoded, got %#v", got[1])
+	}
+}
+
 func TestHarnessProviderErrorFailsTheScenario(t *testing.T) {
 	p := &fakeProvider{
 		answers: map[string]string{"m/s1": "Story", "m/s2": "{}", "m/s3": `{"ok":true}`},
