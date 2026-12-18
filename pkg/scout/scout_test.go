@@ -11,7 +11,7 @@ import (
 
 type fake struct{ name string }
 
-func (f fake) Name() string                                            { return f.name }
+func (f fake) Name() string                                      { return f.name }
 func (fake) Collect(context.Context, func(contracts.Fact)) error { return nil }
 
 func TestRegisterLookupNames(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 
 type fake struct{ meta contracts.CheckMeta }
 
-func (f fake) Meta() contracts.CheckMeta                                   { return f.meta }
+func (f fake) Meta() contracts.CheckMeta                           { return f.meta }
 func (fake) Run(*contracts.FactIndex) ([]contracts.Finding, error) { return nil, nil }
 
 func meta(id string) contracts.CheckMeta {

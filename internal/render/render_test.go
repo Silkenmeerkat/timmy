@@ -8,8 +8,8 @@ import (
 
 type fake struct{}
 
-func (fake) Format() string                { return "test-fmt" }
-func (fake) Extension() string             { return ".txt" }
+func (fake) Format() string                 { return "test-fmt" }
+func (fake) Extension() string              { return ".txt" }
 func (fake) Render(io.Writer, Report) error { return nil }
 
 func TestRegistry(t *testing.T) {
