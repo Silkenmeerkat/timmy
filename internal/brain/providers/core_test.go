@@ -209,4 +209,3 @@ func TestMeteredPropagatesErrorsWithoutCharging(t *testing.T) {
 		t.Fatalf("err %v spent %v", err, budget.Spent())
 	}
 }
-

@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"regexp"
 	"sync"
 
@@ -103,12 +104,26 @@ const hashSep = "\x00"
 // independent of model and job.
 func PromptHash(req Request) string {
 	h := sha256.New()
+	h.Write([]byte(req.System))
+	h.Write([]byte(hashSep))
+	hashMessages(h, req.Messages)
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// InputHash identifies only the messages of req, so recorded fixtures survive
+// edits to the skill text.
+func InputHash(req Request) string {
+	h := sha256.New()
+	hashMessages(h, req.Messages)
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func hashMessages(h hash.Hash, msgs []Message) {
 	field := func(s string) {
 		h.Write([]byte(s))
 		h.Write([]byte(hashSep))
 	}
-	field(req.System)
-	for _, m := range req.Messages {
+	for _, m := range msgs {
 		field(string(m.Role))
 		field(m.Content)
 		field(m.ToolCallID)
@@ -118,7 +133,6 @@ func PromptHash(req Request) string {
 			field(string(c.Arguments))
 		}
 	}
-	return hex.EncodeToString(h.Sum(nil))
 }
 
 // CacheKey is sha256(job + model + prompt), per docs/PLAN.md WP-G.

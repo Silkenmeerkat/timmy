@@ -17,6 +17,9 @@ import (
 // output.
 var ErrNoFixture = errors.New("no fixture for this job and prompt")
 
+// InputPrefix marks a prompt_hash that is an InputHash (messages only).
+const InputPrefix = "input:"
+
 // AnyPrompt is the prompt_hash that matches every prompt of a job.
 const AnyPrompt = "*"
 
@@ -81,6 +84,9 @@ func NewFake(fsys fs.FS) (*Fake, error) {
 // Complete implements Provider.
 func (f *Fake) Complete(_ context.Context, req Request) (Response, error) {
 	fx, ok := f.fixtures[fixtureKey{req.Job, PromptHash(req)}]
+	if !ok {
+		fx, ok = f.fixtures[fixtureKey{req.Job, InputPrefix + InputHash(req)}]
+	}
 	if !ok {
 		fx, ok = f.fixtures[fixtureKey{req.Job, AnyPrompt}]
 	}
