@@ -30,3 +30,21 @@ Anthropic (native SDK) and an OpenAI-compatible provider. The OpenAI-compatible 
 
 ### D-008 — Scout interface emits facts through a callback
 `Collect(ctx, emit func(Fact)) error` lets scouts stream facts and lets the scan run scouts in parallel into a mutex-protected FactIndex.
+
+### D-009 — Scout factories take internal config
+`pkg/scout.Factory` receives `internal/config.Config`. External modules therefore cannot write scouts (they can write checks, the main community extension point). Revisit if community scouts become a goal.
+
+### D-010 — Exit codes
+0 ok · 1 error · 2 usage · 3 grounded · 4 not implemented. `grounded`, `ungrounded`, `version`, `help` and shell completion work while grounded and skip config loading, so a broken config can never block the kill switch.
+
+### D-011 — Kill switch fails closed
+An unreadable, empty or corrupt `.timmy/GROUNDED` grounds Timmy. `touch .timmy/GROUNDED` is a valid way to ground him.
+
+### D-012 — Tool versions pinned for Go 1.26
+Tools live in `tools/go.mod` and run with `go tool -modfile=tools/go.mod`. The newest gremlins and go-test-coverage need Go 1.27, so they are pinned to gremlins v0.6.0 and go-test-coverage v2.19.0. Bump when the project moves to Go 1.27.
+
+### D-013 — Mutation testing settings and switch style
+gremlins needs `--timeout-coefficient 30` (its default timeout is derived from a very fast coverage run and kills most mutants as "timed out"). gremlins cannot see conditions written as `case cond:` in an untagged switch (Go coverage blocks start after the colon), so validators use sequential `if` statements instead of untagged switches.
+
+### D-014 — Coverage exclusions live in .testcoverage.yml
+The original "coverage-exceptions.txt" idea is replaced by the `exclude` list in `.testcoverage.yml` (only `test/` and `tools/`). Any new entry needs a justification comment and orchestrator approval.

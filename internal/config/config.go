@@ -209,10 +209,9 @@ func (c Config) Validate() error {
 	var errs []error
 	add := func(format string, args ...any) { errs = append(errs, fmt.Errorf("config: "+format, args...)) }
 
-	switch {
-	case !c.Level.Valid():
+	if !c.Level.Valid() {
 		add("level: must be 0-3, got %d", int(c.Level))
-	case !c.Level.SupportedInV01():
+	} else if !c.Level.SupportedInV01() {
 		add("level: %d (%s) is not available in v0.1; use 0 (tattletale) or 1 (dare)", int(c.Level), c.Level)
 	}
 	if c.Attitude < 0 || c.Attitude > maxAttitude {
