@@ -226,9 +226,9 @@ func TestDraftPropagatesRenderFailures(t *testing.T) {
 func TestDraftWriteFailures(t *testing.T) {
 	name := func(e *env) string { return e.finding.ID + "-rds-failover" }
 	tests := []struct {
-		name   string
-		break_ func(e *env)
-		want   string
+		name    string
+		breakIt func(e *env)
+		want    string
 	}{
 		{"out dir is a file", func(e *env) {
 			must(t, os.WriteFile(e.deps.Config.Outputs.OutDir, nil, 0o600))
@@ -243,7 +243,7 @@ func TestDraftWriteFailures(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t, contracts.LevelDare)
-			tc.break_(e)
+			tc.breakIt(e)
 			err := e.run(e.finding.ID, "--findings", e.findings, "--facts", e.facts)
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("err = %v, want containing %q", err, tc.want)

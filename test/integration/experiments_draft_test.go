@@ -26,7 +26,6 @@ type draftCase struct {
 	resource contracts.ResourceRef
 	hint     string
 	extra    []string
-	drafts   []string // file names written, relative to <out>/experiments
 }
 
 func experimentCases() []draftCase {

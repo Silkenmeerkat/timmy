@@ -223,6 +223,8 @@ func TestForRejections(t *testing.T) {
 	}
 }
 
+type ctxKey struct{}
+
 type fakeRefiner struct {
 	reply func(contracts.ExperimentRequest) contracts.ExperimentRequest
 	err   error
@@ -254,7 +256,7 @@ func TestRefineAcceptsAHypothesisOnlyChange(t *testing.T) {
 		q.Hypothesis = "  Orders reconnects within 30s after failover.  "
 		return q
 	}}
-	ctx := context.WithValue(context.Background(), struct{}{}, "marker")
+	ctx := context.WithValue(context.Background(), ctxKey{}, "marker")
 	got, err := Refine(ctx, base, r)
 	if err != nil {
 		t.Fatal(err)

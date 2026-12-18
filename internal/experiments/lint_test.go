@@ -18,8 +18,11 @@ const maxLiteralLen = 160
 func TestNoLongStringLiteralsInGoSource(t *testing.T) {
 	roots := []string{".", filepath.Join("..", "..", "skills", "drafting-chaos-experiments", "scripts")}
 	for _, root := range roots {
-		_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 				return nil
 			}
 			f, perr := parser.ParseFile(token.NewFileSet(), path, nil, 0)
@@ -38,5 +41,8 @@ func TestNoLongStringLiteralsInGoSource(t *testing.T) {
 			})
 			return nil
 		})
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 }

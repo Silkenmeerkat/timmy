@@ -153,13 +153,14 @@ func checkAction(a Action) []error {
 
 func checkParam(p Param) error {
 	var ok bool
-	if p.Type == ParamBool {
+	switch p.Type {
+	case ParamBool:
 		_, ok = p.Default.(bool)
-	} else if p.Type == ParamInt {
+	case ParamInt:
 		_, ok = p.Default.(int)
-	} else if p.Type == ParamString {
+	case ParamString:
 		_, ok = p.Default.(string)
-	} else {
+	default:
 		return fmt.Errorf("unknown type '%s'", p.Type)
 	}
 	if !ok {
