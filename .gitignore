@@ -1,0 +1,8 @@
+/bin/
+/dist/
+/.timmy/
+/timmy-report/
+/coverage/
+*.out
+*.test
+/.gremlins/
