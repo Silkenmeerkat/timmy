@@ -156,3 +156,7 @@ Targets are tag-based using the first target's tags, otherwise listed by ARN. `s
 - [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
 - [ ] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
 
+- [ ] Memory: fixed-detection assumes each scan covers every provider; a partial scan (`--only terraform`) would wrongly mark other open findings fixed. Scope fixed-detection to the providers a scan ran before M2 wires `scan`. (WP-N)
+- [ ] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
+- [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
+- [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
