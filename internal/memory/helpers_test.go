@@ -1,0 +1,56 @@
+package memory
+
+import (
+	"context"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/Silkenmeerkat/timmy/pkg/contracts"
+)
+
+var t0 = time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
+
+// testClock is a clock tests can move forward.
+type testClock struct{ now time.Time }
+
+func (c *testClock) Now() time.Time { return c.now }
+
+func (c *testClock) advance(d time.Duration) { c.now = c.now.Add(d) }
+
+func newTestStore(t *testing.T) (*Store, *testClock) {
+	t.Helper()
+	clk := &testClock{now: t0}
+	s, err := Open(context.Background(), "sqlite://"+filepath.Join(t.TempDir(), "timmy.db"), clk)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	return s, clk
+}
+
+func ref(id string) contracts.ResourceRef {
+	return contracts.ResourceRef{Provider: contracts.ProviderAWS, Kind: "rds.db_instance", ID: id, Region: "us-east-1"}
+}
+
+func mustFact(t *testing.T, resource, key string, value any) contracts.Fact {
+	t.Helper()
+	f, err := contracts.NewFact(ref(resource), key, value, "aws:rds:Describe", t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func mustFinding(t *testing.T, checkID, resource string, fact contracts.Fact) contracts.Finding {
+	t.Helper()
+	meta := contracts.CheckMeta{ID: checkID, Title: "t " + checkID, Provider: "aws", ResourceKinds: []string{"rds.db_instance"}, DefaultSeverity: contracts.SeverityHigh}
+	f, err := contracts.NewFinding(meta, ref(resource), contracts.FindingInput{
+		Severity: contracts.SeverityHigh, Title: "no backups", Detail: "retention is 0",
+		Evidence: []string{fact.ID}, BlastRadius: "all orders", Remediation: "set retention to 7",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
