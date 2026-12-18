@@ -1,0 +1,26 @@
+{
+  "id": "97641e09e4aec1df",
+  "finding_id": "37d43e223bef8ed0",
+  "action": "dep.latency",
+  "engine": "toxiproxy",
+  "environment": "staging",
+  "targets": [
+    {
+      "provider": "k8s",
+      "kind": "v1/Service",
+      "id": "shop/payments",
+      "environment": "staging"
+    }
+  ],
+  "max_targets": 1,
+  "max_capacity_pct": 33,
+  "duration_s": 300,
+  "hypothesis": "If the dependency of shop/payments slows down by 500ms for 300s, timeouts and fallbacks keep the caller healthy.",
+  "stop_conditions": [
+    {
+      "kind": "prometheus_query",
+      "ref": "REPLACE_ME_PROMQL",
+      "threshold": "REPLACE_ME"
+    }
+  ]
+}

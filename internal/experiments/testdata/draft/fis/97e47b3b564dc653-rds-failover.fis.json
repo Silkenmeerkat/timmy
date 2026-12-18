@@ -1,0 +1,41 @@
+{
+  "description": "Timmy draft: rds.failover on arn:aws:rds:eu-west-1:123456789012:db:orders (finding 97e47b3b564dc653). Hypothesis: If arn:aws:rds:eu-west-1:123456789012:db:orders fails over to its standby, clients reconnect and recover within 300s with no data loss.",
+  "targets": {
+    "Target": {
+      "resourceType": "aws:rds:db",
+      "resourceTags": {
+        "timmy": "allowed"
+      },
+      "selectionMode": "COUNT(1)"
+    }
+  },
+  "actions": {
+    "Run": {
+      "actionId": "aws:rds:reboot-db-instances",
+      "description": "Reboot a Multi-AZ DB instance with forced failover.",
+      "parameters": {
+        "forceFailover": "true"
+      },
+      "targets": {
+        "DBInstances": "Target"
+      }
+    }
+  },
+  "stopConditions": [
+    {
+      "source": "aws:cloudwatch:alarm",
+      "value": "arn:aws:cloudwatch:eu-west-1:123456789012:alarm:REPLACE_ME_STOP_ALARM"
+    }
+  ],
+  "roleArn": "arn:aws:iam::123456789012:role/REPLACE_ME_FIS_EXPERIMENT_ROLE",
+  "tags": {
+    "timmy:action": "rds.failover",
+    "timmy:draft": "true",
+    "timmy:finding": "97e47b3b564dc653",
+    "timmy:request": "4b18d9f2f3124781"
+  },
+  "experimentOptions": {
+    "accountTargeting": "single-account",
+    "emptyTargetResolutionMode": "fail"
+  }
+}
