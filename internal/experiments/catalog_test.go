@@ -245,3 +245,23 @@ func TestNotInCatalog(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestCheckHypothesis(t *testing.T) {
+	tests := []struct {
+		name, in, want string
+	}{
+		{"ok", "Orders reconnects within 30s.", ""},
+		{"max length counts characters", strings.Repeat("é", MaxHypothesisChars), ""},
+		{"blank", "  \t ", "hypothesis must not be blank"},
+		{"newline", "a\nb", "hypothesis must be a single line of plain text"},
+		{"control", "a\x07", "hypothesis must be a single line of plain text"},
+		{"too long", strings.Repeat("x", MaxHypothesisChars+1), "hypothesis must be at most 400 characters, got 401"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := CheckHypothesis(tc.in); got != tc.want {
+				t.Errorf("CheckHypothesis = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
