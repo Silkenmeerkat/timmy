@@ -281,3 +281,11 @@ func TestOpenDirsClosesOnFailure(t *testing.T) {
 	}
 	CloseAll(srcs)
 }
+
+func TestSkillsWhoseNameDiffersFromTheirDirectoryAreNotLoaded(t *testing.T) {
+	fsys := fstest.MapFS{"dir-name/SKILL.md": skillFile("other-name", "d. Use when x.", "b")}
+	l := NewLoader(Source{Label: "embedded", FS: fsys})
+	if got := l.List(); len(got) != 0 {
+		t.Errorf("List = %v, want none (lint reports the mismatch)", got)
+	}
+}
