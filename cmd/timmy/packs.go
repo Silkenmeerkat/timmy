@@ -8,4 +8,5 @@ import (
 	_ "github.com/Silkenmeerkat/timmy/internal/brain/router"
 	_ "github.com/Silkenmeerkat/timmy/internal/checks/engine"
 	_ "github.com/Silkenmeerkat/timmy/internal/scouts/terraform"
+	_ "github.com/Silkenmeerkat/timmy/internal/skills"
 )
