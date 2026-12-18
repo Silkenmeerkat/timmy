@@ -58,7 +58,7 @@ func TestNewRoutesByPrefix(t *testing.T) {
 		if got := r.Header.Get("Authorization"); got != "Bearer sk-from-env" {
 			t.Errorf("anthropic auth = %q: key must come from ANTHROPIC_API_KEY", got)
 		}
-		_, _ = w.Write([]byte(msgBody("end_turn", usage1, `{"type":"text","text":"{\"from\":\"anthropic\"}"}`)))
+		writeJSON(w, msgBody("end_turn", usage1, `{"type":"text","text":"{\"from\":\"anthropic\"}"}`))
 	}))
 	defer anth.Close()
 	oll := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -66,7 +66,7 @@ func TestNewRoutesByPrefix(t *testing.T) {
 		if r.URL.Path != "/v1/chat/completions" {
 			t.Errorf("path = %s", r.URL.Path)
 		}
-		_, _ = w.Write([]byte(chatBody("stop", `"content":"{\"from\":\"ollama\"}"`)))
+		writeJSON(w, chatBody("stop", `"content":"{\"from\":\"ollama\"}"`))
 	}))
 	defer oll.Close()
 
@@ -149,7 +149,7 @@ func TestNewOpenAIDefaultsAndBaseURLOverride(t *testing.T) {
 	var path string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path = r.URL.Path
-		_, _ = w.Write([]byte(chatBody("stop", `"content":"{}"`)))
+		writeJSON(w, chatBody("stop", `"content":"{}"`))
 	}))
 	defer srv.Close()
 	// openai needs no endpoint entry; TIMMY_LLM_BASE_URL redirects every provider that has none.
@@ -173,7 +173,7 @@ func TestNewOpenAIDefaultsAndBaseURLOverride(t *testing.T) {
 
 func TestNewBudgetAcrossProviders(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(chatBody("stop", `"content":"{}"`)))
+		writeJSON(w, chatBody("stop", `"content":"{}"`))
 	}))
 	defer srv.Close()
 	cfg := config.LLM{
@@ -193,4 +193,9 @@ func TestNewBudgetAcrossProviders(t *testing.T) {
 	if _, err := p.Complete(context.Background(), req); !errors.Is(err, ErrBudgetExceeded) {
 		t.Fatalf("err = %v, want ErrBudgetExceeded", err)
 	}
+}
+
+func writeJSON(w http.ResponseWriter, body string) {
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write([]byte(body))
 }
