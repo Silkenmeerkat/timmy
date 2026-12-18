@@ -3,6 +3,7 @@ package engine
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -38,9 +39,9 @@ func TestChecksListTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "ID               SEVERITY  TITLE             PROVIDER\n" +
-		"aws.rds.backup   high      Backups too short aws\n" +
-		"k8s.pdb          low       No PDB | none     aws\n"
+	want := "ID              SEVERITY  TITLE              PROVIDER\n" +
+		"aws.rds.backup  high      Backups too short  aws\n" +
+		"k8s.pdb         low       No PDB | none      aws\n"
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Fatalf("(-want +got):\n%s", diff)
 	}
@@ -119,5 +120,26 @@ func TestChecksListUsesRegistryByDefault(t *testing.T) {
 	cmd.SetArgs([]string{"list", "--format", "json"})
 	if err := cmd.Execute(); err != nil || !strings.Contains(out.String(), "engine.cmd.test") {
 		t.Fatalf("err=%v out=%q", err, out.String())
+	}
+}
+
+type failWriter struct{}
+
+func (failWriter) Write([]byte) (int, error) { return 0, errors.New("disk full") }
+
+func TestChecksListSurfacesWriteErrors(t *testing.T) {
+	for _, format := range []string{"table", "md", "json"} {
+		cmd := newChecksCmd(&cli.Deps{Stdout: failWriter{}}, list(sample()...))
+		cmd.SetArgs([]string{"list", "--format", format})
+		cmd.SilenceUsage, cmd.SilenceErrors = true, true
+		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "disk full") {
+			t.Errorf("%s: err = %v", format, err)
+		}
+	}
+}
+
+func TestChecksListTakesNoArguments(t *testing.T) {
+	if _, err := runList(t, list(), "extra"); err == nil {
+		t.Fatal("positional arguments must be rejected")
 	}
 }
