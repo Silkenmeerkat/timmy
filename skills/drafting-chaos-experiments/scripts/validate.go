@@ -87,4 +87,3 @@ func allowedFields() []string {
 	}
 	return ordered
 }
-
