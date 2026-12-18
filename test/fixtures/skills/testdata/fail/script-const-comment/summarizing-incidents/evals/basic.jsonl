@@ -1,0 +1,3 @@
+{"id":"s1","input":"db failover at night","checks":[{"type":"contains","value":"Summary"}]}
+{"id":"s2","input":"cache stampede","checks":[{"type":"not_contains","value":"blame"}]}
+{"id":"s3","input":"disk full","checks":[{"type":"matches","value":"(?i)evidence"}]}
