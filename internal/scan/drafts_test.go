@@ -165,11 +165,11 @@ func TestFindingsThatCannotBeDraftedAreSkippedWithAReason(t *testing.T) {
 }
 
 func TestADraftThatCannotBeRenderedIsSkipped(t *testing.T) {
-	// A workload finding hinting a node action: the renderer needs a node target.
-	r := contracts.ResourceRef{Provider: contracts.ProviderK8s, Kind: "apps/v1/Deployment", ID: "shop/api", Environment: "staging"}
+	// The request is valid but the Chaos Mesh renderer needs a namespaced id.
+	r := contracts.ResourceRef{Provider: contracts.ProviderK8s, Kind: "apps/v1/Deployment", ID: "api", Environment: "staging"}
 	fact, _ := contracts.NewFact(r, "replicas", 1, "t", t0)
 	meta := contracts.CheckMeta{ID: "k8s.workload.single_replica", Title: "t", Provider: "k8s", ResourceKinds: []string{r.Kind}, DefaultSeverity: contracts.SeverityHigh, Docs: "d"}
-	f, err := contracts.NewFinding(meta, r, contracts.FindingInput{Detail: "d", BlastRadius: "b", Remediation: "r", Evidence: []string{fact.ID}, ExperimentHint: "k8s.node_drain_sim"})
+	f, err := contracts.NewFinding(meta, r, contracts.FindingInput{Detail: "d", BlastRadius: "b", Remediation: "r", Evidence: []string{fact.ID}, ExperimentHint: "k8s.pod_kill"})
 	if err != nil {
 		t.Fatal(err)
 	}
