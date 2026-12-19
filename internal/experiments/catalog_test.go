@@ -184,7 +184,7 @@ func TestValidateRequest(t *testing.T) {
 		{"engine mismatch", func(r *contracts.ExperimentRequest) { r.Engine = contracts.EngineChaosMesh },
 			[]string{"Action 'rds.failover' runs on engine aws_fis, not chaos_mesh."}},
 		{"kind mismatch", func(r *contracts.ExperimentRequest) { r.Targets[0].Kind = "ec2.instance" },
-			[]string{"Action 'rds.failover' does not support target kind ec2.instance (target arn:aws:rds:eu-west-1:1:db:x). Supported kinds: rds.db_instance."}},
+			[]string{"Action 'rds.failover' does not support target kind ec2.instance (target arn:aws:rds:eu-west-1:1:db:x). Supported kinds: rds.db_instance, rds.db_cluster."}},
 		{"too long", func(r *contracts.ExperimentRequest) { r.DurationS = 301 },
 			[]string{"duration_s 301 exceeds max_duration_s 300 for action 'rds.failover'."}},
 		{"structural", func(r *contracts.ExperimentRequest) { r.StopConditions = nil },
