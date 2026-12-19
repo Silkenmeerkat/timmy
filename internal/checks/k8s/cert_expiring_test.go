@@ -18,7 +18,7 @@ func certIndex(t *testing.T, notAfter any) *contracts.FactIndex {
 }
 
 func TestCertExpiring(t *testing.T) {
-	c := newCertExpiring(contracts.FixedClock(testNow))
+	c := NewCertExpiring(contracts.FixedClock(testNow))
 	at := func(d time.Duration) any { return testNow.Add(d).Format(time.RFC3339) }
 	const day = 24 * time.Hour
 	rows := []struct {
@@ -61,7 +61,7 @@ func TestCertExpiring(t *testing.T) {
 }
 
 func TestCertExpiringText(t *testing.T) {
-	c := newCertExpiring(contracts.FixedClock(testNow))
+	c := NewCertExpiring(contracts.FixedClock(testNow))
 	cases := []struct{ notAfter, detail string }{
 		{"2020-01-01T00:00:00Z", "Certificate legacy/api-tls expired on 2020-01-01T00:00:00Z."},
 		{"2027-01-01T09:00:00Z", "Certificate legacy/api-tls expires on 2027-01-01T09:00:00Z, in 14 days."},
@@ -80,7 +80,7 @@ func TestCertExpiringText(t *testing.T) {
 
 func TestCertExpiringUsesNonUTCInstants(t *testing.T) {
 	// 2027-01-10T12:00:00+05:00 is 07:00 UTC, 22 days away: still due.
-	got := runCheck(t, newCertExpiring(contracts.FixedClock(testNow)), certIndex(t, "2027-01-10T12:00:00+05:00"))
+	got := runCheck(t, NewCertExpiring(contracts.FixedClock(testNow)), certIndex(t, "2027-01-10T12:00:00+05:00"))
 	if len(got) != 1 {
 		t.Fatalf("got %d findings", len(got))
 	}

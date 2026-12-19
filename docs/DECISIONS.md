@@ -241,3 +241,36 @@ No-skill baselines are hand-authored FakeProvider answers representing typical f
 - [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
 - [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
 
+
+## WP-F
+
+### D-F1 — Clock for time-based checks
+`check.Func` carries no clock, so `k8s.cert.expiring` is built by `k8s.NewCertExpiring(clock)`; `init()` registers the instance with `contracts.SystemClock{}`. Tests and the integration test inject a `FixedClock`. A certificate counts as expiring when `not_after` is strictly before now+30d (expired ones included). Missing, null or unparseable `not_after` means unknown: no finding.
+
+### D-F2 — Singleton opt-out is a label
+The scout emits labels (`ResourceRef.Tags`) but no annotations, so `k8s.workload.single_replica` is silenced by the label `timmy.dev/singleton: "true"` rather than an annotation. Without it the check fires, which is the safe default. Follow-up: if an annotation is wanted, the scout needs an `annotations.*` fact.
+
+### D-F3 — Check semantics where the spec was loose
+- `no_liveness` fires only when every container's liveness fact is known and none is true. The good fixture's `exporter` sidecar has a readiness but no liveness probe and the good cluster must stay silent, so "any container" would contradict the fixtures. Tighten if the fixture gains a probe.
+- `no_resources` flags a container when any of requests/limits cpu/memory is null.
+- `latest_tag` flags tag `latest`. The scout already maps "no tag, no digest" to `latest` and a digest-only image to a null tag, so null means pinned and is not flagged.
+- `single_node`/`single_zone` need at least 2 placed pods (one pod is `single_replica`'s business). `single_zone` also needs at least 2 distinct `node.zone` values across `v1/Node` facts, and cites those node facts as evidence. Pods on nodes without a zone label are invisible to `placement.distinct_zones`.
+- `no_hpa` covers Deployments only.
+- All findings carry deterministic Detail, BlastRadius and a YAML Remediation; tags come from the persona list (availability, capacity, config, scaling, certificates, kubernetes).
+
+### D-F4 — Experiment hints and catalog kinds
+All hints are valid catalog ids. `k8s.pod_kill`, `k8s.cpu_stress` and `k8s.zone_partition` accept Deployment/StatefulSet targets. `k8s.node_drain_sim` targets `v1/Node` (the Chaos Mesh renderer selects pods by node name), so a finding on a workload cannot be drafted directly against it. The catalog was left alone: widening its kinds would make the renderer emit nonsense. Follow-up for WP-L/M2: when drafting from a finding whose hint is `k8s.node_drain_sim`, resolve a node target from the workload's pods (`v1/Pod` `pod.node` facts, or the most loaded node).
+
+### D-F5 — Resource ids collide across kinds (needs orchestrator)
+Ids are `namespace/name` with no kind. A Deployment, Service and Ingress all called `api` share the id `legacy/api` in the bad fixture; `FactIndex` keeps one `ResourceRef` per id, so `ByKind("apps/v1/Deployment")` loses the Deployment once the Service's facts are added. This is very common in real clusters. It needs a contract/scout fix (include the kind in the resource id or in the index key; same family as the FactID collision already listed below). The WP-F integration test deletes the colliding Service and Ingress before scanning and says so.
+
+### D-F6 — Integration test shape
+`TestK8sChecksAgainstK3s` scans one k3s with both fixture clusters (plus `legacy/pinned`, two replicas pinned to `node-1`, and a zone label on `node-2`) in-process and runs the engine with the ten k8s checks. Good-cluster resources (`shop/*`) must produce no findings; `legacy/*` must produce exactly the expected set. k3s's own `kube-system` workloads are ignored.
+
+## Follow-ups from WP-F
+
+- [ ] Resource ids must include the kind (D-F5).
+- [ ] Draft target resolution for `k8s.node_drain_sim` from workload findings (D-F4).
+- [ ] Scout annotation facts if the singleton opt-out should be an annotation (D-F2).
+- [ ] Add a liveness probe to the good fixture's exporter sidecar and tighten `no_liveness` to "any container" if desired (D-F3).
+- [ ] Wire `k8s.cert.expiring` to the config clock in M2 (`NewCertExpiring(deps.Clock)`) instead of the registered system-clock instance.

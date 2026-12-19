@@ -23,10 +23,11 @@ var certExpiringMeta = contracts.CheckMeta{
 	Docs:            "An expired certificate breaks TLS for every client. A cert-manager Certificate within 30 days of expiry should already have been renewed: check the Issuer and the Certificate status.",
 }
 
-func init() { check.Register(newCertExpiring(contracts.SystemClock{})) }
+func init() { check.Register(NewCertExpiring(contracts.SystemClock{})) }
 
-// newCertExpiring builds the check against an injected clock.
-func newCertExpiring(clock contracts.Clock) check.Check {
+// NewCertExpiring builds the check against an injected clock; the registered
+// instance uses the system clock.
+func NewCertExpiring(clock contracts.Clock) check.Check {
 	return check.Func(certExpiringMeta, func(ix *contracts.FactIndex) ([]contracts.Finding, error) {
 		now := clock.Now()
 		var out findings
