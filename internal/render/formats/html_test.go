@@ -64,7 +64,7 @@ func TestHTMLIsSelfContainedAndInert(t *testing.T) {
 	allowed := map[string]bool{
 		"html": true, "head": true, "meta": true, "title": true, "style": true, "body": true,
 		"main": true, "header": true, "section": true, "footer": true, "h1": true, "h2": true, "h3": true,
-		"p": true, "ul": true, "ol": true, "li": true, "div": true, "span": true, "code": true, "blockquote": true,
+		"p": true, "ul": true, "ol": true, "li": true, "div": true, "span": true, "code": true, "blockquote": true, "strong": true,
 	}
 	var text strings.Builder
 	walk(doc, func(n *html.Node) {
