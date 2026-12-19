@@ -19,20 +19,17 @@ const (
 	factTFSource = "tf.source"
 )
 
-// sarifRenderer writes SARIF 2.1.0. facts is optional: when it holds
-// tf.source facts, results get Terraform physical locations.
+// sarifRenderer writes SARIF 2.1.0. When the report carries tf.source facts,
+// results get Terraform physical locations.
 type sarifRenderer struct {
-	d     deps
-	facts *contracts.FactIndex
+	d deps
 }
 
-// SARIF returns the SARIF 2.1.0 renderer. facts may be nil; the renderer
-// registered with render.Register has none, because render.Report carries no
-// facts. Callers that hold the scan's FactIndex (timmy scan, the GitHub
-// Action) construct their own with the index so findings on Terraform
-// resources point at their file.
-func SARIF(facts *contracts.FactIndex) render.Renderer {
-	return sarifRenderer{d: defaultDeps(), facts: facts}
+// SARIF returns the SARIF 2.1.0 renderer. It reads source locations from
+// render.Report.Facts, so the registered instance and a report re-rendered by
+// `timmy report` both point findings on Terraform resources at their file.
+func SARIF() render.Renderer {
+	return sarifRenderer{d: defaultDeps()}
 }
 
 func (sarifRenderer) Format() string    { return "sarif" }
@@ -138,6 +135,7 @@ func securitySeverity(s contracts.Severity) string {
 }
 
 func (s sarifRenderer) Render(w io.Writer, r render.Report) error {
+	facts := contracts.NewFactIndex(r.Facts...)
 	fs := slices.Clone(r.Findings)
 	slices.SortFunc(fs, func(a, b contracts.Finding) int {
 		return cmp.Or(strings.Compare(a.CheckID, b.CheckID), strings.Compare(a.Resource.ID, b.Resource.ID))
@@ -164,7 +162,7 @@ func (s sarifRenderer) Render(w io.Writer, r render.Report) error {
 		results = append(results, sarifResult{
 			RuleID: f.CheckID, RuleIndex: index[f.CheckID], Level: sarifLevel(f.Severity),
 			Message:      sarifText{cleanText(f.Title + ": " + f.Detail)},
-			Locations:    []sarifLocation{s.location(f.Resource)},
+			Locations:    []sarifLocation{location(facts, f.Resource)},
 			Fingerprints: map[string]string{"timmy/findingId": f.ID},
 			Properties: map[string]any{
 				"severity": string(f.Severity), "blastRadius": cleanText(f.BlastRadius), "remediation": cleanText(f.Remediation),
@@ -215,12 +213,9 @@ func (s sarifRenderer) rule(f contracts.Finding) sarifRule {
 
 // location is the logical location of res plus, when a tf.source fact names a
 // file, its physical location.
-func (s sarifRenderer) location(res contracts.ResourceRef) sarifLocation {
+func location(facts *contracts.FactIndex, res contracts.ResourceRef) sarifLocation {
 	loc := sarifLocation{Logical: []sarifLogical{{Name: res.ID, FullyQualName: res.ID, Kind: "resource"}}}
-	if s.facts == nil {
-		return loc
-	}
-	fact, ok := s.facts.Value(res, factTFSource)
+	fact, ok := facts.Value(res, factTFSource)
 	if !ok {
 		return loc
 	}

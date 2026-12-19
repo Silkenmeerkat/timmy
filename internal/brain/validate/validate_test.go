@@ -190,3 +190,30 @@ func TestStoriesKeepsInputOrderForEqualRanks(t *testing.T) {
 		t.Fatalf("%+v %v", got.Stories, err)
 	}
 }
+
+func TestStoriesDropsFactsOfAnotherResourceThatSharesTheID(t *testing.T) {
+	deployment := contracts.ResourceRef{Provider: contracts.ProviderK8s, Kind: "apps/v1/Deployment", ID: "shop/api"}
+	service := contracts.ResourceRef{Provider: contracts.ProviderK8s, Kind: "v1/Service", ID: "shop/api"}
+	mk := func(r contracts.ResourceRef) contracts.Fact {
+		f, err := contracts.NewFact(r, "k", true, "test", at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	depFact, svcFact := mk(deployment), mk(service)
+	meta := contracts.CheckMeta{ID: "k8s.x", Title: "t", Provider: "k8s", ResourceKinds: []string{deployment.Kind}, DefaultSeverity: contracts.SeverityLow, Docs: "d"}
+	finding, err := contracts.NewFinding(meta, deployment, contracts.FindingInput{Detail: "d", BlastRadius: "b", Remediation: "r", Evidence: []string{depFact.ID}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	em, rec := newEmitter()
+	got, err := Stories(contracts.StoryBatch{Stories: []contracts.Story{story(1, []string{finding.ID}, []string{svcFact.ID})}},
+		[]contracts.Finding{finding}, contracts.NewFactIndex(depFact, svcFact), em)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Stories) != 0 || len(rec.Kinds()) != 1 || rec.Kinds()[0] != "story.dropped" {
+		t.Fatalf("a Service fact must not back a Deployment finding: stories %d, audit %v", len(got.Stories), rec.Kinds())
+	}
+}

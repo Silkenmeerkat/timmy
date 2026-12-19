@@ -362,3 +362,30 @@ func TestDraftIsRefusedWhenRefereeFails(t *testing.T) {
 	}
 	assertNothingWritten(t, e)
 }
+
+func TestDraftLeavesNoFilesWhenItsAuditFails(t *testing.T) {
+	e := newEnv(t, contracts.LevelDare)
+	e.deps.Audit = kindFailingSink{"experiment.drafted"}
+	if err := e.run(e.finding.ID, "--findings", e.findings, "--facts", e.facts); err == nil {
+		t.Fatal("expected the audit failure to surface")
+	}
+	entries, _ := os.ReadDir(e.outDir())
+	if len(entries) != 0 {
+		t.Errorf("an unaudited draft was left on disk: %v", entries)
+	}
+}
+
+func TestDraftLeavesNoFilesWhenTheSecondFileFails(t *testing.T) {
+	e := newEnv(t, contracts.LevelDare)
+	name := e.finding.ID + "-rds-failover"
+	must(t, os.MkdirAll(filepath.Join(e.outDir(), name+".request.json"), 0o750))
+	if err := e.run(e.finding.ID, "--findings", e.findings, "--facts", e.facts); err == nil {
+		t.Fatal("expected the write failure to surface")
+	}
+	if _, err := os.Stat(filepath.Join(e.outDir(), name+".fis.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the first file must be removed when the second cannot be written, stat err = %v", err)
+	}
+	if slicesContain(e.rec.Kinds(), "experiment.drafted") {
+		t.Error("a draft that was not written must not be audited as drafted")
+	}
+}

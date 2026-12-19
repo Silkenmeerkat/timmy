@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -32,6 +33,8 @@ const (
 	ExitUsage          = 2
 	ExitGrounded       = 3
 	ExitNotImplemented = 4
+	// ExitFindings means a scan finished but found problems at or above --fail-on.
+	ExitFindings = 5
 )
 
 const (
@@ -73,11 +76,22 @@ type options struct {
 func Main(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	return run(ctx, args, options{
 		Stdout: stdout, Stderr: stderr,
-		Clock:    contracts.SystemClock{},
-		Audit:    audit.Discard{}, // replaced by the memory store in M2
+		Clock:    clockFromEnv(os.Getenv),
+		Audit:    audit.Discard{}, // commands that keep an audit trail open the memory store themselves
 		Commands: globalCommands,
 		Getenv:   os.Getenv,
 	})
+}
+
+// clockFromEnv is the system clock, or a fixed one when SOURCE_DATE_EPOCH (the
+// reproducible-builds convention: Unix seconds) is set, so tests and CI can
+// produce identical reports.
+func clockFromEnv(getenv func(string) string) contracts.Clock {
+	secs, err := strconv.ParseInt(getenv("SOURCE_DATE_EPOCH"), 10, 64)
+	if err != nil {
+		return contracts.SystemClock{}
+	}
+	return contracts.FixedClock(time.Unix(secs, 0).UTC())
 }
 
 type exitError struct {
@@ -88,6 +102,10 @@ type exitError struct {
 func (e *exitError) Error() string { return e.err.Error() }
 
 func withCode(code int, err error) error { return &exitError{code: code, err: err} }
+
+// ExitWith makes the process exit with code after printing err, for commands
+// whose outcome is neither success nor a plain failure (for example ExitFindings).
+func ExitWith(code int, err error) error { return withCode(code, err) }
 
 // UsageError marks err as a usage mistake (bad flag value, wrong arguments): the
 // process exits with ExitUsage.
@@ -113,15 +131,11 @@ func run(ctx context.Context, args []string, o options) int {
 	if err == nil {
 		return ExitOK
 	}
-	var ee *exitError
-	if errors.As(err, &ee) {
-		if ee.code != ExitGrounded { // the grounded message is printed by the pre-run hook
-			fmt.Fprintf(o.Stderr, "timmy: %v\n", ee)
-		}
-		return ee.code
+	code := ExitCodeOf(err)
+	if code != ExitGrounded { // the grounded message is printed by the pre-run hook
+		fmt.Fprintf(o.Stderr, "timmy: %v\n", err)
 	}
-	fmt.Fprintf(o.Stderr, "timmy: %v\n", err)
-	return ExitError
+	return code
 }
 
 func newRoot(d *Deps, cmds *registry.Registry[Factory]) *cobra.Command {
@@ -253,4 +267,17 @@ func ungroundedCmd(d *Deps) *cobra.Command {
 func record(d *Deps, at time.Time, kind string, payload map[string]any) error {
 	e, _ := contracts.NewAuditEvent(at, kind, d.Actor, payload)
 	return d.Audit.Audit(e)
+}
+
+// ExitCodeOf is the process exit code err maps to: ExitOK for nil, the code
+// given with ExitWith or UsageError, and ExitError for any other error.
+func ExitCodeOf(err error) int {
+	if err == nil {
+		return ExitOK
+	}
+	var ee *exitError
+	if errors.As(err, &ee) {
+		return ee.code
+	}
+	return ExitError
 }

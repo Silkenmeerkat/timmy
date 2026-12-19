@@ -22,6 +22,8 @@ type Report struct {
 	Drafts      []contracts.ExperimentDraft `json:"drafts"`
 	Grudges     []Grudge                    `json:"grudges"`
 	CheckErrors []string                    `json:"check_errors,omitempty"`
+	// Facts back the findings; renderers that point at sources (SARIF) read them.
+	Facts []contracts.Fact `json:"facts,omitempty"`
 }
 
 // Grudge is a Finding seen in two or more scans.

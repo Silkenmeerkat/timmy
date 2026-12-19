@@ -279,3 +279,10 @@ func TestDefaultDepsResolveRegisteredChecks(t *testing.T) {
 		t.Errorf("checks(%s) = %+v, %v", meta.ID, got, ok)
 	}
 }
+
+func TestGradeIsExportedForTheScanSummary(t *testing.T) {
+	g, s := Grade([]contracts.Finding{{Severity: contracts.SeverityCritical}})
+	if g != "C" || s != 75 {
+		t.Fatalf("Grade(one critical) = %s %d, want C 75", g, s)
+	}
+}

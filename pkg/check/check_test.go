@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -99,5 +100,35 @@ func TestFindingForBuildsFinding(t *testing.T) {
 func TestFindingForRejectsMissingEvidence(t *testing.T) {
 	if _, err := FindingFor(meta("test.ff"), res(), nil, "d", "b", "r", ""); err == nil {
 		t.Fatal("a finding without evidence must be rejected")
+	}
+}
+
+// clocked remembers the clock it was bound to.
+type clocked struct {
+	fake
+	clock contracts.Clock
+}
+
+func (c clocked) WithClock(clock contracts.Clock) Check { return clocked{fake: c.fake, clock: clock} }
+
+func TestBindClockBindsOnlyClockAwareChecksAndKeepsOrder(t *testing.T) {
+	plain := fake{meta("test.plain")}
+	aware := clocked{fake: fake{meta("test.aware")}}
+	at := contracts.FixedClock(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
+
+	in := []Check{aware, plain}
+	got := BindClock(in, at)
+
+	if len(got) != 2 || got[0].Meta().ID != "test.aware" || got[1].Meta().ID != "test.plain" {
+		t.Fatalf("order or length changed: %v", got)
+	}
+	if bound, ok := got[0].(clocked); !ok || bound.clock != at {
+		t.Errorf("clock-aware check was not bound: %#v", got[0])
+	}
+	if _, ok := got[1].(fake); !ok {
+		t.Errorf("a check without a clock must pass through unchanged: %#v", got[1])
+	}
+	if in[0].(clocked).clock != nil {
+		t.Error("BindClock modified its input")
 	}
 }

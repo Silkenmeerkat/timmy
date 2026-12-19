@@ -287,3 +287,57 @@ func TestUsageErrorExitsWithUsageCode(t *testing.T) {
 		t.Fatalf("stderr = %q", r.stderr)
 	}
 }
+
+func TestExitWithSetsTheExitCodeAndPrintsTheError(t *testing.T) {
+	h := newHarness(t)
+	h.cmds.Register("gate", func(d *Deps) *cobra.Command {
+		return &cobra.Command{Use: "gate", RunE: func(*cobra.Command, []string) error {
+			return ExitWith(ExitFindings, fmt.Errorf("2 findings at or above high"))
+		}}
+	})
+	r := h.run("gate")
+	wantCode(t, r, ExitFindings)
+	if ExitFindings == ExitOK || ExitFindings == ExitError || ExitFindings == ExitUsage || ExitFindings == ExitGrounded || ExitFindings == ExitNotImplemented {
+		t.Fatalf("ExitFindings = %d collides with another exit code", ExitFindings)
+	}
+	if !strings.Contains(r.stderr, "timmy: 2 findings at or above high") {
+		t.Fatalf("stderr = %q", r.stderr)
+	}
+}
+
+func TestClockFromEnvHonoursSourceDateEpoch(t *testing.T) {
+	env := func(v string) func(string) string {
+		return func(k string) string {
+			if k == "SOURCE_DATE_EPOCH" {
+				return v
+			}
+			return ""
+		}
+	}
+	want := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	if got := clockFromEnv(env(fmt.Sprint(want.Unix()))).Now(); !got.Equal(want) || got.Location() != time.UTC {
+		t.Errorf("SOURCE_DATE_EPOCH clock = %v, want %v UTC", got, want)
+	}
+	for _, v := range []string{"", "soon", "-1x"} {
+		if _, ok := clockFromEnv(env(v)).(contracts.SystemClock); !ok {
+			t.Errorf("SOURCE_DATE_EPOCH=%q must fall back to the system clock", v)
+		}
+	}
+}
+
+func TestExitCodeOf(t *testing.T) {
+	for name, tc := range map[string]struct {
+		err  error
+		want int
+	}{
+		"nil":       {nil, ExitOK},
+		"plain":     {fmt.Errorf("boom"), ExitError},
+		"usage":     {UsageError(fmt.Errorf("bad flag")), ExitUsage},
+		"with code": {ExitWith(ExitFindings, fmt.Errorf("x")), ExitFindings},
+		"wrapped":   {fmt.Errorf("outer: %w", ExitWith(ExitGrounded, fmt.Errorf("x"))), ExitGrounded},
+	} {
+		if got := ExitCodeOf(tc.err); got != tc.want {
+			t.Errorf("%s: ExitCodeOf = %d, want %d", name, got, tc.want)
+		}
+	}
+}

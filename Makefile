@@ -8,7 +8,7 @@ COMMIT   ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 PKG      ?= .
 RUN      ?= .
 
-.PHONY: help test test-integration cover mutate lint vuln build ci clean
+.PHONY: help test test-integration cover mutate lint vuln build ci clean demo
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -18,6 +18,9 @@ test: ## unit tests (offline, race detector)
 
 test-integration: ## integration tests against the real binary (Docker for some); RUN=regex
 	$(GO) test -count=1 -tags integration -run '$(RUN)' ./test/integration/...
+
+demo: ## offline feature demo: a real `timmy scan` of a Terraform plan; prints the HTML report path
+	./demo/run.sh
 
 cover: ## merged unit+integration coverage, gated at 100%
 	rm -rf $(COVERDIR) && mkdir -p $(COVERDIR)/unit $(COVERDIR)/integration

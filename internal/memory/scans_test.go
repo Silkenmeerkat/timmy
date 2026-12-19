@@ -540,3 +540,74 @@ func TestRecordFactsRejectsFactWithoutResource(t *testing.T) {
 		t.Fatal("fact without a valid resource accepted")
 	}
 }
+
+// terraformFinding is a finding on a Terraform resource.
+func terraformFinding(t *testing.T, checkID, address string) contracts.Finding {
+	t.Helper()
+	r := contracts.ResourceRef{Provider: contracts.ProviderTerraform, Kind: "aws_db_instance", ID: address}
+	fact, err := contracts.NewFact(r, "k", 1, "tf", t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	meta := contracts.CheckMeta{ID: checkID, Title: "t", Provider: "aws", ResourceKinds: []string{r.Kind}, DefaultSeverity: contracts.SeverityHigh, Docs: "d"}
+	f, err := contracts.NewFinding(meta, r, contracts.FindingInput{Detail: "d", Evidence: []string{fact.ID}, BlastRadius: "b", Remediation: "r"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func TestScopedScanOnlyFixesFindingsOfTheProvidersItRan(t *testing.T) {
+	s, _ := newTestStore(t)
+	aws := mustFinding(t, "check.a", "r1", mustFact(t, "r1", "k", 1))
+	tf := terraformFinding(t, "check.t", "aws_db_instance.main")
+
+	scan1, _ := s.StartScan(ctx)
+	if _, err := s.RecordFindings(ctx, scan1, []contracts.Finding{aws, tf}); err != nil {
+		t.Fatal(err)
+	}
+	// A Terraform-only scan that no longer sees its finding.
+	scan2, _ := s.StartScan(ctx)
+	d, err := s.RecordFindings(ctx, scan2, nil, contracts.ProviderTerraform)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{tf.ID}, d.Fixed); diff != "" {
+		t.Fatalf("fixed (-want +got):\n%s", diff)
+	}
+	open, _ := s.Findings(ctx, StatusOpen)
+	if len(open) != 1 || open[0].Finding.ID != aws.ID {
+		t.Fatalf("the AWS finding must stay open after a Terraform-only scan, open = %+v", open)
+	}
+	// An AWS+K8s scan leaves Terraform findings alone.
+	scan3, _ := s.StartScan(ctx)
+	d3, err := s.RecordFindings(ctx, scan3, nil, contracts.ProviderAWS, contracts.ProviderK8s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{aws.ID}, d3.Fixed); diff != "" {
+		t.Fatalf("fixed (-want +got):\n%s", diff)
+	}
+}
+
+func TestScopedScanRejectsAnUnknownProvider(t *testing.T) {
+	s, _ := newTestStore(t)
+	scan, _ := s.StartScan(ctx)
+	if _, err := s.RecordFindings(ctx, scan, nil, contracts.Provider("gcp")); err == nil {
+		t.Fatal("unknown provider accepted")
+	}
+}
+
+func TestScopedScanReportsUndecodableOpenFindings(t *testing.T) {
+	s, _ := newTestStore(t)
+	scan1, _ := s.StartScan(ctx)
+	a := mustFinding(t, "check.a", "r1", mustFact(t, "r1", "k", 1))
+	_, _ = s.RecordFindings(ctx, scan1, []contracts.Finding{a})
+	if _, err := s.db.ExecContext(ctx, `UPDATE findings SET data = 'not json'`); err != nil {
+		t.Fatal(err)
+	}
+	scan2, _ := s.StartScan(ctx)
+	if _, err := s.RecordFindings(ctx, scan2, nil, contracts.ProviderAWS); err == nil {
+		t.Fatal("undecodable finding not reported")
+	}
+}

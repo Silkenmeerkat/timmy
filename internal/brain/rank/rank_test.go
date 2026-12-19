@@ -336,3 +336,81 @@ func TestFactsOfListsEachResourceOnce(t *testing.T) {
 		t.Fatal("facts not sorted by id")
 	}
 }
+
+func TestFactsOfKeepsResourcesThatShareAnID(t *testing.T) {
+	mk := func(kind string) (contracts.Finding, contracts.Fact) {
+		r := contracts.ResourceRef{Provider: contracts.ProviderK8s, Kind: kind, ID: "shop/api", Account: "ctx"}
+		fact, err := contracts.NewFact(r, "k", true, "t", at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		meta := contracts.CheckMeta{ID: "c." + kind, Title: "t", Provider: "k8s", ResourceKinds: []string{kind}, DefaultSeverity: contracts.SeverityLow, Docs: "d"}
+		f, err := contracts.NewFinding(meta, r, contracts.FindingInput{Detail: "d", BlastRadius: "b", Remediation: "r", Evidence: []string{fact.ID}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f, fact
+	}
+	deployment, depFact := mk("apps/v1/Deployment")
+	service, svcFact := mk("v1/Service")
+	ix := contracts.NewFactIndex(depFact, svcFact)
+
+	got := factsOf([]contracts.Finding{deployment, service}, ix)
+	if len(got) != 2 {
+		t.Fatalf("a Service named like its Deployment hid its facts from the model: got %d facts, want 2", len(got))
+	}
+}
+
+// stepClock advances 10ms on every reading.
+type stepClock struct{ now time.Time }
+
+func (c *stepClock) Now() time.Time { c.now = c.now.Add(10 * time.Millisecond); return c.now }
+
+func TestRankReportsHowTheModelDid(t *testing.T) {
+	w := newWorld(t, nil)
+	var got []Observation
+	observe := func(e *env) {
+		e.ranker.Emitter.Clock = &stepClock{now: at}
+		e.ranker.Observe = func(o Observation) { got = append(got, o) }
+	}
+
+	// One honest story and one with an invented citation: half survive.
+	e := newEnv(t, batchJSON(
+		storyJSON(1, []string{w.sg.ID}, []string{"invented-fact"}, "bogus"),
+		storyJSON(2, []string{w.rds.ID}, []string{w.rdsFact.ID}, "honest"),
+	))
+	observe(e)
+	if _, err := e.ranker.Rank(context.Background(), w.findings, w.facts); err != nil {
+		t.Fatal(err)
+	}
+	want := []Observation{{Model: "fake/m", Total: 2, Valid: 1}}
+	if len(got) == 1 && got[0].Latency > 0 {
+		got[0].Latency = 0
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatalf("observation (-want +got):\n%s", diff)
+	}
+
+	// A model that cannot answer at all is reported as a failure.
+	got = nil
+	e = newEnv(t, "")
+	observe(e)
+	if _, err := e.ranker.Rank(context.Background(), w.findings, w.facts); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Model != "fake/m" || got[0].Err == nil || got[0].Latency <= 0 {
+		t.Fatalf("failed call observation = %+v", got)
+	}
+
+	// Without a model nothing was tried, so nothing is reported.
+	got = nil
+	e = newEnv(t, "")
+	observe(e)
+	e.ranker.Models = providers.StaticModel("")
+	if _, err := e.ranker.Rank(context.Background(), w.findings, w.facts); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("no model was chosen, yet observed %+v", got)
+	}
+}

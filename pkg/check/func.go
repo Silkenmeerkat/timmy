@@ -28,3 +28,24 @@ func FindingFor(meta contracts.CheckMeta, res contracts.ResourceRef, evidence []
 		ExperimentHint: hint,
 	})
 }
+
+// ClockAware is implemented by checks whose result depends on the current
+// time. Checks register with the system clock; a scan binds them to its own
+// clock with BindClock so results follow the injected clock.
+type ClockAware interface {
+	// WithClock returns the check bound to clock.
+	WithClock(clock contracts.Clock) Check
+}
+
+// BindClock returns checks in the same order with every ClockAware check bound
+// to clock. checks itself is not modified.
+func BindClock(checks []Check, clock contracts.Clock) []Check {
+	out := make([]Check, len(checks))
+	for i, c := range checks {
+		if aware, ok := c.(ClockAware); ok {
+			c = aware.WithClock(clock)
+		}
+		out[i] = c
+	}
+	return out
+}

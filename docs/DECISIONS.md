@@ -286,7 +286,7 @@ Ids are `namespace/name` with no kind. A Deployment, Service and Ingress all cal
 - [ ] Draft target resolution for `k8s.node_drain_sim` from workload findings (D-F4).
 - [ ] Scout annotation facts if the singleton opt-out should be an annotation (D-F2).
 - [ ] Add a liveness probe to the good fixture's exporter sidecar and tighten `no_liveness` to "any container" if desired (D-F3).
-- [ ] Wire `k8s.cert.expiring` to the config clock in M2 (`NewCertExpiring(deps.Clock)`) instead of the registered system-clock instance.
+- [x] Wire `k8s.cert.expiring` to the config clock in M2 (`NewCertExpiring(deps.Clock)`) instead of the registered system-clock instance.
 ## WP-E
 
 ### D-E1 — "Now" comes from the Fact, not a clock
@@ -314,21 +314,21 @@ In-process: AWS scout against moto → `engine.Run` over `check.All()`. A neglec
 ## Open follow-ups (orchestrator)
 
 - [x] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)
-- [ ] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
+- [x] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
 - [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
 - [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
 - [x] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
 
-- [ ] Memory: fixed-detection assumes each scan covers every provider; a partial scan (`--only terraform`) would wrongly mark other open findings fixed. Scope fixed-detection to the providers a scan ran before M2 wires `scan`. (WP-N)
-- [ ] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
+- [x] Memory: fixed-detection assumes each scan covers every provider; a partial scan (`--only terraform`) would wrongly mark other open findings fixed. Scope fixed-detection to the providers a scan ran before M2 wires `scan`. (WP-N)
+- [x] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
 - [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
 - [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
 - [x] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
 
 
 - [x] K8s resource ids are `namespace/name` with no kind, so a Service or Ingress named like its Deployment overwrites it in `FactIndex.ByKind` and the workload checks silently skip it. Common in real clusters; fix in the k8s scout (prefix kind) or contracts before M2 scans. (WP-F)
-- [ ] `render.Report` carries no facts, so the registered SARIF renderer emits only logical locations; add `Facts` (or a sources map) to the Report, or build `formats.SARIF(index)` in `timmy scan`/`report`. The terraform scout's `tf.source` has no line yet. (WP-I)
-- [ ] M2 wiring: register `NewCertExpiring(deps.Clock)` instead of the system-clock instance; drafts from `k8s.node_drain_sim` hints must resolve a `v1/Node` target from the workload's `pod.node` facts; render only with checks registered (persona lines read check tags via `check.Lookup`). (WP-F, WP-I)
+- [x] `render.Report` carries no facts, so the registered SARIF renderer emits only logical locations; add `Facts` (or a sources map) to the Report, or build `formats.SARIF(index)` in `timmy scan`/`report`. The terraform scout's `tf.source` has no line yet. (WP-I)
+- [x] M2 wiring: register `NewCertExpiring(deps.Clock)` instead of the system-clock instance; drafts from `k8s.node_drain_sim` hints must resolve a `v1/Node` target from the workload's `pod.node` facts; render only with checks registered (persona lines read check tags via `check.Lookup`). (WP-F, WP-I)
 - [x] AWS scout gaps (WP-E): emit `load_balancer.attached` on ASGs, `routing_policy` on Route 53 records, and `alarms.count` per monitored resource; until then `asg.ec2_health_only` never fires and `route53.no_health_check`/`cloudwatch.no_alarm` approximate.
 - [x] `aws.rds.single_az` hints `ec2.az_outage_sim`, which doesn't apply to RDS, so `timmy draft` refuses it; pick an RDS action (e.g. `rds.failover`) or drop the hint.
 - [x] Terraform scout leaves `ResourceRef.Environment` empty (no account on Terraform resources), so `timmy draft` refuses every Terraform finding. M2 scan (or the scout) should resolve it from the `env` tag like the AWS scout does; `test/demo/pipeline` does this as a stand-in. Remediation snippets also use the Terraform address as the `identifier`/`bucket` value for Terraform findings.
@@ -347,3 +347,28 @@ In-process: AWS scout against moto → `engine.Run` over `check.All()`. A neglec
 - **D-M2A-6 Terraform remediation snippets.** For Terraform-provider findings the AWS checks keep the first paragraph and replace the snippet with an in-place edit, `# in <address>` followed by the attribute lines (`hit.terraform`). Separate-resource snippets (S3 versioning, lifecycle, public access block, read replica) reference the resource by address (`bucket = aws_s3_bucket.logs.id`, `replicate_source_db = aws_db_instance.main.identifier`). AWS findings are unchanged. A resource inside a module gets `module.x.aws_s3_bucket.logs.id`, which is not valid from outside the module; the operator adapts it.
 - **D-M2A-7 Draft targets.** For a Terraform target the FIS renderer puts `REPLACE_ME_ARN_FOR_<ADDRESS>` in `resourceArns` (address upper-cased, non-alphanumerics squeezed to `_`), never selects by the plan's tags (they say nothing about what is deployed), and says so in the template description before the hypothesis so truncation cannot drop it. Kubernetes needed nothing: Terraform resources only have AWS kinds, so Chaos Mesh, Litmus and Toxiproxy never see a Terraform target.
 - **D-M2A-8 Referee fails closed on environments.** New rule `known_environment`: the request's environment and every target's must be a key of config `environments`; anything else, including an empty or missing environment or no configured environments at all, is denied (`environment is not listed in config environments; unknown environments are denied`), and `allow_protected` cannot rescue it. The reason names no request text. The decision now lists 13 rules. Fixtures that run the real draft flow (`internal/experiments/draft/command_test.go`, `test/integration/experiments_draft_test.go`) now configure `staging`. Anyone using `timmy draft` must list their environments in `timmy.yaml`; `demo/run.sh` already does.
+
+## M2-B
+
+`timmy scan` and `timmy report` are wired end to end (`internal/scan`). Closed follow-ups are ticked above.
+
+- **D-M2B-1 Scan pipeline.** Options and scouts are validated first (usage errors exit 2, nothing is created). The kill switch is checked again inside `Run`, before the database is opened (a grounded `Run` returns `*GroundedError`, the command prints it and exits 3). Scouts run in parallel; nothing is recorded until they have all finished, so a cancelled scan leaves no trace. Then: `StartScan`, facts, findings (with the providers that completed), check errors, stories, drafts, one `scan.completed` audit event, and the report. `scan` and `report` share one code path: both render `loadReport`, the report rebuilt from memory (`GeneratedAt` is the scan's start time), so `timmy report` writes byte-identical files without rescanning. Dismissed findings are left out; grudges are the open findings this scan saw again.
+- **D-M2B-2 Scouts.** `--only` runs exactly the named scouts, enabled or not. `--plan` appends to `scouts.terraform.state_files` and turns terraform on (a usage error if `--only` leaves it out). No scouts, or terraform without files, is a usage error. A scout that fails while collecting is a warning: its facts are kept, but its provider does not count as scanned. If none completes the scan fails. `--default-env` is the environment of Terraform resources without an `env` tag, so they can be drafted; without it they are skipped with a reason.
+- **D-M2B-3 Fixed findings are scoped.** `RecordFindings` takes the providers that ran; only their open findings can become fixed. A Terraform-only scan, or a scan whose AWS scout was denied, never closes an AWS finding. (Closes the WP-N follow-up.)
+- **D-M2B-4 Clock-aware checks.** `check.ClockAware` plus `check.BindClock`: `k8s.cert.expiring` follows the scan clock. Every other check reads time from fact `CollectedAt`.
+- **D-M2B-5 Brain.** `llm.enabled: false` or no models means deterministic stories and no audit noise. Otherwise the Thompson router picks among models qualified by the eval records `timmy skills eval` writes (`<state-dir>/skill-evals.jsonl`); `TIMMY_FAKE_LLM=1` qualifies everything and reads recorded answers from `$TIMMY_LLM_FIXTURES`. No qualified model is an `llm.fallback` audit event and deterministic stories. If the provider layer cannot be built (no API key, unreadable evals) the scan still succeeds: a warning, an `llm.unavailable` event and deterministic stories. Answers are cached in memory (`llm.cache_hit` on the second scan of the same findings). Citation validation drops invented facts (`story.dropped`); each call becomes a router outcome (valid fraction, cost from the budget, latency) through `rank.Ranker.Observe`.
+- **D-M2B-6 Drafts at level 1.** For each finding with an experiment hint: `draft.For`, render, then the Referee with the real kill switch, catalog, clock and audit sink; an `Evaluate` error is a refusal. Allowed drafts are written by `draft.Write`, which audits `experiment.drafted` before leaving files (and removes the files if either step fails). Refusals and skips are audited with reasons (`draft.refused`, `draft.skipped`), and only allowed drafts appear in the report. `timmy draft` uses the same `draft.Decide` and `draft.Write`. Executors are never invoked.
+- **D-M2B-7 Report.Facts.** `render.Report.Facts` (JSON `facts,omitempty`) carries the scan's facts; the registered SARIF renderer builds its index from them and emits physical locations (the Terraform plan file URI; `tf.source` still has no line).
+- **D-M2B-8 Process clock.** `SOURCE_DATE_EPOCH` fixes the process clock (used for the reproducible golden reports). `--fail-on <severity>` exits 5 (`cli.ExitFindings`) when any finding is at or above it.
+- **D-M2B-9 Storage location.** With the default storage URL and a non-default `--state-dir`, the database lives at `<state-dir>/timmy.db` so the kill switch and the memory sit together.
+- **D-M2B-10 Persona voice.** The rank skill forbids model-written `voice`; the persona lines come from the renderer's checked fallbacks, which already lint through `persona.Lint`. There is therefore no separate voice-lint step in scan.
+- **D-M2B-11 Audit volume.** One `scan.completed` event lists the finding ids instead of one event per finding (each audit append is its own transaction; this keeps a 500-resource scan around 25 ms in-process, 0.2 s as a binary).
+- **D-M2B-12 Demo.** `demo/run.sh` runs the real `timmy scan` (offline: Terraform plan, `llm.enabled: false`); `test/demo/pipeline` is gone. `make demo` runs it and prints the HTML report path.
+
+Open after M2-B:
+
+- [ ] The persona-voice and remediation LLM jobs are not wired into scan (only ranking is); router shadow models are not run; the `skills eval` provider factory is still unwired.
+- [ ] `Deps.Audit` is still a discarding sink for `timmy grounded` and standalone `timmy draft`, so those events are not in the memory audit log (scan's own events are).
+- [ ] Check errors are stored through the memory cache KV (`scan/<id>/check_errors`), not in the scan record.
+- [ ] `k8s.node_drain_sim` targets are still not resolved from workload findings (see D-F4 above); such drafts are skipped with a reason.
+- [ ] Slack and the GitHub Action (wave 3) consume `timmy scan --format sarif|json` and `--fail-on`.
