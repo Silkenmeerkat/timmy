@@ -94,7 +94,6 @@ func TestK8sChecksAgainstK3s(t *testing.T) {
 	// really is spread over two nodes and two zones
 	k.labelZone(t, "node-2", "zone-b")
 	k.addPinnedWorkload(t)
-	k.dropCollidingNetworkObjects(t)
 
 	ix, _ := scanK8s(t, k, map[string]config.Environment{"production": {K8sContexts: []string{k.context}}})
 
@@ -163,21 +162,4 @@ func TestK8sChecksAgainstK3s(t *testing.T) {
 			t.Errorf("findings (-want +got):\n%s", diff)
 		}
 	})
-}
-
-// dropCollidingNetworkObjects deletes the bad cluster's Service and Ingress
-// named legacy/api. Resource ids are "namespace/name" without the kind, so
-// they share the id of the Deployment legacy/api and the FactIndex keeps only
-// the last kind it saw under that id: the Deployment would vanish from
-// ByKind. Tracked as a follow-up (resource ids must include the kind); the
-// fixtures belong to the scout work package.
-func (k *k3sCluster) dropCollidingNetworkObjects(t *testing.T) {
-	t.Helper()
-	ctx := context.Background()
-	if err := k.kube.NetworkingV1().Ingresses("legacy").Delete(ctx, "api", metav1.DeleteOptions{}); err != nil {
-		t.Fatal(err)
-	}
-	if err := k.kube.CoreV1().Services("legacy").Delete(ctx, "api", metav1.DeleteOptions{}); err != nil {
-		t.Fatal(err)
-	}
 }
