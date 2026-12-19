@@ -15,13 +15,16 @@ import (
 )
 
 func TestFactIDIsStableSHA256Prefix(t *testing.T) {
-	sum := sha256.Sum256([]byte("res-1\x00backup.retention_days"))
+	r := ResourceRef{Provider: ProviderAWS, Account: "111", Kind: "rds.db_instance", ID: "res-1"}
+	sum := sha256.Sum256([]byte("aws\x00111\x00rds.db_instance\x00res-1\x00backup.retention_days"))
 	want := hex.EncodeToString(sum[:])[:16]
-	if got := FactID("res-1", "backup.retention_days"); got != want {
+	if got := FactID(r, "backup.retention_days"); got != want {
 		t.Fatalf("got %s want %s", got, want)
 	}
 	// The separator prevents ambiguous concatenations from colliding.
-	if FactID("ab", "c") == FactID("a", "bc") {
+	ab := ResourceRef{Provider: ProviderAWS, Kind: "k", ID: "ab"}
+	a := ResourceRef{Provider: ProviderAWS, Kind: "k", ID: "a"}
+	if FactID(ab, "c") == FactID(a, "bc") {
 		t.Fatal("ids must not collide across the resource/key boundary")
 	}
 }
@@ -31,7 +34,7 @@ func TestNewFact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.ID != FactID(rdsRef().ID, "backup.retention_days") {
+	if f.ID != FactID(rdsRef(), "backup.retention_days") {
 		t.Errorf("id not computed from resource+key: %s", f.ID)
 	}
 	if f.Key != "backup.retention_days" || f.Source != "aws:rds:DescribeDBInstances" || !f.CollectedAt.Equal(t0) {
@@ -191,22 +194,22 @@ func TestFactIndex(t *testing.T) {
 	if _, ok := ix.Get("nope"); ok {
 		t.Fatal("Get on unknown id should be !ok")
 	}
-	if got, ok := ix.Value(db.ID, "multi_az"); !ok || got.ID != az.ID {
+	if got, ok := ix.Value(db, "multi_az"); !ok || got.ID != az.ID {
 		t.Fatal("Value lookup failed")
 	}
-	if _, ok := ix.Value(db.ID, "missing"); ok {
+	if _, ok := ix.Value(db, "missing"); ok {
 		t.Fatal("Value on missing key should be !ok")
 	}
 
 	// ByResource is sorted by key.
 	keys := []string{}
-	for _, f := range ix.ByResource(db.ID) {
+	for _, f := range ix.ByResource(db) {
 		keys = append(keys, f.Key)
 	}
 	if diff := cmp.Diff([]string{"backup.retention_days", "multi_az"}, keys); diff != "" {
 		t.Fatalf("ByResource keys (-want +got):\n%s", diff)
 	}
-	if len(ix.ByResource("unknown")) != 0 {
+	if len(ix.ByResource(ResourceRef{Provider: ProviderAWS, Kind: "k", ID: "unknown"})) != 0 {
 		t.Fatal("ByResource unknown should be empty")
 	}
 
@@ -235,11 +238,11 @@ func TestFactIndexReplacesDuplicateID(t *testing.T) {
 	if ix.Len() != 1 {
 		t.Fatalf("duplicate id should replace, Len=%d", ix.Len())
 	}
-	f, _ := ix.Value(db.ID, "multi_az")
+	f, _ := ix.Value(db, "multi_az")
 	if v, _ := f.Bool(); !v {
 		t.Fatal("later fact should win")
 	}
-	if len(ix.ByResource(db.ID)) != 1 {
+	if len(ix.ByResource(db)) != 1 {
 		t.Fatal("ByResource should not duplicate replaced facts")
 	}
 }
@@ -275,5 +278,48 @@ func TestFactIntRangeBoundaries(t *testing.T) {
 	}
 	if _, ok := mustFact(t, rdsRef(), "below", -math.Exp2(64)).Int(); ok {
 		t.Error("Int(-2^64) must be !ok")
+	}
+}
+
+// Two resources are the same only if provider, account, kind and id all match:
+// a Service named like its Deployment, or one Deployment name in two kube
+// contexts, must not overwrite each other.
+func TestResourceIdentityIncludesProviderAccountAndKind(t *testing.T) {
+	base := ResourceRef{Provider: ProviderK8s, Account: "prod", Kind: "apps/v1/Deployment", ID: "legacy/api"}
+	variants := map[string]ResourceRef{
+		"kind":     {Provider: ProviderK8s, Account: "prod", Kind: "v1/Service", ID: "legacy/api"},
+		"account":  {Provider: ProviderK8s, Account: "staging", Kind: "apps/v1/Deployment", ID: "legacy/api"},
+		"provider": {Provider: ProviderTerraform, Account: "prod", Kind: "apps/v1/Deployment", ID: "legacy/api"},
+	}
+	for name, v := range variants {
+		if v.Key() == base.Key() {
+			t.Errorf("%s: Key must differ", name)
+		}
+		if FactID(v, "replicas") == FactID(base, "replicas") {
+			t.Errorf("%s: FactID must differ", name)
+		}
+		if FindingID("c", v) == FindingID("c", base) {
+			t.Errorf("%s: FindingID must differ", name)
+		}
+	}
+	tagged := base
+	tagged.Region, tagged.Environment, tagged.Tags = "eu-west-1", "prod", map[string]string{"a": "b"}
+	if tagged.Key() != base.Key() || FactID(tagged, "k") != FactID(base, "k") {
+		t.Error("region, environment and tags describe a resource; they must not change its identity")
+	}
+}
+
+func TestFactIndexKeepsSameIDOfDifferentKinds(t *testing.T) {
+	dep := ResourceRef{Provider: ProviderK8s, Account: "ctx", Kind: "apps/v1/Deployment", ID: "legacy/api"}
+	svc := ResourceRef{Provider: ProviderK8s, Account: "ctx", Kind: "v1/Service", ID: "legacy/api"}
+	ix := NewFactIndex(mustFact(t, dep, "replicas", 1), mustFact(t, svc, "type", "ClusterIP"))
+	if got := ix.ByKind("apps/v1/Deployment"); len(got) != 1 || got[0].Kind != dep.Kind {
+		t.Fatalf("Deployment lost behind the Service: %+v", got)
+	}
+	if got := ix.ByResource(dep); len(got) != 1 || got[0].Key != "replicas" {
+		t.Fatalf("ByResource(dep) = %+v", got)
+	}
+	if _, ok := ix.Value(svc, "replicas"); ok {
+		t.Fatal("the Service must not see the Deployment's facts")
 	}
 }

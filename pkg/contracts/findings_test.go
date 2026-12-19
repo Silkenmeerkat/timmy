@@ -87,8 +87,9 @@ func input() FindingInput {
 }
 
 func TestFindingID(t *testing.T) {
-	sum := sha256.Sum256([]byte("aws.rds.backup_retention\x00arn:x"))
-	if got := FindingID("aws.rds.backup_retention", "arn:x"); got != hex.EncodeToString(sum[:])[:16] {
+	r := ResourceRef{Provider: ProviderAWS, Account: "111", Kind: "rds.db_instance", ID: "arn:x"}
+	sum := sha256.Sum256([]byte("aws.rds.backup_retention\x00aws\x00111\x00rds.db_instance\x00arn:x"))
+	if got := FindingID("aws.rds.backup_retention", r); got != hex.EncodeToString(sum[:])[:16] {
 		t.Fatalf("got %s", got)
 	}
 }
@@ -98,7 +99,7 @@ func TestNewFindingDefaultsFromMeta(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.ID != FindingID(meta().ID, rdsRef().ID) {
+	if f.ID != FindingID(meta().ID, rdsRef()) {
 		t.Error("id not derived from check+resource")
 	}
 	if f.CheckID != meta().ID || f.Severity != SeverityHigh || f.Title != meta().Title {
