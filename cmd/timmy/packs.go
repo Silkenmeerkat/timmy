@@ -11,6 +11,7 @@ import (
 	_ "github.com/Silkenmeerkat/timmy/internal/checks/k8s"
 	_ "github.com/Silkenmeerkat/timmy/internal/experiments/draft"
 	_ "github.com/Silkenmeerkat/timmy/internal/render/formats"
+	_ "github.com/Silkenmeerkat/timmy/internal/scan"
 	_ "github.com/Silkenmeerkat/timmy/internal/scouts/aws"
 	_ "github.com/Silkenmeerkat/timmy/internal/scouts/k8s"
 	_ "github.com/Silkenmeerkat/timmy/internal/scouts/terraform"

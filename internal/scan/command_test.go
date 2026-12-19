@@ -47,11 +47,11 @@ func TestScanPrintsASummaryAndTheReportPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"Scanned aws, terraform: 3 facts, 2 findings (high 2)",
-		"Grade", "no stories",
+		"Scanned aws, terraform: 2 facts, 2 findings (high 2)",
+		"Grade: B (80/100)", "Since last time: 2 new, 0 seen again, 0 fixed",
 		filepath.Join(w.in.Config.Outputs.OutDir, "report.md"),
 	} {
-		if want != "no stories" && !strings.Contains(out, want) {
+		if !strings.Contains(out, want) {
 			t.Errorf("stdout lacks %q:\n%s", want, out)
 		}
 	}
@@ -152,7 +152,7 @@ func TestReportRendersTheLastScanAgain(t *testing.T) {
 	if w.read("report.md") != before {
 		t.Error("report differs from the scan's")
 	}
-	for _, want := range []string{"Scan 1: 1 facts, 1 findings (high 1)", "report.json"} {
+	for _, want := range []string{"Scan 1: 1 fact, 1 finding (high 1)", "report.json"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout lacks %q:\n%s", want, out)
 		}
@@ -177,5 +177,15 @@ func TestOSEnvReadsTheProcessEnvironment(t *testing.T) {
 	t.Setenv("TIMMY_LLM_FIXTURES", "")
 	if osEnv().Fixtures != nil {
 		t.Error("no fixtures dir, no fixtures")
+	}
+}
+
+func TestSeveritiesListMostSevereFirst(t *testing.T) {
+	got := severities(map[contracts.Severity]int{contracts.SeverityLow: 3, contracts.SeverityCritical: 1, contracts.SeverityMedium: 0})
+	if got != "critical 1, low 3" {
+		t.Errorf("severities = %q", got)
+	}
+	if got := severities(nil); got != "none" {
+		t.Errorf("severities(nil) = %q", got)
 	}
 }
