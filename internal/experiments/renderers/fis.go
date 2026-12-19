@@ -118,20 +118,7 @@ func FIS(req contracts.ExperimentRequest, a experiments.Action) (string, error) 
 		account = fisAccountFallback
 	}
 	tgt := fisTarget{ResourceType: spec.resourceType, SelectionMode: fmt.Sprintf("COUNT(%d)", req.MaxTargets)}
-	note := ""
-	if first.Provider == contracts.ProviderTerraform {
-		// A Terraform address is not an ARN, and a planned resource's tags say
-		// nothing about what is deployed: leave an ARN for the operator to fill in.
-		placeholder := arnPlaceholder(first.ID)
-		tgt.ResourceArns = []string{placeholder}
-		note = fmt.Sprintf(" The target is a Terraform address, not an ARN: replace %s with the deployed resource's ARN.", placeholder)
-	} else if len(first.Tags) > 0 {
-		tgt.ResourceTags = first.Tags
-	} else {
-		for _, t := range req.Targets {
-			tgt.ResourceArns = append(tgt.ResourceArns, t.ID)
-		}
-	}
+	note := selectTargets(&tgt, req.Targets)
 	if spec.filters != nil {
 		tgt.Filters = spec.filters(a)
 	}
@@ -158,6 +145,28 @@ func FIS(req contracts.ExperimentRequest, a experiments.Action) (string, error) 
 	}
 	b, _ := json.MarshalIndent(tpl, "", "  ") // plain structs of strings cannot fail to marshal
 	return string(b) + "\n", nil
+}
+
+// selectTargets says which resources the experiment hits: a Terraform address
+// is not an ARN, and a planned resource's tags say nothing about what is
+// deployed, so it leaves an ARN placeholder for the operator and returns a note
+// for the description; otherwise targets are tag-based when tagged, else listed
+// by ARN.
+func selectTargets(tgt *fisTarget, targets []contracts.ResourceRef) (note string) {
+	first := targets[0]
+	if first.Provider == contracts.ProviderTerraform {
+		placeholder := arnPlaceholder(first.ID)
+		tgt.ResourceArns = []string{placeholder}
+		return fmt.Sprintf(" The target is a Terraform address, not an ARN: replace %s with the deployed resource's ARN.", placeholder)
+	}
+	if len(first.Tags) > 0 {
+		tgt.ResourceTags = first.Tags
+		return ""
+	}
+	for _, t := range targets {
+		tgt.ResourceArns = append(tgt.ResourceArns, t.ID)
+	}
+	return ""
 }
 
 // arnPlaceholder turns a Terraform address into REPLACE_ME_ARN_FOR_<ADDRESS>,
