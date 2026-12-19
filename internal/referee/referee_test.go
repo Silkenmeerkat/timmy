@@ -90,7 +90,7 @@ func failedIDs(t *testing.T, reasons []string) []string {
 }
 
 var allRuleIDs = []string{
-	"level_min", "level_max", "catalog", "targets_present", "deny_tags", "protected_env",
+	"level_min", "level_max", "catalog", "targets_present", "deny_tags", "known_environment", "protected_env",
 	"capacity", "duration", "stop_conditions", "kill_switch", "business_hours", "decision",
 }
 
@@ -147,7 +147,21 @@ func TestEvaluateRules(t *testing.T) {
 		{"5 no environments configured", func(r *contracts.ExperimentRequest, c *config.Config, _ *Context) {
 			c.Environments = nil
 			r.Environment = "prod"
-		}, nil, ""},
+		}, []string{"known_environment"}, "FAIL known_environment: environment is not listed in config environments; unknown environments are denied"},
+		{"5 request environment not listed", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.Environment = "qa" },
+			[]string{"known_environment"}, ""},
+		{"5 target environment not listed", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.Targets[0].Environment = "qa" },
+			[]string{"known_environment"}, ""},
+		{"5 target environment empty", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.Targets[0].Environment = "" },
+			[]string{"known_environment"}, ""},
+		{"5 unlisted environment is not rescued by allow_protected", func(r *contracts.ExperimentRequest, c *config.Config, _ *Context) {
+			r.Environment = "qa"
+			c.Policy.AllowProtected = true
+		}, []string{"known_environment"}, ""},
+		{"5 listed unprotected environment", func(r *contracts.ExperimentRequest, c *config.Config, _ *Context) {
+			c.Environments["qa"] = config.Environment{}
+			r.Environment, r.Targets[0].Environment = "qa", "qa"
+		}, nil, "PASS known_environment: environments are listed in config environments"},
 		{"6 capacity over max", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.MaxCapacityPct = 51 },
 			[]string{"capacity"}, "FAIL capacity: max_capacity_pct 51 exceeds policy maximum 50"},
 		{"6 capacity at max", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.MaxCapacityPct = 50 },
