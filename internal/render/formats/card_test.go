@@ -165,10 +165,10 @@ func TestPersonaFallbackWhenVoiceMissingOrDirty(t *testing.T) {
 	r.Stories[0].Voice = "you people never learn"
 	r.Stories[1].Voice = "Joking around, no prefix."
 	c := buildCard(r, testDeps())
-	if got := c.Stories[1].Voice; !strings.HasPrefix(got, "Not joking: aws_db_instance.main:") {
+	if got := c.Stories[0].Voice; !strings.HasPrefix(got, "Not joking: aws_db_instance.main:") {
 		t.Errorf("serious fallback = %q", got)
 	}
-	if got := c.Stories[0].Voice; !strings.Contains(got, "aws_db_instance.main") || strings.Contains(got, "you people") {
+	if got := c.Stories[1].Voice; !strings.Contains(got, "aws_db_instance.main") || strings.Contains(got, "you people") {
 		t.Errorf("dirty fallback = %q", got)
 	}
 	if got := c.Stories[2].Voice; !strings.Contains(got, "aws_s3_bucket.logs") {
