@@ -109,6 +109,10 @@ func mapASG(_ *mapCtx, r *resource, b *builder) string {
 		health = defaultHealthCheck
 	}
 	b.put("health_check_type", health, r.unk("health_check_type"))
+	attached := len(r.list("target_group_arns")) > 0 || len(r.list("load_balancers")) > 0
+	// An unknown list may still turn out to hold a target group, so "none" is
+	// only a claim when both are known; "some" is a claim either way.
+	b.put("load_balancer.attached", attached, !attached && (r.unkAny("target_group_arns") || r.unkAny("load_balancers")))
 	return kindASG
 }
 
