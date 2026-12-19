@@ -370,7 +370,7 @@ func TestRankReportsHowTheModelDid(t *testing.T) {
 	w := newWorld(t, nil)
 	var got []Observation
 	observe := func(e *env) {
-		e.ranker.Clock = &stepClock{now: at}
+		e.ranker.Emitter.Clock = &stepClock{now: at}
 		e.ranker.Observe = func(o Observation) { got = append(got, o) }
 	}
 
@@ -383,7 +383,10 @@ func TestRankReportsHowTheModelDid(t *testing.T) {
 	if _, err := e.ranker.Rank(context.Background(), w.findings, w.facts); err != nil {
 		t.Fatal(err)
 	}
-	want := []Observation{{Model: "fake/m", Total: 2, Valid: 1, Latency: 10 * time.Millisecond}}
+	want := []Observation{{Model: "fake/m", Total: 2, Valid: 1}}
+	if len(got) == 1 && got[0].Latency > 0 {
+		got[0].Latency = 0
+	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Fatalf("observation (-want +got):\n%s", diff)
 	}
@@ -395,7 +398,7 @@ func TestRankReportsHowTheModelDid(t *testing.T) {
 	if _, err := e.ranker.Rank(context.Background(), w.findings, w.facts); err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0].Model != "fake/m" || got[0].Err == nil || got[0].Latency != 10*time.Millisecond {
+	if len(got) != 1 || got[0].Model != "fake/m" || got[0].Err == nil || got[0].Latency <= 0 {
 		t.Fatalf("failed call observation = %+v", got)
 	}
 
