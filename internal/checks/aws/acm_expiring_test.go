@@ -1,6 +1,7 @@
 package aws
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
@@ -16,4 +17,16 @@ func TestACMExpiring(t *testing.T) {
 		{"no expiry date (pending certificate)", map[string]any{k: nil, "not_after": nil}, nil, "", nil},
 		{"unknown", map[string]any{"status": "ISSUED"}, nil, "", nil},
 	})
+}
+
+func TestACMExpiringDetailSaysHowLong(t *testing.T) {
+	for days, want := range map[int]string{
+		12: "expires in 12 days", 0: "expires in 0 days", -3: "expired 3 days ago",
+	} {
+		r := ref("acm.certificate", "arn:aws:acm:us-east-1:1:certificate/abc")
+		got := run(t, "aws.acm.expiring", fact(t, r, "expires_in_days", days))
+		if len(got) != 1 || !strings.Contains(got[0].Detail, want) {
+			t.Errorf("days %d: %+v, want detail containing %q", days, got, want)
+		}
+	}
 }

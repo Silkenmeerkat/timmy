@@ -1,6 +1,7 @@
 package aws
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
@@ -20,4 +21,21 @@ func TestEBSNoBackup(t *testing.T) {
 		{"unparseable snapshot time is unknown", map[string]any{snap: "soon", cov: false}, nil, "", nil},
 		{"snapshot of the wrong type is unknown", map[string]any{snap: 5, cov: false}, nil, "", nil},
 	})
+}
+
+func TestEBSNoBackupDetailSaysHowStale(t *testing.T) {
+	r := ref("ebs.volume", "arn:aws:ec2:us-east-1:1:volume/vol-1")
+	cases := map[string]string{
+		"2026-05-22T12:00:00Z": "was last snapshotted 10 days ago",
+	}
+	for at, want := range cases {
+		got := run(t, "aws.ebs.no_backup", fact(t, r, "snapshot.latest_at", at), fact(t, r, "backup.covered", false))
+		if len(got) != 1 || !strings.Contains(got[0].Detail, want) {
+			t.Errorf("%s: %+v", at, got)
+		}
+	}
+	got := run(t, "aws.ebs.no_backup", fact(t, r, "snapshot.latest_at", nil), fact(t, r, "backup.covered", false))
+	if len(got) != 1 || !strings.Contains(got[0].Detail, "has never been snapshotted") {
+		t.Errorf("never: %+v", got)
+	}
 }

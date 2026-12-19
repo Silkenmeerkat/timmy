@@ -77,3 +77,11 @@ func TestCloudWatchNoAlarmSkipsResourcesWithoutEvidenceOrUnparseableIDs(t *testi
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestCloudWatchNoAlarmNameMayStartTheID(t *testing.T) {
+	asg := ref("ec2.autoscaling_group", "autoScalingGroupName/web")
+	fs := append(facts(t, asg, map[string]any{"min_size": 2}), dim(t, "InstanceId", "i-1")...)
+	if got := run(t, "aws.cloudwatch.no_alarm", fs...); len(got) != 1 {
+		t.Fatalf("got %+v", got)
+	}
+}

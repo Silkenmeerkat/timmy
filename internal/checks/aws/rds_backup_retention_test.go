@@ -1,6 +1,7 @@
 package aws
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
@@ -26,6 +27,16 @@ func TestRDSChecksCoverInstancesAndClusters(t *testing.T) {
 		kinds := lookup(t, id).Meta().ResourceKinds
 		if len(kinds) != 2 || kinds[0] != "rds.db_instance" || kinds[1] != "rds.db_cluster" {
 			t.Errorf("%s kinds = %v", id, kinds)
+		}
+	}
+}
+
+func TestRDSRemediationNamesTheTerraformResourceOfTheKind(t *testing.T) {
+	for kind, want := range map[string]string{"rds.db_instance": "aws_db_instance", "rds.db_cluster": "aws_rds_cluster"} {
+		r := ref(kind, "arn:aws:rds:us-east-1:1:x:orders")
+		got := run(t, "aws.rds.backup_retention", fact(t, r, "backup.retention_days", 1))
+		if len(got) != 1 || !strings.Contains(got[0].Remediation, `resource "`+want+`"`) {
+			t.Errorf("%s: %+v", kind, got)
 		}
 	}
 }
