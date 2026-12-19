@@ -3,7 +3,7 @@
   "generated_at": "2026-12-18T09:30:00Z",
   "level": 0,
   "attitude": 2,
-  "fact_count": 46,
+  "fact_count": 47,
   "findings": [
     {
       "id": "568136ebdf8a9366",
@@ -29,6 +29,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"
@@ -50,6 +51,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"

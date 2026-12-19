@@ -1,6 +1,6 @@
 # Timmy report card: grade D (61/100)
 
-Scan `scan-integration`, generated 2026-12-18T09:30:00Z, level 0, attitude 2, 46 facts.
+Scan `scan-integration`, generated 2026-12-18T09:30:00Z, level 0, attitude 2, 47 facts.
 
 ## Top stories
 
