@@ -42,8 +42,8 @@ func TestBinaryKillSwitchRoundTrip(t *testing.T) {
 
 	harness.WantCode(t, harness.Run(t, dir, nil, "ungrounded"), 0)
 	r = harness.Run(t, dir, nil, "scan")
-	harness.WantCode(t, r, 4)
-	if !strings.Contains(r.Stderr, "timmy scan is not implemented yet") {
+	harness.WantCode(t, r, 2) // the real scan runs, and nothing is configured to scan
+	if !strings.Contains(r.Stderr, "no scouts are enabled") {
 		t.Fatalf("stderr = %q", r.Stderr)
 	}
 }

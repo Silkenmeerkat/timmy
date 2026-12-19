@@ -136,6 +136,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"
@@ -152,6 +153,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"
@@ -298,6 +300,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"
@@ -404,6 +407,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"
@@ -452,6 +456,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"
@@ -566,6 +571,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"
@@ -586,6 +592,18 @@
       "key": "lifecycle.rules_count",
       "value": 2,
       "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "c6c8dc8cfef020b1",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.autoscaling_group",
+        "id": "module.web.aws_autoscaling_group.web"
+      },
+      "key": "load_balancer.attached",
+      "value": true,
+      "source": "terraform:plan:aws_autoscaling_group",
       "collected_at": "2026-12-18T09:00:00Z"
     },
     {
@@ -689,6 +707,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"
@@ -746,6 +765,7 @@
         "provider": "terraform",
         "kind": "rds.db_instance",
         "id": "aws_db_instance.main",
+        "environment": "prod",
         "tags": {
           "env": "prod",
           "team": "orders"
