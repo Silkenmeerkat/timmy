@@ -88,9 +88,6 @@ func (m markdown) Render(w io.Writer, r render.Report) error {
 
 func severityLabel(s contracts.Severity) string {
 	str := string(s)
-	if str == "" {
-		return str
-	}
 	return strings.ToUpper(str[:1]) + str[1:]
 }
 

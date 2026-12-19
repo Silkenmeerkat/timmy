@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Silkenmeerkat/timmy/internal/persona"
+	"github.com/Silkenmeerkat/timmy/pkg/check"
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
 )
 
@@ -266,5 +267,15 @@ func TestCleanText(t *testing.T) {
 		if got := cleanText(in); got != want {
 			t.Errorf("cleanText(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestDefaultDepsResolveRegisteredChecks(t *testing.T) {
+	meta := testMetas["tf.rds.multi_az"]
+	meta.ID = "test.formats.registered"
+	check.Register(check.Func(meta, func(*contracts.FactIndex) ([]contracts.Finding, error) { return nil, nil }))
+	got, ok := defaultDeps().checks(meta.ID)
+	if !ok || got.ID != meta.ID || !got.Serious == meta.Serious {
+		t.Errorf("checks(%s) = %+v, %v", meta.ID, got, ok)
 	}
 }

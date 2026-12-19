@@ -53,12 +53,13 @@ func grade(fs []contracts.Finding) (string, int) {
 		score -= severityPenalty[f.Severity]
 	}
 	score = max(score, 0)
-	for _, b := range gradeBands {
+	last := len(gradeBands) - 1
+	for _, b := range gradeBands[:last] {
 		if score >= b.min {
 			return b.grade, score
 		}
 	}
-	return "F", score // unreachable: the last band's minimum is 0
+	return gradeBands[last].grade, score
 }
 
 // deps are the renderer's injectable collaborators.
