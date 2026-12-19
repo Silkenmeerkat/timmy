@@ -263,3 +263,24 @@ func TestResourcesWithoutReferencesHaveNoRefsEntry(t *testing.T) {
 		t.Error("a resource without references must not get a refs entry")
 	}
 }
+
+func TestEnvironmentComesFromTheEnvTag(t *testing.T) {
+	for name, tc := range map[string]struct {
+		values string
+		want   string
+	}{
+		"tags_all wins":        {`{"tags_all":{"env":"prod"},"tags":{"env":"dev"}}`, "prod"},
+		"tags when no all":     {`{"tags":{"env":"staging"}}`, "staging"},
+		"no env tag":           {`{"tags_all":{"team":"x"}}`, ""},
+		"no tags":              {`{}`, ""},
+		"non-string env":       {`{"tags_all":{"env":1}}`, ""},
+		"tag key is lowercase": {`{"tags_all":{"Env":"prod"}}`, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			o := observeDoc(t, plan([]string{res("aws_nat_gateway", "n", tc.values)}, nil, ""))
+			if got := o["aws_nat_gateway.n"].ref.Environment; got != tc.want {
+				t.Errorf("Environment = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
