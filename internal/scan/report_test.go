@@ -182,3 +182,18 @@ func TestLoadReportOfACleanScanHasEmptyListsNotNull(t *testing.T) {
 		t.Fatalf("lists must be empty, not nil, so JSON consumers can iterate them: %+v", r)
 	}
 }
+
+// failingGrudges is a store whose grudge query fails.
+type failingGrudges struct{ reportSource }
+
+func (failingGrudges) Grudges(context.Context, int) ([]memory.TrackedFinding, error) {
+	return nil, errors.New("grudge table unreadable")
+}
+
+func TestLoadReportSurfacesGrudgeFailures(t *testing.T) {
+	s := openStore(t)
+	record(t, s, nil, nil)
+	if _, err := loadReport(context.Background(), failingGrudges{s}, config.Default(), 0); err == nil || !strings.Contains(err.Error(), "grudge table") {
+		t.Fatalf("err = %v", err)
+	}
+}

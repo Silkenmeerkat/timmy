@@ -161,7 +161,9 @@ func TestCollectReportsScoutsThatCannotBeBuilt(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 	broken := func(string) (scout.Factory, bool) {
-		return func(config.Config, scout.Env) (scout.Scout, error) { return nil, errors.New("regions must list at least one region") }, true
+		return func(config.Config, scout.Env) (scout.Scout, error) {
+			return nil, errors.New("regions must list at least one region")
+		}, true
 	}
 	_, err = collect(context.Background(), config.Default(), []string{"aws"}, broken, scout.Env{})
 	if err == nil || !strings.Contains(err.Error(), "aws scout: regions must list at least one region") {

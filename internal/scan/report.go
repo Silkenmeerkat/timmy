@@ -11,7 +11,15 @@ import (
 	"github.com/Silkenmeerkat/timmy/internal/config"
 	"github.com/Silkenmeerkat/timmy/internal/memory"
 	"github.com/Silkenmeerkat/timmy/internal/render"
+	"github.com/Silkenmeerkat/timmy/pkg/contracts"
 )
+
+// reportSource is the part of the memory store a report is rebuilt from.
+type reportSource interface {
+	LatestScan(ctx context.Context) (memory.Scan, error)
+	Grudges(ctx context.Context, minTimesSeen int) ([]memory.TrackedFinding, error)
+	CacheGet(ctx context.Context, key string) (string, bool, error)
+}
 
 // checkErrorsKey is where a scan's check errors are kept: they are not part of
 // the scan record, but `timmy report` must show what the scan showed.
@@ -27,7 +35,7 @@ func saveCheckErrors(ctx context.Context, s *memory.Store, scan int64, errs []st
 // renders exactly this, so `timmy report` produces the same files without
 // rescanning. Dismissed findings are left out, and grudges are the open
 // findings this scan saw again.
-func loadReport(ctx context.Context, s *memory.Store, cfg config.Config, attitude int) (render.Report, error) {
+func loadReport(ctx context.Context, s reportSource, cfg config.Config, attitude int) (render.Report, error) {
 	sc, err := s.LatestScan(ctx)
 	if errors.Is(err, memory.ErrNoScans) {
 		return render.Report{}, cli.UsageError(errors.New("there is no scan to report on yet: run `timmy scan` first"))
@@ -41,9 +49,11 @@ func loadReport(ctx context.Context, s *memory.Store, cfg config.Config, attitud
 		Level:       cfg.Level,
 		Attitude:    attitude,
 		FactCount:   len(sc.Facts),
-		Stories:     sc.Stories,
-		Drafts:      sc.Drafts,
+		Stories:     orEmpty(sc.Stories),
+		Drafts:      orEmpty(sc.Drafts),
 		Facts:       sc.Facts,
+		Findings:    []contracts.Finding{},
+		Grudges:     []render.Grudge{},
 	}
 	inScan := map[string]bool{}
 	for _, tf := range sc.Findings {
@@ -67,7 +77,7 @@ func loadReport(ctx context.Context, s *memory.Store, cfg config.Config, attitud
 	return r, nil
 }
 
-func loadCheckErrors(ctx context.Context, s *memory.Store, scan int64) ([]string, error) {
+func loadCheckErrors(ctx context.Context, s reportSource, scan int64) ([]string, error) {
 	raw, ok, err := s.CacheGet(ctx, checkErrorsKey(scan))
 	if err != nil || !ok {
 		return nil, err
@@ -77,4 +87,12 @@ func loadCheckErrors(ctx context.Context, s *memory.Store, scan int64) ([]string
 		return nil, fmt.Errorf("check errors of scan %d are unreadable: %w", scan, err)
 	}
 	return errs, nil
+}
+
+// orEmpty turns a nil list into an empty one, so reports hold [] rather than null.
+func orEmpty[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
 }
