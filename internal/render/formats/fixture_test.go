@@ -40,7 +40,7 @@ func mkFinding(t *testing.T, check string, ref contracts.ResourceRef, detail str
 	t.Helper()
 	f, err := contracts.NewFinding(testMetas[check], ref, contracts.FindingInput{
 		Detail:      detail,
-		Evidence:    []string{contracts.FactID(ref.ID, "x")},
+		Evidence:    []string{contracts.FactID(ref, "x")},
 		BlastRadius: "orders go down",
 		Remediation: "enable it",
 	})

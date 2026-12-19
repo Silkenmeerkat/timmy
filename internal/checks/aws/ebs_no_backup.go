@@ -25,7 +25,7 @@ func init() { register(ebsNoBackupMeta, "", ebsNoBackup) }
 // ebsNoBackup needs both the snapshot listing and the backup coverage to be
 // known. "Now" is the moment the snapshot fact was collected.
 func ebsNoBackup(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, bool) {
-	sf, ok := ix.Value(res.ID, "snapshot.latest_at")
+	sf, ok := ix.Value(res, "snapshot.latest_at")
 	if !ok {
 		return hit{}, false
 	}

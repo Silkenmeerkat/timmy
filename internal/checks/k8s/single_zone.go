@@ -51,7 +51,7 @@ func singleZone(ix *contracts.FactIndex) ([]contracts.Finding, error) {
 // that state them, in node id order.
 func clusterZones(ix *contracts.FactIndex) (zones, evidence []string) {
 	for _, n := range ix.ByKind(kindNode) {
-		f, ok := ix.Value(n.ID, "node.zone")
+		f, ok := ix.Value(n, "node.zone")
 		if !ok {
 			continue
 		}

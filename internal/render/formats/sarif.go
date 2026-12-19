@@ -220,7 +220,7 @@ func (s sarifRenderer) location(res contracts.ResourceRef) sarifLocation {
 	if s.facts == nil {
 		return loc
 	}
-	fact, ok := s.facts.Value(res.ID, factTFSource)
+	fact, ok := s.facts.Value(res, factTFSource)
 	if !ok {
 		return loc
 	}

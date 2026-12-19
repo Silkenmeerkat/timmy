@@ -100,7 +100,7 @@ func runRows(t *testing.T, checkID, kind string, sev contracts.Severity, hint st
 			}
 			var wantEv []string
 			for _, k := range r.want {
-				wantEv = append(wantEv, contracts.FactID(res.ID, k))
+				wantEv = append(wantEv, contracts.FactID(res, k))
 			}
 			if !slices.Equal(f.Evidence, wantEv) {
 				t.Errorf("evidence = %v, want %v", f.Evidence, wantEv)

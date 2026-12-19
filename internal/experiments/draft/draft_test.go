@@ -87,6 +87,7 @@ func TestForIsDeterministicAndIDDependsOnAction(t *testing.T) {
 	g := f
 	g.ExperimentHint = "ec2.terminate_one"
 	g.Resource.Kind = "ec2.instance"
+	g.ID = contracts.FindingID(g.CheckID, g.Resource) // kind is part of the resource's identity
 	c, err := For(g, facts, config.Default())
 	if err != nil {
 		t.Fatal(err)

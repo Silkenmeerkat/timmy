@@ -61,7 +61,7 @@ func TestCloudWatchNoAlarmCitesTheResourceFact(t *testing.T) {
 	db := ref("rds.db_instance", "arn:aws:rds:us-east-1:1:db:orders")
 	fs := append(facts(t, db, map[string]any{"backup.retention_days": 7}), dim(t, "InstanceId", "i-1")...)
 	got := run(t, "aws.cloudwatch.no_alarm", fs...)
-	if len(got) != 1 || got[0].Evidence[0] != contracts.FactID(db.ID, "backup.retention_days") {
+	if len(got) != 1 || got[0].Evidence[0] != contracts.FactID(db, "backup.retention_days") {
 		t.Fatalf("got %+v", got)
 	}
 }

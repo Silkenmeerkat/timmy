@@ -53,7 +53,7 @@ func TestCertExpiring(t *testing.T) {
 			if f.CheckID != "k8s.cert.expiring" || f.Severity != contracts.SeverityHigh || f.ExperimentHint != "" || f.Resource.ID != "legacy/api-tls" {
 				t.Errorf("header: %+v", f)
 			}
-			if want := factIDs("legacy/api-tls", "certificate.not_after"); !equal(f.Evidence, want) {
+			if want := factIDs(resource("cert-manager.io/v1/Certificate", "legacy/api-tls", nil), "certificate.not_after"); !equal(f.Evidence, want) {
 				t.Errorf("evidence = %v, want %v", f.Evidence, want)
 			}
 		})

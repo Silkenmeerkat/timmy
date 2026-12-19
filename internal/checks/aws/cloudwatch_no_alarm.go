@@ -51,7 +51,7 @@ func cloudwatchNoAlarm(ix *contracts.FactIndex, res contracts.ResourceRef) (hit,
 		return hit{}, false
 	}
 	name := res.ID[at+len(target.marker):]
-	ef, ok := ix.Value(res.ID, target.evidence)
+	ef, ok := ix.Value(res, target.evidence)
 	if !ok {
 		return hit{}, false
 	}

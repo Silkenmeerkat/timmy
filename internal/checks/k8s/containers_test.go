@@ -132,7 +132,7 @@ func TestNoResourcesText(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("got %d findings", len(got))
 	}
-	wantEv := factIDs("legacy/worker", "containers.app.requests_memory", "containers.app.limits_cpu", "containers.app.limits_memory")
+	wantEv := factIDs(res, "containers.app.requests_memory", "containers.app.limits_cpu", "containers.app.limits_memory")
 	if !equal(got[0].Evidence, wantEv) {
 		t.Errorf("evidence = %v, want %v", got[0].Evidence, wantEv)
 	}

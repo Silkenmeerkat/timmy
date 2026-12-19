@@ -52,12 +52,12 @@ func TestS3PublicAccountBlockCoversBuckets(t *testing.T) {
 			// acls/policy are covered by the account block; ignore/restrict are not,
 			// and the account facts relied on are cited after the bucket's own.
 			want = []string{
-				contracts.FactID(bucket.ID, pabKeys[2]), contracts.FactID(acct.ID, pabKeys[2]),
-				contracts.FactID(bucket.ID, pabKeys[3]), contracts.FactID(acct.ID, pabKeys[3]),
+				contracts.FactID(bucket, pabKeys[2]), contracts.FactID(acct, pabKeys[2]),
+				contracts.FactID(bucket, pabKeys[3]), contracts.FactID(acct, pabKeys[3]),
 			}
 		} else {
 			for _, k := range pabKeys {
-				want = append(want, contracts.FactID(f.Resource.ID, k))
+				want = append(want, contracts.FactID(f.Resource, k))
 			}
 		}
 		if !slices.Equal(f.Evidence, want) {

@@ -110,10 +110,10 @@ func runCheck(t *testing.T, c check.Check, ix *contracts.FactIndex) []contracts.
 	return out
 }
 
-func factIDs(resID string, keys ...string) []string {
+func factIDs(r contracts.ResourceRef, keys ...string) []string {
 	out := make([]string, len(keys))
 	for i, k := range keys {
-		out[i] = contracts.FactID(resID, k)
+		out[i] = contracts.FactID(r, k)
 	}
 	return out
 }
@@ -159,7 +159,7 @@ func runRows(t *testing.T, c check.Check, rows []row, wantSev contracts.Severity
 			if f.CheckID != c.Meta().ID || f.Resource.ID != "ns/app" || f.Severity != wantSev || f.ExperimentHint != wantHint {
 				t.Errorf("finding header = %s %s %s %q", f.CheckID, f.Resource.ID, f.Severity, f.ExperimentHint)
 			}
-			if diff := cmp.Diff(wantEvidence, f.Evidence); diff != "" && wantEvidence != nil {
+			if diff := cmp.Diff(forResource(wantEvidence, res, with(r.over)), f.Evidence); diff != "" && wantEvidence != nil {
 				t.Errorf("evidence (-want +got):\n%s", diff)
 			}
 			if f.Detail == "" || f.BlastRadius == "" || f.Remediation == "" {
@@ -170,7 +170,9 @@ func runRows(t *testing.T, c check.Check, rows []row, wantSev contracts.Severity
 }
 
 // app returns the fact ids of keys on the test workload.
-func app(keys ...string) []string { return factIDs("ns/app", keys...) }
+func app(keys ...string) []string {
+	return factIDs(resource("apps/v1/Deployment", "ns/app", nil), keys...)
+}
 
 func mustCheck(t *testing.T, id string) check.Check {
 	t.Helper()
@@ -182,3 +184,19 @@ func mustCheck(t *testing.T, id string) check.Check {
 }
 
 func equal(a, b []string) bool { return slices.Equal(a, b) }
+
+// forResource rewrites fact ids that were computed for the default Deployment
+// ns/app onto res, so one expected-evidence list serves rows of other kinds
+// (a StatefulSet named ns/app is a different resource with different fact ids).
+func forResource(ids []string, res contracts.ResourceRef, keys map[string]any) []string {
+	dep := resource("apps/v1/Deployment", "ns/app", nil)
+	out := slices.Clone(ids)
+	for i, id := range out {
+		for k := range keys {
+			if contracts.FactID(dep, k) == id {
+				out[i] = contracts.FactID(res, k)
+			}
+		}
+	}
+	return out
+}

@@ -1,6 +1,6 @@
 {
-  "id": "4b18d9f2f3124781",
-  "finding_id": "97e47b3b564dc653",
+  "id": "b9aafba2997abd9c",
+  "finding_id": "1a1a7ae9479f6b93",
   "action": "rds.failover",
   "engine": "aws_fis",
   "environment": "staging",

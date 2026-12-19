@@ -70,7 +70,7 @@ func factsOf(findings []contracts.Finding, ix *contracts.FactIndex) []contracts.
 			continue
 		}
 		seen[f.Resource.ID] = true
-		out = append(out, ix.ByResource(f.Resource.ID)...)
+		out = append(out, ix.ByResource(f.Resource)...)
 	}
 	slices.SortFunc(out, func(a, b contracts.Fact) int { return cmp.Compare(a.ID, b.ID) })
 	return out

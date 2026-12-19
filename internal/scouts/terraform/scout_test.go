@@ -72,7 +72,7 @@ func TestCollectEmitsValidStampedFacts(t *testing.T) {
 	}
 	ids := map[string]bool{}
 	for _, f := range facts {
-		if f.ID != contracts.FactID(f.Resource.ID, f.Key) || f.Resource.Provider != contracts.ProviderTerraform {
+		if f.ID != contracts.FactID(f.Resource, f.Key) || f.Resource.Provider != contracts.ProviderTerraform {
 			t.Errorf("fact %s %s has id %s and provider %s", f.Resource.ID, f.Key, f.ID, f.Resource.Provider)
 		}
 		if !f.CollectedAt.Equal(fixedNow) {
@@ -84,7 +84,7 @@ func TestCollectEmitsValidStampedFacts(t *testing.T) {
 		ids[f.ID] = true
 	}
 	ix := contracts.NewFactIndex(facts...)
-	retention, ok := ix.Value("aws_db_instance.main", "backup.retention_days")
+	retention, ok := ix.Value(refByID(t, ix, "aws_db_instance.main"), "backup.retention_days")
 	if !ok {
 		t.Fatal("no retention fact for aws_db_instance.main")
 	}
@@ -98,7 +98,7 @@ func TestCollectEmitsValidStampedFacts(t *testing.T) {
 		resourceIDs(ix.ByKind(kindNATGateway))); diff != "" {
 		t.Errorf("nat gateways (-want +got):\n%s", diff)
 	}
-	src, ok := ix.Value("module.data.aws_s3_bucket.archive", "tf.source")
+	src, ok := ix.Value(refByID(t, ix, "module.data.aws_s3_bucket.archive"), "tf.source")
 	if !ok || src.Source != "terraform:state:aws_s3_bucket" {
 		t.Errorf("state tf.source = %+v", src)
 	}
@@ -159,4 +159,16 @@ func TestCollectStopsWhenCancelled(t *testing.T) {
 	if !errors.Is(err, context.Canceled) || n != 0 {
 		t.Errorf("err = %v, emitted %d facts", err, n)
 	}
+}
+
+// refByID returns the resource with Terraform address id from ix.
+func refByID(t *testing.T, ix *contracts.FactIndex, id string) contracts.ResourceRef {
+	t.Helper()
+	for _, f := range ix.All() {
+		if f.Resource.ID == id {
+			return f.Resource
+		}
+	}
+	t.Fatalf("no resource %s", id)
+	return contracts.ResourceRef{}
 }

@@ -20,8 +20,10 @@ type Fact struct {
 	CollectedAt time.Time   `json:"collected_at"`
 }
 
-// FactID is the stable id of the fact for key on the given resource id.
-func FactID(resourceID, key string) string { return stableID(resourceID, key) }
+// FactID is the stable id of the fact for key on resource r (see ResourceRef.Key).
+func FactID(r ResourceRef, key string) string {
+	return stableID(string(r.Provider), r.Account, r.Kind, r.ID, key)
+}
 
 // NewFact validates its inputs, normalises value to its JSON form and
 // computes the fact id.
@@ -43,7 +45,7 @@ func NewFact(r ResourceRef, key string, value any, source string, at time.Time) 
 	if err != nil {
 		return Fact{}, invalid(typ, "value", "not representable as JSON: %v", err)
 	}
-	return Fact{ID: FactID(r.ID, key), Resource: r, Key: key, Value: v, Source: source, CollectedAt: at.UTC()}, nil
+	return Fact{ID: FactID(r, key), Resource: r, Key: key, Value: v, Source: source, CollectedAt: at.UTC()}, nil
 }
 
 // normalise round-trips v through encoding/json.
@@ -100,8 +102,8 @@ func (f Fact) Strings() ([]string, bool) {
 type FactIndex struct {
 	mu         sync.RWMutex
 	facts      map[string]Fact
-	byResource map[string]map[string]struct{} // resource id -> fact ids
-	resources  map[string]ResourceRef         // resource id -> latest ref
+	byResource map[string]map[string]struct{} // ResourceRef.Key -> fact ids
+	resources  map[string]ResourceRef         // ResourceRef.Key -> latest ref
 }
 
 // NewFactIndex returns an index holding facts.
@@ -122,13 +124,14 @@ func (ix *FactIndex) Add(f Fact) {
 	ix.mu.Lock()
 	defer ix.mu.Unlock()
 	ix.facts[f.ID] = f
-	ids, ok := ix.byResource[f.Resource.ID]
+	k := f.Resource.Key()
+	ids, ok := ix.byResource[k]
 	if !ok {
 		ids = map[string]struct{}{}
-		ix.byResource[f.Resource.ID] = ids
+		ix.byResource[k] = ids
 	}
 	ids[f.ID] = struct{}{}
-	ix.resources[f.Resource.ID] = f.Resource
+	ix.resources[k] = f.Resource
 }
 
 // Get returns the fact with id.
@@ -139,17 +142,18 @@ func (ix *FactIndex) Get(id string) (Fact, bool) {
 	return f, ok
 }
 
-// Value returns the fact for key on the resource with resourceID.
-func (ix *FactIndex) Value(resourceID, key string) (Fact, bool) {
-	return ix.Get(FactID(resourceID, key))
+// Value returns the fact for key on resource r.
+func (ix *FactIndex) Value(r ResourceRef, key string) (Fact, bool) {
+	return ix.Get(FactID(r, key))
 }
 
 // ByResource returns all facts for a resource, sorted by key.
-func (ix *FactIndex) ByResource(resourceID string) []Fact {
+func (ix *FactIndex) ByResource(r ResourceRef) []Fact {
 	ix.mu.RLock()
 	defer ix.mu.RUnlock()
-	out := make([]Fact, 0, len(ix.byResource[resourceID]))
-	for id := range ix.byResource[resourceID] {
+	ids := ix.byResource[r.Key()]
+	out := make([]Fact, 0, len(ids))
+	for id := range ids {
 		out = append(out, ix.facts[id])
 	}
 	slices.SortFunc(out, func(a, b Fact) int { return strings.Compare(a.Key, b.Key) })

@@ -44,7 +44,7 @@ func (r *Remediator) Remediate(ctx context.Context, f contracts.Finding, facts *
 		var out Remediation
 		out, err = providers.Run(ctx, r.Runner, providers.Job{
 			Type: contracts.JobRemediation, Model: model,
-			Data: []providers.NamedData{{Label: "finding", Value: f}, {Label: "facts", Value: facts.ByResource(f.Resource.ID)}},
+			Data: []providers.NamedData{{Label: "finding", Value: f}, {Label: "facts", Value: facts.ByResource(f.Resource)}},
 		}, func(o Remediation) []string {
 			if o.FindingID != f.ID {
 				return []string{fmt.Sprintf("finding_id must be %q, got %q", f.ID, o.FindingID)}

@@ -41,7 +41,7 @@ func TestSingleZone(t *testing.T) {
 	nodeEv := func(ids ...string) []string {
 		out := app("placement.pods", "placement.distinct_zones")
 		for _, id := range ids {
-			out = append(out, factIDs(id, "node.zone")...)
+			out = append(out, factIDs(resource("v1/Node", id, nil), "node.zone")...)
 		}
 		return out
 	}

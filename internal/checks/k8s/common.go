@@ -32,7 +32,7 @@ func workloads(ix *contracts.FactIndex) []contracts.ResourceRef {
 // intFact reads an integer Fact. ok is false when it is absent, null or not
 // an integer.
 func intFact(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (v int64, id string, ok bool) {
-	f, found := ix.Value(res.ID, key)
+	f, found := ix.Value(res, key)
 	if !found {
 		return 0, "", false
 	}
@@ -43,7 +43,7 @@ func intFact(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (v 
 // boolFact reads a boolean Fact. ok is false when it is absent, null or not
 // a boolean.
 func boolFact(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (v bool, id string, ok bool) {
-	f, found := ix.Value(res.ID, key)
+	f, found := ix.Value(res, key)
 	if !found {
 		return false, "", false
 	}
@@ -63,7 +63,7 @@ type containerFact struct {
 // Fact "containers.<name>.<key>". ok is false when the container list is
 // unknown.
 func containerFacts(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (out []containerFact, ok bool) {
-	list, found := ix.Value(res.ID, "workload.containers")
+	list, found := ix.Value(res, "workload.containers")
 	if !found {
 		return nil, false
 	}
@@ -72,7 +72,7 @@ func containerFacts(ix *contracts.FactIndex, res contracts.ResourceRef, key stri
 		return nil, false
 	}
 	for _, name := range names {
-		f, found := ix.Value(res.ID, "containers."+name+"."+key)
+		f, found := ix.Value(res, "containers."+name+"."+key)
 		out = append(out, containerFact{Name: name, Fact: f, Found: found})
 	}
 	return out, true

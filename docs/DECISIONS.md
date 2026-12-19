@@ -323,12 +323,16 @@ In-process: AWS scout against moto → `engine.Run` over `check.All()`. A neglec
 - [ ] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
 - [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
 - [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
-- [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
+- [x] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
 
 
-- [ ] K8s resource ids are `namespace/name` with no kind, so a Service or Ingress named like its Deployment overwrites it in `FactIndex.ByKind` and the workload checks silently skip it. Common in real clusters; fix in the k8s scout (prefix kind) or contracts before M2 scans. (WP-F)
+- [x] K8s resource ids are `namespace/name` with no kind, so a Service or Ingress named like its Deployment overwrites it in `FactIndex.ByKind` and the workload checks silently skip it. Common in real clusters; fix in the k8s scout (prefix kind) or contracts before M2 scans. (WP-F)
 - [ ] `render.Report` carries no facts, so the registered SARIF renderer emits only logical locations; add `Facts` (or a sources map) to the Report, or build `formats.SARIF(index)` in `timmy scan`/`report`. The terraform scout's `tf.source` has no line yet. (WP-I)
 - [ ] M2 wiring: register `NewCertExpiring(deps.Clock)` instead of the system-clock instance; drafts from `k8s.node_drain_sim` hints must resolve a `v1/Node` target from the workload's `pod.node` facts; render only with checks registered (persona lines read check tags via `check.Lookup`). (WP-F, WP-I)
 - [ ] AWS scout gaps (WP-E): emit `load_balancer.attached` on ASGs, `routing_policy` on Route 53 records, and `alarms.count` per monitored resource; until then `asg.ec2_health_only` never fires and `route53.no_health_check`/`cloudwatch.no_alarm` approximate.
 - [ ] `aws.rds.single_az` hints `ec2.az_outage_sim`, which doesn't apply to RDS, so `timmy draft` refuses it; pick an RDS action (e.g. `rds.failover`) or drop the hint.
 - [ ] Terraform scout leaves `ResourceRef.Environment` empty (no account on Terraform resources), so `timmy draft` refuses every Terraform finding. M2 scan (or the scout) should resolve it from the `env` tag like the AWS scout does; `test/demo/pipeline` does this as a stand-in. Remediation snippets also use the Terraform address as the `identifier`/`bucket` value for Terraform findings.
+
+## M2
+
+- **D-M2-1 Resource identity.** `ResourceRef.Key()` = sha of provider, account (kube context), kind and id; `FactID(ref, key)`, `FindingID(check, ref)`, `FactIndex.Value(ref, key)` and `ByResource(ref)` take the ref. A Service named like its Deployment, one Deployment name in two contexts, or the same Terraform address under two providers are now distinct. Region, environment and tags are descriptive and excluded. All fact and finding ids changed once; goldens regenerated (diffs verified to be ids only).

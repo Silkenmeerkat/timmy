@@ -30,6 +30,12 @@ type ResourceRef struct {
 	Tags        map[string]string `json:"tags,omitempty"`
 }
 
+// Key is the resource's identity: provider, account (or kube context), kind and
+// id. A Service named like its Deployment, or one name in two kube contexts, are
+// different resources. Region, environment and tags describe a resource and are
+// not part of its identity.
+func (r ResourceRef) Key() string { return stableID(string(r.Provider), r.Account, r.Kind, r.ID) }
+
 // Validate checks the provider is known and kind and id are set.
 func (r ResourceRef) Validate() error {
 	const typ = "resource_ref"

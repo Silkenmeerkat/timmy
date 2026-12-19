@@ -1,6 +1,6 @@
 {
-  "id": "97641e09e4aec1df",
-  "finding_id": "37d43e223bef8ed0",
+  "id": "917f30e955f87508",
+  "finding_id": "2203fbe51ab75ca7",
   "action": "dep.latency",
   "engine": "toxiproxy",
   "environment": "staging",

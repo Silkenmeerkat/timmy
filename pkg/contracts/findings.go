@@ -96,7 +96,9 @@ type FindingInput struct {
 }
 
 // FindingID is the stable id for a check firing on a resource.
-func FindingID(checkID, resourceID string) string { return stableID(checkID, resourceID) }
+func FindingID(checkID string, r ResourceRef) string {
+	return stableID(checkID, string(r.Provider), r.Account, r.Kind, r.ID)
+}
 
 // NewFinding builds and validates a Finding for meta on resource r.
 func NewFinding(meta CheckMeta, r ResourceRef, in FindingInput) (Finding, error) {
@@ -104,7 +106,7 @@ func NewFinding(meta CheckMeta, r ResourceRef, in FindingInput) (Finding, error)
 		return Finding{}, err
 	}
 	f := Finding{
-		ID:             FindingID(meta.ID, r.ID),
+		ID:             FindingID(meta.ID, r),
 		CheckID:        meta.ID,
 		Resource:       r,
 		Severity:       cmpOr(in.Severity, meta.DefaultSeverity),
@@ -138,8 +140,8 @@ func (f Finding) Validate() error {
 	if err := f.Resource.Validate(); err != nil {
 		return err
 	}
-	if want := FindingID(f.CheckID, f.Resource.ID); f.ID != want {
-		return invalid(typ, "id", "got %q, want %q (sha256 of check_id and resource id)", f.ID, want)
+	if want := FindingID(f.CheckID, f.Resource); f.ID != want {
+		return invalid(typ, "id", "got %q, want %q (sha256 of check_id and the resource identity)", f.ID, want)
 	}
 	if !f.Severity.Valid() {
 		return invalid(typ, "severity", "unknown severity %q", f.Severity)

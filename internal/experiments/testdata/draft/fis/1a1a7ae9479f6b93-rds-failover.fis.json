@@ -1,5 +1,5 @@
 {
-  "description": "Timmy draft: rds.failover on arn:aws:rds:eu-west-1:123456789012:db:orders (finding 97e47b3b564dc653). Hypothesis: If arn:aws:rds:eu-west-1:123456789012:db:orders fails over to its standby, clients reconnect and recover within 300s with no data loss.",
+  "description": "Timmy draft: rds.failover on arn:aws:rds:eu-west-1:123456789012:db:orders (finding 1a1a7ae9479f6b93). Hypothesis: If arn:aws:rds:eu-west-1:123456789012:db:orders fails over to its standby, clients reconnect and recover within 300s with no data loss.",
   "targets": {
     "Target": {
       "resourceType": "aws:rds:db",
@@ -31,8 +31,8 @@
   "tags": {
     "timmy:action": "rds.failover",
     "timmy:draft": "true",
-    "timmy:finding": "97e47b3b564dc653",
-    "timmy:request": "4b18d9f2f3124781"
+    "timmy:finding": "1a1a7ae9479f6b93",
+    "timmy:request": "b9aafba2997abd9c"
   },
   "experimentOptions": {
     "accountTargeting": "single-account",

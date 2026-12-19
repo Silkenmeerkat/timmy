@@ -33,7 +33,7 @@ func TestRoute53NoHealthCheck(t *testing.T) {
 				}
 				return
 			}
-			if len(got) != 1 || got[0].Severity != contracts.SeverityMedium || got[0].Evidence[0] != contracts.FactID(c.id, k) || len(got[0].Evidence) != 1 {
+			if len(got) != 1 || got[0].Severity != contracts.SeverityMedium || got[0].Evidence[0] != contracts.FactID(r, k) || len(got[0].Evidence) != 1 {
 				t.Fatalf("got %+v", got)
 			}
 			if got[0].Detail == "" || got[0].BlastRadius == "" || got[0].Remediation == "" {

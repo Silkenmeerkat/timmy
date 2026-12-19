@@ -87,7 +87,7 @@ func TestFindingForBuildsFinding(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := contracts.Finding{
-		ID: contracts.FindingID("test.ff", "r1"), CheckID: "test.ff", Resource: res(),
+		ID: contracts.FindingID("test.ff", res()), CheckID: "test.ff", Resource: res(),
 		Severity: contracts.SeverityLow, Title: "t", Detail: "detail", Evidence: []string{"fact1"},
 		BlastRadius: "blast", Remediation: "fix", ExperimentHint: "hint.id",
 	}

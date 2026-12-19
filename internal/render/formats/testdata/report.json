@@ -6,7 +6,7 @@
   "fact_count": 42,
   "findings": [
     {
-      "id": "e68905f185cb6587",
+      "id": "83600a192cb1752d",
       "check_id": "tf.nat.single_gateway",
       "resource": {
         "provider": "terraform",
@@ -17,13 +17,13 @@
       "title": "Single NAT gateway",
       "detail": "one gateway serves 3 AZs",
       "evidence": [
-        "18ca4711bc862980"
+        "30b995cf9e9281e1"
       ],
       "blast_radius": "orders go down",
       "remediation": "enable it"
     },
     {
-      "id": "e4519fbba56aea51",
+      "id": "568136ebdf8a9366",
       "check_id": "tf.s3.versioning",
       "resource": {
         "provider": "terraform",
@@ -34,13 +34,13 @@
       "title": "Bucket versioning off",
       "detail": "versioning is Suspended",
       "evidence": [
-        "bbccb65fa9ca9bb2"
+        "fcc82a8469cbd17d"
       ],
       "blast_radius": "orders go down",
       "remediation": "enable it"
     },
     {
-      "id": "6ec519170186b949",
+      "id": "a4fd8204efc4e780",
       "check_id": "tf.rds.multi_az",
       "resource": {
         "provider": "terraform",
@@ -51,13 +51,13 @@
       "title": "RDS is single-AZ",
       "detail": "multi_az is false",
       "evidence": [
-        "ff822a3f8a2e9eac"
+        "f8e04dd23efd571f"
       ],
       "blast_radius": "orders go down",
       "remediation": "enable it"
     },
     {
-      "id": "507602298b01baf8",
+      "id": "cbd53232313e92a5",
       "check_id": "tf.rds.backup",
       "resource": {
         "provider": "terraform",
@@ -68,7 +68,7 @@
       "title": "RDS has no backups",
       "detail": "backup retention is 0 days",
       "evidence": [
-        "ff822a3f8a2e9eac"
+        "f8e04dd23efd571f"
       ],
       "blast_radius": "orders go down",
       "remediation": "enable it"
@@ -77,38 +77,38 @@
   "stories": [
     {
       "finding_ids": [
-        "6ec519170186b949"
+        "a4fd8204efc4e780"
       ],
       "rank": 2,
       "headline": "Single-AZ database",
       "narrative": "The main database lives in one zone.",
       "voice": "One zone is not a plan.",
       "cited_fact_ids": [
-        "ff822a3f8a2e9eac"
+        "f8e04dd23efd571f"
       ]
     },
     {
       "finding_ids": [
-        "507602298b01baf8"
+        "cbd53232313e92a5"
       ],
       "rank": 1,
       "headline": "No backups",
       "narrative": "Backups are disabled.",
       "voice": "Not joking: the database has no backups.",
       "cited_fact_ids": [
-        "ff822a3f8a2e9eac"
+        "f8e04dd23efd571f"
       ]
     },
     {
       "finding_ids": [
-        "e4519fbba56aea51"
+        "568136ebdf8a9366"
       ],
       "rank": 3,
       "headline": "Unversioned logs",
       "narrative": "Log bucket cannot be restored.",
       "voice": "",
       "cited_fact_ids": [
-        "bbccb65fa9ca9bb2"
+        "fcc82a8469cbd17d"
       ]
     }
   ],
@@ -116,7 +116,7 @@
     {
       "request": {
         "id": "exp-1",
-        "finding_id": "6ec519170186b949",
+        "finding_id": "a4fd8204efc4e780",
         "action": "rds:failover",
         "engine": "aws_fis",
         "environment": "staging",
@@ -145,7 +145,7 @@
   "grudges": [
     {
       "finding": {
-        "id": "e68905f185cb6587",
+        "id": "83600a192cb1752d",
         "check_id": "tf.nat.single_gateway",
         "resource": {
           "provider": "terraform",
@@ -156,7 +156,7 @@
         "title": "Single NAT gateway",
         "detail": "one gateway serves 3 AZs",
         "evidence": [
-          "18ca4711bc862980"
+          "30b995cf9e9281e1"
         ],
         "blast_radius": "orders go down",
         "remediation": "enable it"

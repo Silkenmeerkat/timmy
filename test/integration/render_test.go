@@ -68,7 +68,7 @@ func scanBadPlan(t *testing.T) *contracts.FactIndex {
 
 func renderFinding(t *testing.T, ix *contracts.FactIndex, meta contracts.CheckMeta, addr, factKey, detail string) contracts.Finding {
 	t.Helper()
-	ev, ok := ix.Value(addr, factKey)
+	ev, ok := factByIDKey(ix, addr, factKey)
 	if !ok {
 		t.Fatalf("scout produced no %s fact for %s", factKey, addr)
 	}

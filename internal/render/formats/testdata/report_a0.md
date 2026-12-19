@@ -42,7 +42,7 @@ Scan `scan-0001`, generated 2026-12-18T09:30:00Z, level 0, attitude 0, 42 facts.
 
 Drafts are files only. Nothing has been run.
 
-- `exp-1.json`: rds:failover on staging (aws\_fis), for finding `6ec519170186b949`
+- `exp-1.json`: rds:failover on staging (aws\_fis), for finding `a4fd8204efc4e780`
   - Hypothesis: Failover completes in 120s.
 
 ## Grudges

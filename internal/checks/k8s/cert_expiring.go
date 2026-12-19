@@ -32,7 +32,7 @@ func NewCertExpiring(clock contracts.Clock) check.Check {
 		now := clock.Now()
 		var out findings
 		for _, res := range ix.ByKind(kindCertificate) {
-			fact, ok := ix.Value(res.ID, "certificate.not_after")
+			fact, ok := ix.Value(res, "certificate.not_after")
 			if !ok {
 				continue
 			}

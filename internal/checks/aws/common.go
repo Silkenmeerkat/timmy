@@ -54,7 +54,7 @@ func rdsKinds() []string { return []string{"rds.db_instance", "rds.db_cluster"} 
 // ok=false when the Fact is absent, null or not of the wanted type.
 
 func boolOf(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (contracts.Fact, bool, bool) {
-	f, ok := ix.Value(res.ID, key)
+	f, ok := ix.Value(res, key)
 	if !ok {
 		return f, false, false
 	}
@@ -63,7 +63,7 @@ func boolOf(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (con
 }
 
 func intOf(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (contracts.Fact, int64, bool) {
-	f, ok := ix.Value(res.ID, key)
+	f, ok := ix.Value(res, key)
 	if !ok {
 		return f, 0, false
 	}
@@ -72,7 +72,7 @@ func intOf(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (cont
 }
 
 func strOf(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (contracts.Fact, string, bool) {
-	f, ok := ix.Value(res.ID, key)
+	f, ok := ix.Value(res, key)
 	if !ok {
 		return f, "", false
 	}
@@ -81,7 +81,7 @@ func strOf(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (cont
 }
 
 func listOf(ix *contracts.FactIndex, res contracts.ResourceRef, key string) (contracts.Fact, []string, bool) {
-	f, ok := ix.Value(res.ID, key)
+	f, ok := ix.Value(res, key)
 	if !ok {
 		return f, nil, false
 	}

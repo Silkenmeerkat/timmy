@@ -25,7 +25,7 @@ func init() { check.Register(check.Func({{.Camel}}Meta, {{.Camel}})) }
 func {{.Camel}}(facts *contracts.FactIndex) ([]contracts.Finding, error) {
 	var findings []contracts.Finding
 	for _, res := range facts.ByKind({{printf "%q" .Kind}}) {
-		fact, ok := facts.Value(res.ID, {{printf "%q" .FactKey}})
+		fact, ok := facts.Value(res, {{printf "%q" .FactKey}})
 		if !ok {
 			continue // no evidence, no finding
 		}
@@ -76,7 +76,7 @@ func Test{{.Pascal}}(t *testing.T) {
 				t.Fatalf("findings = %d, want %d", len(got), tt.wantFindings)
 			}
 			for _, f := range got {
-				if len(f.Evidence) != 1 || f.Evidence[0] != contracts.FactID(res.ID, {{printf "%q" .FactKey}}) {
+				if len(f.Evidence) != 1 || f.Evidence[0] != contracts.FactID(res, {{printf "%q" .FactKey}}) {
 					t.Errorf("Evidence = %v, want the fact it read", f.Evidence)
 				}
 			}

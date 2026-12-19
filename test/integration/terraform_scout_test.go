@@ -55,7 +55,7 @@ func scanTerraform(t *testing.T, files ...string) (*contracts.FactIndex, error) 
 
 func mustFact(t *testing.T, ix *contracts.FactIndex, id, key string) contracts.Fact {
 	t.Helper()
-	f, ok := ix.Value(id, key)
+	f, ok := factByIDKey(ix, id, key)
 	if !ok {
 		t.Fatalf("no fact %s %s", id, key)
 	}

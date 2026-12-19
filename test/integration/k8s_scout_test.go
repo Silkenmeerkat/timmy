@@ -41,7 +41,7 @@ func scanK8s(t *testing.T, k *k3sCluster, envs map[string]config.Environment) (*
 
 func wantValue(t *testing.T, ix *contracts.FactIndex, id, key string, want any) {
 	t.Helper()
-	f, ok := ix.Value(id, key)
+	f, ok := factByIDKey(ix, id, key)
 	if !ok {
 		t.Errorf("%s: no fact %q", id, key)
 		return
@@ -102,7 +102,7 @@ func TestK8sScoutAgainstK3s(t *testing.T) {
 	})
 
 	t.Run("environment comes from the configured context", func(t *testing.T) {
-		f, _ := ix.Value("shop/web", "workload.replicas")
+		f, _ := factByIDKey(ix, "shop/web", "workload.replicas")
 		if f.Resource.Environment != "production" || f.Resource.Account != k.context {
 			t.Errorf("resource = %+v, want environment production and account %q", f.Resource, k.context)
 		}
