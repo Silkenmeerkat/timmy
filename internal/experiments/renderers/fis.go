@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/Silkenmeerkat/timmy/internal/experiments"
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
@@ -117,18 +118,12 @@ func FIS(req contracts.ExperimentRequest, a experiments.Action) (string, error) 
 		account = fisAccountFallback
 	}
 	tgt := fisTarget{ResourceType: spec.resourceType, SelectionMode: fmt.Sprintf("COUNT(%d)", req.MaxTargets)}
-	if len(first.Tags) > 0 {
-		tgt.ResourceTags = first.Tags
-	} else {
-		for _, t := range req.Targets {
-			tgt.ResourceArns = append(tgt.ResourceArns, t.ID)
-		}
-	}
+	note := selectTargets(&tgt, req.Targets)
 	if spec.filters != nil {
 		tgt.Filters = spec.filters(a)
 	}
 	params := spec.params(a, isoDuration(req.DurationS))
-	desc := fmt.Sprintf("Timmy draft: %s on %s (finding %s). Hypothesis: %s", a.ID, first.ID, req.FindingID, req.Hypothesis)
+	desc := fmt.Sprintf("Timmy draft: %s on %s (finding %s).%s Hypothesis: %s", a.ID, first.ID, req.FindingID, note, req.Hypothesis)
 	if r := []rune(desc); len(r) > fisMaxDescription {
 		desc = string(r[:fisMaxDescription])
 	}
@@ -150,6 +145,37 @@ func FIS(req contracts.ExperimentRequest, a experiments.Action) (string, error) 
 	}
 	b, _ := json.MarshalIndent(tpl, "", "  ") // plain structs of strings cannot fail to marshal
 	return string(b) + "\n", nil
+}
+
+// selectTargets says which resources the experiment hits: a Terraform address
+// is not an ARN, and a planned resource's tags say nothing about what is
+// deployed, so it leaves an ARN placeholder for the operator and returns a note
+// for the description; otherwise targets are tag-based when tagged, else listed
+// by ARN.
+func selectTargets(tgt *fisTarget, targets []contracts.ResourceRef) (note string) {
+	first := targets[0]
+	if first.Provider == contracts.ProviderTerraform {
+		placeholder := arnPlaceholder(first.ID)
+		tgt.ResourceArns = []string{placeholder}
+		return fmt.Sprintf(" The target is a Terraform address, not an ARN: replace %s with the deployed resource's ARN.", placeholder)
+	}
+	if len(first.Tags) > 0 {
+		tgt.ResourceTags = first.Tags
+		return ""
+	}
+	for _, t := range targets {
+		tgt.ResourceArns = append(tgt.ResourceArns, t.ID)
+	}
+	return ""
+}
+
+// arnPlaceholder turns a Terraform address into REPLACE_ME_ARN_FOR_<ADDRESS>,
+// keeping letters and digits and joining the rest with single underscores.
+func arnPlaceholder(address string) string {
+	parts := strings.FieldsFunc(strings.ToUpper(address), func(r rune) bool {
+		return (r < 'A' || r > 'Z') && (r < '0' || r > '9')
+	})
+	return "REPLACE_ME_ARN_FOR_" + strings.Join(parts, "_")
 }
 
 // isoDuration formats seconds as an ISO 8601 duration: whole minutes as PTnM,

@@ -34,6 +34,7 @@ func newEnv(t *testing.T, level contracts.Level) *env {
 	dir := t.TempDir()
 	cfg := config.Default()
 	cfg.Level = level
+	cfg.Environments = map[string]config.Environment{"staging": {}}
 	cfg.Outputs.OutDir = filepath.Join(dir, "report")
 	f, facts := fixture(t, rdsResource(), "rds.failover")
 	e := &env{t: t, dir: dir, out: &bytes.Buffer{}, rec: &audit.Recorder{}, finding: f}

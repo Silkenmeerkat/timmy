@@ -33,6 +33,9 @@ type emitter struct {
 	out     func(contracts.Fact)
 	account string
 	region  string
+	// alarms is the CloudWatch alarm listing of this region; nil until a
+	// complete listing succeeded, so a denied one never reads as "no alarms".
+	alarms *alarmIndex
 }
 
 // ref builds the ResourceRef for a resource. The environment comes from the

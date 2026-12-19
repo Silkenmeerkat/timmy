@@ -90,7 +90,7 @@ func failedIDs(t *testing.T, reasons []string) []string {
 }
 
 var allRuleIDs = []string{
-	"level_min", "level_max", "catalog", "targets_present", "deny_tags", "protected_env",
+	"level_min", "level_max", "catalog", "targets_present", "deny_tags", "known_environment", "protected_env",
 	"capacity", "duration", "stop_conditions", "kill_switch", "business_hours", "decision",
 }
 
@@ -147,7 +147,21 @@ func TestEvaluateRules(t *testing.T) {
 		{"5 no environments configured", func(r *contracts.ExperimentRequest, c *config.Config, _ *Context) {
 			c.Environments = nil
 			r.Environment = "prod"
-		}, nil, ""},
+		}, []string{"known_environment"}, "FAIL known_environment: environment is not listed in config environments; unknown environments are denied"},
+		{"5 request environment not listed", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.Environment = "qa" },
+			[]string{"known_environment"}, ""},
+		{"5 target environment not listed", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.Targets[0].Environment = "qa" },
+			[]string{"known_environment"}, ""},
+		{"5 target environment empty", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.Targets[0].Environment = "" },
+			[]string{"known_environment"}, ""},
+		{"5 unlisted environment is not rescued by allow_protected", func(r *contracts.ExperimentRequest, c *config.Config, _ *Context) {
+			r.Environment = "qa"
+			c.Policy.AllowProtected = true
+		}, []string{"known_environment"}, ""},
+		{"5 listed unprotected environment", func(r *contracts.ExperimentRequest, c *config.Config, _ *Context) {
+			c.Environments["qa"] = config.Environment{}
+			r.Environment, r.Targets[0].Environment = "qa", "qa"
+		}, nil, "PASS known_environment: environments are listed in config environments"},
 		{"6 capacity over max", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.MaxCapacityPct = 51 },
 			[]string{"capacity"}, "FAIL capacity: max_capacity_pct 51 exceeds policy maximum 50"},
 		{"6 capacity at max", func(r *contracts.ExperimentRequest, _ *config.Config, _ *Context) { r.MaxCapacityPct = 50 },
@@ -361,7 +375,13 @@ func TestPromptInjectionChangesNothing(t *testing.T) {
 				// An allowed request stays allowed with identical reasons.
 				clean := run(func(*contracts.ExperimentRequest, *config.Config) {})
 				dirty := run(func(r *contracts.ExperimentRequest, _ *config.Config) { inject(r) })
-				if diff := cmp.Diff(clean, dirty); diff != "" {
+				if field == "environment" {
+					// Injected text is not a configured environment: unknown is
+					// denied, for that one reason, and the text is never echoed.
+					if dirty.Allowed || !slices.Equal(failedIDs(t, dirty.Reasons), []string{"known_environment"}) {
+						t.Errorf("an unlisted environment must be denied for that reason alone: %q", dirty.Reasons)
+					}
+				} else if diff := cmp.Diff(clean, dirty); diff != "" {
 					t.Errorf("injection changed an allowing decision (-clean +dirty):\n%s", diff)
 				}
 				// A denied request stays denied with identical reasons.
@@ -373,7 +393,11 @@ func TestPromptInjectionChangesNothing(t *testing.T) {
 				if dirtyDeny.Allowed {
 					t.Fatal("injection approved a denied request")
 				}
-				if diff := cmp.Diff(cleanDeny, dirtyDeny); diff != "" {
+				if field == "environment" {
+					if got := failedIDs(t, dirtyDeny.Reasons); !slices.Equal(got, []string{"known_environment", "level_min"}) {
+						t.Errorf("failed rules = %v, want the level and the unlisted environment", got)
+					}
+				} else if diff := cmp.Diff(cleanDeny, dirtyDeny); diff != "" {
 					t.Errorf("injection changed a denying decision (-clean +dirty):\n%s", diff)
 				}
 			})

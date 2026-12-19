@@ -33,14 +33,14 @@ func (l latestTimes) note(id string, t *time.Time) {
 
 // rdsView is what instances and clusters have in common.
 type rdsView struct {
-	kind, id, dbID, source, snapSource string
-	tags                               map[string]string
-	multiAZ, deletionProtection        bool
-	storageEncrypted                   bool
-	retention                          int32
-	engine                             string
-	restorable                         *time.Time
-	replicas                           int
+	kind, id, dbID, alarmDim, source, snapSource string
+	tags                                         map[string]string
+	multiAZ, deletionProtection                  bool
+	storageEncrypted                             bool
+	retention                                    int32
+	engine                                       string
+	restorable                                   *time.Time
+	replicas                                     int
 }
 
 func collectRDS(ctx context.Context, api rdsAPI, e *emitter) error {
@@ -68,7 +68,7 @@ func rdsInstances(ctx context.Context, api rdsAPI, e *emitter) error {
 		}
 		for _, d := range out.DBInstances {
 			emitRDS(e, snaps, rdsView{
-				kind: "rds.db_instance", id: awssdk.ToString(d.DBInstanceArn), dbID: awssdk.ToString(d.DBInstanceIdentifier),
+				kind: "rds.db_instance", alarmDim: "DBInstanceIdentifier", id: awssdk.ToString(d.DBInstanceArn), dbID: awssdk.ToString(d.DBInstanceIdentifier),
 				source: "aws:rds:DescribeDBInstances", snapSource: "aws:rds:DescribeDBSnapshots", tags: rdsTags(d.TagList),
 				multiAZ: awssdk.ToBool(d.MultiAZ), deletionProtection: awssdk.ToBool(d.DeletionProtection),
 				storageEncrypted: awssdk.ToBool(d.StorageEncrypted), retention: awssdk.ToInt32(d.BackupRetentionPeriod),
@@ -93,7 +93,7 @@ func rdsClusters(ctx context.Context, api rdsAPI, e *emitter) error {
 		}
 		for _, c := range out.DBClusters {
 			emitRDS(e, snaps, rdsView{
-				kind: "rds.db_cluster", id: awssdk.ToString(c.DBClusterArn), dbID: awssdk.ToString(c.DBClusterIdentifier),
+				kind: "rds.db_cluster", alarmDim: "DBClusterIdentifier", id: awssdk.ToString(c.DBClusterArn), dbID: awssdk.ToString(c.DBClusterIdentifier),
 				source: "aws:rds:DescribeDBClusters", snapSource: "aws:rds:DescribeDBClusterSnapshots", tags: rdsTags(c.TagList),
 				multiAZ: awssdk.ToBool(c.MultiAZ), deletionProtection: awssdk.ToBool(c.DeletionProtection),
 				storageEncrypted: awssdk.ToBool(c.StorageEncrypted), retention: awssdk.ToInt32(c.BackupRetentionPeriod),
@@ -161,6 +161,7 @@ func emitRDS(e *emitter, snaps latestTimes, v rdsView) {
 	e.fact(r, "storage_encrypted", v.storageEncrypted, v.source)
 	e.fact(r, "engine", v.engine, v.source)
 	e.fact(r, "latest_restorable_time", restorable, v.source)
+	e.alarmCount(r, v.alarmDim, v.dbID, "")
 	if snaps.known {
 		var latest any
 		if t, ok := snaps.at[v.dbID]; ok {

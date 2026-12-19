@@ -56,8 +56,8 @@ func s3Public(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, bool) {
 		evidence: evidence,
 		detail:   fmt.Sprintf("Bucket %s does not enforce Block Public Access setting(s): %s.", shortName(res.ID), strings.Join(open, ", ")),
 		blast:    "Objects in this bucket can be made readable by anyone on the internet through an ACL or bucket policy.",
-		remediation: fmt.Sprintf("Block all public access:\n\nresource \"aws_s3_bucket_public_access_block\" \"main\" {\n  bucket                  = %q\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}",
-			shortName(res.ID)),
+		remediation: fmt.Sprintf("Block all public access:\n\nresource \"aws_s3_bucket_public_access_block\" \"main\" {\n  bucket                  = %s\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}",
+			bucketRef(res)),
 	}, true
 }
 

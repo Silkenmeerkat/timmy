@@ -14,6 +14,6 @@ func TestRDSSingleAZ(t *testing.T) {
 		{"unknown", map[string]any{"engine": "mysql"}, nil, "", nil},
 		{"wrong type", map[string]any{k: "false"}, nil, "", nil},
 	}
-	runRows(t, "aws.rds.single_az", "rds.db_instance", contracts.SeverityHigh, "ec2.az_outage_sim", rows)
-	runRows(t, "aws.rds.single_az", "rds.db_cluster", contracts.SeverityHigh, "ec2.az_outage_sim", rows[:1])
+	runRows(t, "aws.rds.single_az", "rds.db_instance", contracts.SeverityHigh, "", rows)
+	runRows(t, "aws.rds.single_az", "rds.db_cluster", contracts.SeverityHigh, "", rows[:1])
 }

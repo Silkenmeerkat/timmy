@@ -33,6 +33,7 @@ func rdsBackupRetention(ix *contracts.FactIndex, res contracts.ResourceRef) (hit
 		blast:    "Data damaged or deleted more than a few days ago cannot be restored from backup.",
 		remediation: fmt.Sprintf("Raise the backup retention period to at least %d days:\n\nresource %q %q {\n  # ...\n  backup_retention_period = %d\n}",
 			minRetentionDays, rdsTerraformType(res.Kind), "main", minRetentionDays),
+		terraform: atAddress(res, fmt.Sprintf("backup_retention_period = %d", minRetentionDays)),
 	}, true
 }
 

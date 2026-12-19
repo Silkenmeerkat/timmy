@@ -128,3 +128,16 @@ func TestTerraformScoutReportsBrokenFilesButKeepsGoodOnes(t *testing.T) {
 		t.Error("facts from the readable file were lost")
 	}
 }
+
+func TestTerraformScoutResolvesEnvironmentFromEnvTag(t *testing.T) {
+	ix, err := scanTerraform(t, "plan_bad.json", "state_bad.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := mustFact(t, ix, "aws_db_instance.main", "engine").Resource.Environment; got != "prod" {
+		t.Errorf("env of tagged instance = %q, want prod", got)
+	}
+	if got := mustFact(t, ix, "aws_db_instance.legacy", "engine").Resource.Environment; got != "" {
+		t.Errorf("env of untagged instance = %q, want empty", got)
+	}
+}

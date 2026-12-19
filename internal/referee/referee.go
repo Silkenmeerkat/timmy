@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -163,9 +164,10 @@ func buildInput(req contracts.ExperimentRequest, cfg config.Config, rctx Context
 	for a := range rctx.Catalog {
 		catalog = append(catalog, a)
 	}
-	protected := []any{}
-	for name, env := range cfg.Environments {
-		if env.Protected {
+	known, protected := []any{}, []any{}
+	for _, name := range slices.Sorted(maps.Keys(cfg.Environments)) {
+		known = append(known, name)
+		if cfg.Environments[name].Protected {
 			protected = append(protected, name)
 		}
 	}
@@ -191,6 +193,7 @@ func buildInput(req contracts.ExperimentRequest, cfg config.Config, rctx Context
 			"business_hours_only": cfg.Policy.BusinessHoursOnly,
 			"allow_protected":     cfg.Policy.AllowProtected,
 		},
+		"known_environments":     known,
 		"protected_environments": protected,
 		"kill_switch":            map[string]any{"grounded": rctx.KillSwitch.Grounded},
 		"now":                    map[string]any{"weekday": int(rctx.Now.Weekday()), "hour": rctx.Now.Hour()},

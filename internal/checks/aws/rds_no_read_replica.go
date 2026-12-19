@@ -40,5 +40,7 @@ func rdsNoReadReplica(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, 
 		blast:    "All reads hit the primary, and losing the primary leaves no replica to promote.",
 		remediation: fmt.Sprintf("Add a read replica:\n\nresource \"aws_db_instance\" \"replica\" {\n  identifier          = \"%s-replica\"\n  replicate_source_db = %q\n  instance_class      = \"db.t3.medium\"\n}",
 			shortName(res.ID), shortName(res.ID)),
+		terraform: fmt.Sprintf("resource \"aws_db_instance\" \"replica\" {\n  identifier          = \"%s-replica\"\n  replicate_source_db = %s.identifier\n  instance_class      = \"db.t3.medium\"\n}",
+			res.ID[strings.LastIndex(res.ID, ".")+1:], res.ID),
 	}, true
 }

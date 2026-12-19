@@ -37,6 +37,8 @@ func collectASG(ctx context.Context, api asgAPI, e *emitter) error {
 			e.fact(r, "desired", awssdk.ToInt32(g.DesiredCapacity), src)
 			e.fact(r, "azs", g.AvailabilityZones, src)
 			e.fact(r, "health_check_type", awssdk.ToString(g.HealthCheckType), src)
+			e.fact(r, "load_balancer.attached", len(g.TargetGroupARNs) > 0 || len(g.LoadBalancerNames) > 0, src)
+			e.alarmCount(r, "AutoScalingGroupName", awssdk.ToString(g.AutoScalingGroupName), "")
 		}
 	}
 	return nil

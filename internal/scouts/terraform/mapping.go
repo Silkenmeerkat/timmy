@@ -82,14 +82,19 @@ func (d *document) observations(file string) []observation {
 		var b builder
 		kind := m(c, r, &b)
 		b.facts = append(b.facts, keyValue{keyTerraformSrc, sourceHint(d.kind, file, r)})
+		tags := r.tags()
 		out = append(out, observation{
-			ref:    contracts.ResourceRef{Provider: contracts.ProviderTerraform, Kind: kind, ID: r.Address, Tags: r.tags()},
+			ref:    contracts.ResourceRef{Provider: contracts.ProviderTerraform, Kind: kind, ID: r.Address, Environment: tags[envTag], Tags: tags},
 			source: sourcePrefix + d.kind + ":" + r.Type,
 			facts:  b.facts,
 		})
 	}
 	return out
 }
+
+// envTag is the resource tag that names an environment, as in the AWS scout.
+// Terraform resources carry no account to map, so the tag is all there is.
+const envTag = "env"
 
 // sourceHint is the tf.source value. terraform show -json carries no line
 // numbers, so the hint is the file plus the resource's address and module.

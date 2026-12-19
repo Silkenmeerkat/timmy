@@ -104,3 +104,13 @@ func TestIAMDeniedAndError(t *testing.T) {
 		t.Errorf("want boom, got %v", err)
 	}
 }
+
+// failSecondPageCW serves one page of alarms, then fails.
+type failSecondPageCW struct{ first []types.MetricAlarm }
+
+func (f *failSecondPageCW) DescribeAlarms(_ context.Context, in *cloudwatch.DescribeAlarmsInput, _ ...func(*cloudwatch.Options)) (*cloudwatch.DescribeAlarmsOutput, error) {
+	if in.NextToken == nil {
+		return &cloudwatch.DescribeAlarmsOutput{MetricAlarms: f.first, NextToken: awssdk.String("2")}, nil
+	}
+	return nil, errors.New("page two failed")
+}

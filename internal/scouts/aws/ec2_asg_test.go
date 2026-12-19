@@ -34,7 +34,8 @@ func TestASGFacts(t *testing.T) {
 		{{
 			AutoScalingGroupARN: awssdk.String(asgWeb), MinSize: awssdk.Int32(2), MaxSize: awssdk.Int32(6), DesiredCapacity: awssdk.Int32(3),
 			AvailabilityZones: []string{"eu-west-1a", "eu-west-1b"}, HealthCheckType: awssdk.String("ELB"),
-			Tags: []astypes.TagDescription{{Key: awssdk.String("env"), Value: awssdk.String("prod")}},
+			TargetGroupARNs: []string{"arn:tg/web"},
+			Tags:            []astypes.TagDescription{{Key: awssdk.String("env"), Value: awssdk.String("prod")}},
 		}},
 		{{
 			AutoScalingGroupARN: awssdk.String(asgOne), MinSize: awssdk.Int32(1), MaxSize: awssdk.Int32(1), DesiredCapacity: awssdk.Int32(1),
@@ -48,9 +49,9 @@ func TestASGFacts(t *testing.T) {
 	a, b := "ec2.autoscaling_group|"+asgWeb+"|", "ec2.autoscaling_group|"+asgOne+"|"
 	h.assertFacts(t, map[string]any{
 		a + "min_size": float64(2), a + "max_size": float64(6), a + "desired": float64(3),
-		a + "azs": []any{"eu-west-1a", "eu-west-1b"}, a + "health_check_type": "ELB",
+		a + "azs": []any{"eu-west-1a", "eu-west-1b"}, a + "health_check_type": "ELB", a + "load_balancer.attached": true,
 		b + "min_size": float64(1), b + "max_size": float64(1), b + "desired": float64(1),
-		b + "azs": []any{"eu-west-1a"}, b + "health_check_type": "EC2",
+		b + "azs": []any{"eu-west-1a"}, b + "health_check_type": "EC2", b + "load_balancer.attached": false,
 	})
 	if h.facts[0].Resource.Environment != "prod" || h.facts[0].Source != "aws:autoscaling:DescribeAutoScalingGroups" {
 		t.Errorf("env/source wrong: %+v", h.facts[0])

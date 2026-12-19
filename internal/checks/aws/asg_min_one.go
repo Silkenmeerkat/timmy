@@ -29,5 +29,6 @@ func asgMinOne(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, bool) {
 		blast:    "Losing or replacing the last instance leaves the service with no capacity until a new one is healthy.",
 		remediation: fmt.Sprintf("Raise the minimum:\n\nresource \"aws_autoscaling_group\" \"main\" {\n  name     = %q\n  min_size = 2\n}",
 			shortName(res.ID)),
+		terraform: atAddress(res, "min_size = 2"),
 	}, true
 }

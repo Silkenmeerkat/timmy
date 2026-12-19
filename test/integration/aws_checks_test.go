@@ -101,7 +101,8 @@ func seedNeglected(t *testing.T, ac awssdk.Config) {
 		AutoScalingGroupName: awssdk.String("web"), LaunchConfigurationName: awssdk.String("lc"),
 		MinSize: awssdk.Int32(1), MaxSize: awssdk.Int32(2), DesiredCapacity: awssdk.Int32(1),
 		AvailabilityZones: []string{"us-east-1a"}, HealthCheckType: awssdk.String("EC2"),
-		Tags: []astypes.Tag{{Key: awssdk.String("env"), Value: awssdk.String("prod")}},
+		LoadBalancerNames: []string{"classic"},
+		Tags:              []astypes.Tag{{Key: awssdk.String("env"), Value: awssdk.String("prod")}},
 	})
 	must(t, "asg", err)
 
@@ -136,10 +137,9 @@ func seedNeglected(t *testing.T, ac awssdk.Config) {
 }
 
 // wantNeglected is how many findings of each check the neglected account yields.
-// Absent from it, by design of the scout and moto: aws.acm.expiring (moto issues
-// no expiry date for an unvalidated certificate), aws.asg.ec2_health_only (the
-// scout does not emit load_balancer.attached yet), aws.iam.root_keys (moto has no
-// root keys to create) and aws.rds.* checks that need a cluster.
+// Absent from it, by design of moto: aws.acm.expiring (moto issues no expiry date
+// for an unvalidated certificate), aws.iam.root_keys (moto has no root keys to
+// create) and aws.rds.* checks that need a cluster.
 var wantNeglected = map[string]int{
 	"aws.rds.backup_retention":       1,
 	"aws.rds.pitr_disabled":          1,
@@ -152,6 +152,7 @@ var wantNeglected = map[string]int{
 	"aws.s3.no_lifecycle":            1,
 	"aws.asg.min_one":                1,
 	"aws.asg.single_az":              1,
+	"aws.asg.ec2_health_only":        1,
 	"aws.elasticache.no_failover":    1,
 	"aws.vpc.single_nat":             1,
 	"aws.route53.no_health_check":    2,

@@ -1,5 +1,7 @@
 package terraform
 
+import "slices"
+
 // Attribute accessors. They tolerate the shapes terraform show -json emits:
 // absent and null attributes read as the zero value, and attributes that are
 // unknown until apply are reported by unk.
@@ -8,6 +10,17 @@ package terraform
 // resource that does not exist) has no unknowns.
 func (r *resource) unk(attr string) bool {
 	return r != nil && r.Unknown[attr] == true
+}
+
+// unkAny reports whether attr, or any element of it, is unknown until apply.
+func (r *resource) unkAny(attr string) bool {
+	switch v := r.Unknown[attr].(type) {
+	case bool:
+		return v
+	case []any:
+		return slices.Contains(v, any(true))
+	}
+	return false
 }
 
 // str returns attr as a string, or "".
