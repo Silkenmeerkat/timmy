@@ -73,7 +73,7 @@ func (panickyCheck) Meta() contracts.CheckMeta {
 func (panickyCheck) Run(*contracts.FactIndex) ([]contracts.Finding, error) { panic("boom") }
 
 // dbFact is the multi_az fact of a database; healthy databases have multi_az true.
-func dbFact(t *testing.T, p contracts.Provider, id string, multiAZ bool, env string) contracts.Fact {
+func dbFact(t testing.TB, p contracts.Provider, id string, multiAZ bool, env string) contracts.Fact {
 	t.Helper()
 	r := contracts.ResourceRef{Provider: p, Kind: "rds.db_instance", ID: id, Environment: env, Account: "123456789012"}
 	f, err := contracts.NewFact(r, "multi_az", multiAZ, "test", t0)
@@ -85,12 +85,12 @@ func dbFact(t *testing.T, p contracts.Provider, id string, multiAZ bool, env str
 
 // world is a scan setup with scripted scouts.
 type world struct {
-	t      *testing.T
+	t      testing.TB
 	in     Inputs
 	scouts map[string]*fakeScout
 }
 
-func newWorld(t *testing.T) *world {
+func newWorld(t testing.TB) *world {
 	t.Helper()
 	cfg := config.Default()
 	cfg.LLM.Enabled = false
