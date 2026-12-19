@@ -357,3 +357,49 @@ func TestSARIFAcceptsFirstLine(t *testing.T) {
 		}
 	}
 }
+
+func TestRegisteredSARIFTakesLocationsFromTheReportFacts(t *testing.T) {
+	r, ok := render.Lookup("sarif")
+	if !ok {
+		t.Fatal("sarif is not registered")
+	}
+	report := sampleReport(t, 0)
+	report.Facts = sampleFacts(t).All()
+	var buf testBuffer
+	if err := r.Render(&buf, report); err != nil {
+		t.Fatal(err)
+	}
+	physical := 0
+	for _, res := range decodeSARIF(t, buf.Bytes()).Runs[0].Results {
+		for _, l := range res.Locations {
+			if l.Physical != nil {
+				physical++
+			}
+		}
+	}
+	if physical == 0 {
+		t.Fatal("the registered renderer ignored Report.Facts: no physical locations")
+	}
+	without := sampleReport(t, 0)
+	buf = testBuffer{}
+	if err := r.Render(&buf, without); err != nil {
+		t.Fatal(err)
+	}
+	for _, res := range decodeSARIF(t, buf.Bytes()).Runs[0].Results {
+		for _, l := range res.Locations {
+			if l.Physical != nil {
+				t.Fatalf("physical location without facts: %+v", l)
+			}
+		}
+	}
+}
+
+func TestReportFactsAreOptionalInJSON(t *testing.T) {
+	var buf testBuffer
+	if err := JSON().Render(&buf, sampleReport(t, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(buf.Bytes()), `"facts"`) {
+		t.Error("a report without facts must not emit a facts key")
+	}
+}
