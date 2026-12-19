@@ -40,9 +40,9 @@ func (f fakeScout) Collect(ctx context.Context, emit func(contracts.Fact)) error
 	return f.err
 }
 
-func factOf(t *testing.T, p contracts.Provider, kind, id, key string, v any) contracts.Fact {
+func factOf(t *testing.T, p contracts.Provider, kind, id string, v any) contracts.Fact {
 	t.Helper()
-	f, err := contracts.NewFact(contracts.ResourceRef{Provider: p, Kind: kind, ID: id}, key, v, "test", t0)
+	f, err := contracts.NewFact(contracts.ResourceRef{Provider: p, Kind: kind, ID: id}, "k", v, "test", t0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,9 +70,9 @@ func ids(facts []contracts.Fact) []string {
 }
 
 func TestCollectMergesFactsAndReportsWhichProvidersRan(t *testing.T) {
-	a := factOf(t, contracts.ProviderAWS, "rds.db_instance", "db1", "k", 1)
-	b := factOf(t, contracts.ProviderAWS, "rds.db_instance", "db2", "k", 2)
-	k := factOf(t, contracts.ProviderK8s, "apps/v1/Deployment", "ns/web", "k", 3)
+	a := factOf(t, contracts.ProviderAWS, "rds.db_instance", "db1", 1)
+	b := factOf(t, contracts.ProviderAWS, "rds.db_instance", "db2", 2)
+	k := factOf(t, contracts.ProviderK8s, "apps/v1/Deployment", "ns/web", 3)
 	got, err := collect(context.Background(), config.Default(), []string{"aws", "k8s"},
 		lookupOf(fakeScout{name: "aws", facts: []contracts.Fact{a, b}}, fakeScout{name: "k8s", facts: []contracts.Fact{k}}), scout.Env{})
 	if err != nil {
@@ -115,8 +115,8 @@ func TestCollectRunsScoutsInParallel(t *testing.T) {
 			}
 		}
 	}
-	a := factOf(t, contracts.ProviderAWS, "rds.db_instance", "db1", "k", 1)
-	k := factOf(t, contracts.ProviderK8s, "apps/v1/Deployment", "ns/web", "k", 3)
+	a := factOf(t, contracts.ProviderAWS, "rds.db_instance", "db1", 1)
+	k := factOf(t, contracts.ProviderK8s, "apps/v1/Deployment", "ns/web", 3)
 	begin := time.Now()
 	got, err := collect(context.Background(), config.Default(), []string{"aws", "k8s"},
 		lookupOf(fakeScout{name: "aws", facts: []contracts.Fact{a}, run: meet("aws", "k8s")}, fakeScout{name: "k8s", facts: []contracts.Fact{k}, run: meet("k8s", "aws")}), scout.Env{})
@@ -129,8 +129,8 @@ func TestCollectRunsScoutsInParallel(t *testing.T) {
 }
 
 func TestCollectKeepsFactsOfAFailedScoutButDoesNotCountItAsRun(t *testing.T) {
-	a := factOf(t, contracts.ProviderAWS, "rds.db_instance", "db1", "k", 1)
-	tf := factOf(t, contracts.ProviderTerraform, "rds.db_instance", "aws_db_instance.x", "k", 1)
+	a := factOf(t, contracts.ProviderAWS, "rds.db_instance", "db1", 1)
+	tf := factOf(t, contracts.ProviderTerraform, "rds.db_instance", "aws_db_instance.x", 1)
 	got, err := collect(context.Background(), config.Default(), []string{"aws", "terraform"},
 		lookupOf(fakeScout{name: "aws", facts: []contracts.Fact{a}, err: errors.New("AccessDenied: rds:DescribeDBInstances")}, fakeScout{name: "terraform", facts: []contracts.Fact{tf}}), scout.Env{})
 	if err != nil {

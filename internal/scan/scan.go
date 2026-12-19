@@ -150,7 +150,7 @@ func Run(ctx context.Context, in Inputs, opts Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	a := auditor{sink: store, clock: in.Clock, actor: in.Actor}
 
 	got, err := collect(ctx, cfg, names, env.Scouts, scout.Env{Clock: in.Clock, Audit: store})
@@ -244,7 +244,7 @@ func Rerender(ctx context.Context, in Inputs, opts ReportOptions) (Result, error
 	if err != nil {
 		return Result{}, err
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	var res Result
 	return res, present(ctx, store, cfg, &res)
 }

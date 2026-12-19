@@ -34,7 +34,7 @@ func openStore(t *testing.T) *memory.Store {
 // findingOn builds a finding of check on resource id, citing a fresh fact.
 func findingOn(t *testing.T, p contracts.Provider, check, id string, sev contracts.Severity) (contracts.Finding, contracts.Fact) {
 	t.Helper()
-	fact := factOf(t, p, "thing", id, "k", 1)
+	fact := factOf(t, p, "thing", id, 1)
 	meta := contracts.CheckMeta{ID: check, Title: "title of " + check, Provider: string(p), ResourceKinds: []string{"thing"}, DefaultSeverity: sev, Docs: "d"}
 	f, err := contracts.NewFinding(meta, fact.Resource, contracts.FindingInput{Detail: "detail", BlastRadius: "blast", Remediation: "fix", Evidence: []string{fact.ID}})
 	if err != nil {

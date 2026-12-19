@@ -161,14 +161,14 @@ func TestPartialScanDoesNotMarkOtherProvidersFindingsFixed(t *testing.T) {
 	p := newProject(t)
 	p.env = append(p.env, awsEnv()...)
 	p.config(0, noLLM+awsScoutConfig(endpoint)+"checks:\n  disabled: [aws.rds.restore_untested]\n")
-	plan := p.writePlan("plan.json", map[string]bool{"billing": false})
+	plan := p.writePlan(map[string]bool{"billing": false})
 	harness.WantCode(t, p.run("scan", "--plan", plan), 0)
 	open := p.openFindingResources()
 	if !contains(open, "billing") || !contains(open, "orders") {
 		t.Fatalf("both scouts should have findings: %v", open)
 	}
 
-	p.writePlan("plan.json", map[string]bool{"billing": true}) // fixed in Terraform
+	p.writePlan(map[string]bool{"billing": true}) // fixed in Terraform
 	r := p.run("scan", "--only", "terraform", "--plan", plan)
 	harness.WantCode(t, r, 0)
 	after := p.openFindingResources()

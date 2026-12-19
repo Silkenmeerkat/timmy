@@ -64,14 +64,14 @@ func TestScanTerraformPlanToSARIFWithPhysicalLocations(t *testing.T) {
 func TestScanTwiceMakesGrudgesAndMarksFixedFindings(t *testing.T) {
 	p := newProject(t)
 	p.config(0, synthetic)
-	plan := p.writePlan("plan.json", map[string]bool{"orders": false, "billing": false})
+	plan := p.writePlan(map[string]bool{"orders": false, "billing": false})
 	harness.WantCode(t, p.run("scan", "--plan", plan), 0)
 	first := p.report()
 	if len(first.Findings) != 2 || len(first.Grudges) != 0 {
 		t.Fatalf("first scan: %d findings, %d grudges", len(first.Findings), len(first.Grudges))
 	}
 
-	p.writePlan("plan.json", map[string]bool{"orders": false, "billing": true}) // billing is fixed
+	p.writePlan(map[string]bool{"orders": false, "billing": true}) // billing is fixed
 	r := p.run("scan", "--plan", plan)
 	harness.WantCode(t, r, 0)
 	if !strings.Contains(r.Stdout, "Since last time: 0 new, 1 seen again, 1 fixed") {

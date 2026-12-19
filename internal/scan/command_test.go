@@ -64,11 +64,11 @@ func TestScanFlagsReachTheScan(t *testing.T) {
 	w := newWorld(t)
 	w.aws(dbFact(t, contracts.ProviderAWS, "db-a", false, "staging"))
 	plan := filepath.Join(t.TempDir(), "p.json")
-	out, _, err := w.cmdRun(scanCommand, "--only", "aws", "--attitude", "3", "--format", "json", "--plan", plan)
+	_, _, err := w.cmdRun(scanCommand, "--only", "aws", "--attitude", "3", "--format", "json", "--plan", plan)
 	if err == nil || cli.ExitCodeOf(err) != cli.ExitUsage {
 		t.Fatalf("--plan with --only aws must be a usage error, got %v", err)
 	}
-	out, _, err = w.cmdRun(scanCommand, "--only", "aws", "--attitude", "3", "--format", "json")
+	out, _, err := w.cmdRun(scanCommand, "--only", "aws", "--attitude", "3", "--format", "json")
 	if err != nil {
 		t.Fatal(err)
 	}

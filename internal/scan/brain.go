@@ -78,7 +78,7 @@ func (b *brain) ranker(ctx context.Context) (*rank.Ranker, *recorder, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	rng := rand.New(rand.NewSource(b.clock.Now().UnixNano()))
+	rng := rand.New(rand.NewSource(b.clock.Now().UnixNano())) //nolint:gosec // model sampling, not security; seeded from the injected clock
 	chooser := router.NewThompson(b.cfg.LLM.Models, b.cfg.LLM.Router, rng, b.store, quals)
 	emitter := validate.Emitter{Sink: b.sink, Clock: b.clock}
 	rec := &recorder{}

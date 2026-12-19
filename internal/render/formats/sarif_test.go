@@ -402,7 +402,7 @@ func TestReportFactsAreOptionalInJSON(t *testing.T) {
 	if err := JSON().Render(&buf, sampleReport(t, 0)); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(buf.Bytes()), `"facts"`) {
+	if strings.Contains(buf.String(), `"facts"`) {
 		t.Error("a report without facts must not emit a facts key")
 	}
 }

@@ -131,10 +131,10 @@ func (p *project) openFindingResources() []string {
 	return ids
 }
 
-// writePlan writes a minimal Terraform plan holding RDS instances: name -> multi_az.
-func (p *project) writePlan(name string, dbs map[string]bool) string {
+// writePlan writes plan.json, a minimal Terraform plan holding RDS instances: name -> multi_az.
+func (p *project) writePlan(dbs map[string]bool) string {
 	p.t.Helper()
-	return p.writePlanFile(name, planOf(dbs, "staging"))
+	return p.writePlanFile("plan.json", planOf(dbs, "staging"))
 }
 
 func (p *project) writePlanFile(name string, plan map[string]any) string {
