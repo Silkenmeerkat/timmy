@@ -103,6 +103,33 @@ func emitRecord(e *emitter, zone string, rr r53types.ResourceRecordSet) {
 	r := e.ref("route53.record", id, nil)
 	e.fact(r, "health_check.attached", rr.HealthCheckId != nil, "aws:route53:ListResourceRecordSets")
 	e.fact(r, "type", string(rr.Type), "aws:route53:ListResourceRecordSets")
+	e.fact(r, "routing_policy", routingPolicy(rr), "aws:route53:ListResourceRecordSets")
+}
+
+// routingPolicy names how Route 53 chooses between records of one name.
+func routingPolicy(rr r53types.ResourceRecordSet) string {
+	if rr.Failover != "" {
+		return "failover"
+	}
+	if rr.Weight != nil {
+		return "weighted"
+	}
+	if rr.Region != "" {
+		return "latency"
+	}
+	if rr.GeoLocation != nil {
+		return "geolocation"
+	}
+	if rr.GeoProximityLocation != nil {
+		return "geoproximity"
+	}
+	if rr.CidrRoutingConfig != nil {
+		return "ip-based"
+	}
+	if awssdk.ToBool(rr.MultiValueAnswer) {
+		return "multivalue"
+	}
+	return "simple"
 }
 
 func contains[T comparable](s []T, v T) bool {

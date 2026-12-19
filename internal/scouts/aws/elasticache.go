@@ -26,6 +26,7 @@ func collectElastiCache(ctx context.Context, api elasticacheAPI, e *emitter) err
 			e.fact(r, "num_nodes", len(g.MemberClusters), src)
 			e.fact(r, "automatic_failover", g.AutomaticFailover == types.AutomaticFailoverStatusEnabled || g.AutomaticFailover == types.AutomaticFailoverStatusEnabling, src)
 			e.fact(r, "multi_az", g.MultiAZ == types.MultiAZStatusEnabled, src)
+			e.alarmCount(r, "ReplicationGroupId", awssdk.ToString(g.ReplicationGroupId), "CacheClusterId")
 		}
 	}
 	return nil
