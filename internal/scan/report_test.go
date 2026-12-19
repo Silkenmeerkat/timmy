@@ -170,3 +170,15 @@ func TestLoadReportSurfacesStorageFailures(t *testing.T) {
 		t.Fatal("saving check errors on a closed store must fail")
 	}
 }
+
+func TestLoadReportOfACleanScanHasEmptyListsNotNull(t *testing.T) {
+	s := openStore(t)
+	record(t, s, nil, nil)
+	r, err := loadReport(context.Background(), s, config.Default(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Findings == nil || r.Stories == nil || r.Drafts == nil || r.Grudges == nil {
+		t.Fatalf("lists must be empty, not nil, so JSON consumers can iterate them: %+v", r)
+	}
+}
