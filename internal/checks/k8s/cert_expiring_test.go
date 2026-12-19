@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Silkenmeerkat/timmy/pkg/check"
 	"github.com/Silkenmeerkat/timmy/pkg/contracts"
 )
 
@@ -92,5 +93,26 @@ func TestCertExpiringRegisteredWithRealClock(t *testing.T) {
 	got := runCheck(t, mustCheck(t, "k8s.cert.expiring"), certIndex(t, "2020-01-01T00:00:00Z"))
 	if len(got) != 1 {
 		t.Fatalf("got %d findings", len(got))
+	}
+}
+
+func TestRegisteredCertExpiringFollowsTheClockItIsBoundTo(t *testing.T) {
+	registered, ok := check.Lookup("k8s.cert.expiring")
+	if !ok {
+		t.Fatal("k8s.cert.expiring is not registered")
+	}
+	aware, ok := registered.(check.ClockAware)
+	if !ok {
+		t.Fatal("the registered check must accept a clock")
+	}
+	ix := certIndex(t, testNow.Add(10*24*time.Hour).Format(time.RFC3339))
+
+	soon := runCheck(t, aware.WithClock(contracts.FixedClock(testNow)), ix)
+	if len(soon) != 1 {
+		t.Fatalf("expiring in 10 days at testNow: want 1 finding, got %d", len(soon))
+	}
+	longBefore := runCheck(t, aware.WithClock(contracts.FixedClock(testNow.Add(-90*24*time.Hour))), ix)
+	if len(longBefore) != 0 {
+		t.Fatalf("90 days earlier the certificate is far from expiry: want none, got %d", len(longBefore))
 	}
 }
