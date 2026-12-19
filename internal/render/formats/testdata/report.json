@@ -1,0 +1,171 @@
+{
+  "scan_id": "scan-0001",
+  "generated_at": "2026-12-18T09:30:00Z",
+  "level": 0,
+  "attitude": 2,
+  "fact_count": 42,
+  "findings": [
+    {
+      "id": "e68905f185cb6587",
+      "check_id": "tf.nat.single_gateway",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.nat_gateway",
+        "id": "aws_nat_gateway.a"
+      },
+      "severity": "low",
+      "title": "Single NAT gateway",
+      "detail": "one gateway serves 3 AZs",
+      "evidence": [
+        "18ca4711bc862980"
+      ],
+      "blast_radius": "orders go down",
+      "remediation": "enable it"
+    },
+    {
+      "id": "e4519fbba56aea51",
+      "check_id": "tf.s3.versioning",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "severity": "medium",
+      "title": "Bucket versioning off",
+      "detail": "versioning is Suspended",
+      "evidence": [
+        "bbccb65fa9ca9bb2"
+      ],
+      "blast_radius": "orders go down",
+      "remediation": "enable it"
+    },
+    {
+      "id": "6ec519170186b949",
+      "check_id": "tf.rds.multi_az",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main"
+      },
+      "severity": "high",
+      "title": "RDS is single-AZ",
+      "detail": "multi_az is false",
+      "evidence": [
+        "ff822a3f8a2e9eac"
+      ],
+      "blast_radius": "orders go down",
+      "remediation": "enable it"
+    },
+    {
+      "id": "507602298b01baf8",
+      "check_id": "tf.rds.backup",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main"
+      },
+      "severity": "critical",
+      "title": "RDS has no backups",
+      "detail": "backup retention is 0 days",
+      "evidence": [
+        "ff822a3f8a2e9eac"
+      ],
+      "blast_radius": "orders go down",
+      "remediation": "enable it"
+    }
+  ],
+  "stories": [
+    {
+      "finding_ids": [
+        "6ec519170186b949"
+      ],
+      "rank": 2,
+      "headline": "Single-AZ database",
+      "narrative": "The main database lives in one zone.",
+      "voice": "One zone is not a plan.",
+      "cited_fact_ids": [
+        "ff822a3f8a2e9eac"
+      ]
+    },
+    {
+      "finding_ids": [
+        "507602298b01baf8"
+      ],
+      "rank": 1,
+      "headline": "No backups",
+      "narrative": "Backups are disabled.",
+      "voice": "Not joking: the database has no backups.",
+      "cited_fact_ids": [
+        "ff822a3f8a2e9eac"
+      ]
+    },
+    {
+      "finding_ids": [
+        "e4519fbba56aea51"
+      ],
+      "rank": 3,
+      "headline": "Unversioned logs",
+      "narrative": "Log bucket cannot be restored.",
+      "voice": "",
+      "cited_fact_ids": [
+        "bbccb65fa9ca9bb2"
+      ]
+    }
+  ],
+  "drafts": [
+    {
+      "request": {
+        "id": "exp-1",
+        "finding_id": "6ec519170186b949",
+        "action": "rds:failover",
+        "engine": "aws_fis",
+        "environment": "staging",
+        "targets": [
+          {
+            "provider": "terraform",
+            "kind": "rds.db_instance",
+            "id": "aws_db_instance.main"
+          }
+        ],
+        "max_targets": 1,
+        "max_capacity_pct": 10,
+        "duration_s": 300,
+        "hypothesis": "Failover completes in 120s.",
+        "stop_conditions": [
+          {
+            "kind": "cloudwatch_alarm",
+            "ref": "arn:alarm"
+          }
+        ]
+      },
+      "rendered": "{}",
+      "filename": "exp-1.json"
+    }
+  ],
+  "grudges": [
+    {
+      "finding": {
+        "id": "e68905f185cb6587",
+        "check_id": "tf.nat.single_gateway",
+        "resource": {
+          "provider": "terraform",
+          "kind": "ec2.nat_gateway",
+          "id": "aws_nat_gateway.a"
+        },
+        "severity": "low",
+        "title": "Single NAT gateway",
+        "detail": "one gateway serves 3 AZs",
+        "evidence": [
+          "18ca4711bc862980"
+        ],
+        "blast_radius": "orders go down",
+        "remediation": "enable it"
+      },
+      "times_seen": 3,
+      "first_seen": "2026-11-01T08:00:00Z"
+    }
+  ],
+  "check_errors": [
+    "aws.iam.x: access denied"
+  ]
+}

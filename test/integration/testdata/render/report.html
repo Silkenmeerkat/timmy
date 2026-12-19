@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timmy report card: grade D</title>
+<style>
+:root{--bg:#fff;--fg:#1b1f24;--muted:#57606a;--line:#d0d7de;--card:#f6f8fa;--critical:#a40e26;--high:#bc4c00;--medium:#9a6700;--low:#1a7f37}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--card:#161b22;--critical:#ff7b72;--high:#ffa657;--medium:#e3b341;--low:#56d364}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:56rem;margin:0 auto;padding:2rem 1rem}
+h1{margin:0 0 .25rem}h2{margin-top:2rem;border-bottom:1px solid var(--line);padding-bottom:.25rem}
+.meta{color:var(--muted);margin:0 0 1.5rem}
+.grade{display:inline-block;min-width:2.5rem;text-align:center;border-radius:.5rem;padding:0 .5rem;background:var(--card);border:2px solid var(--fg)}
+.grade-A,.grade-B{border-color:var(--low)}.grade-C{border-color:var(--medium)}.grade-D{border-color:var(--high)}.grade-F{border-color:var(--critical)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.75rem 1rem;margin:.75rem 0}
+.sev{font-weight:700;text-transform:uppercase;font-size:.8rem}
+.sev-critical{color:var(--critical)}.sev-high{color:var(--high)}.sev-medium{color:var(--medium)}.sev-low{color:var(--low)}
+blockquote{margin:.5rem 0;padding-left:1rem;border-left:3px solid var(--line);font-style:italic}
+code{font-family:ui-monospace,monospace;font-size:.9em;background:var(--card);padding:0 .25rem;border-radius:.25rem;overflow-wrap:anywhere}
+ul{padding-left:1.25rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Timmy report card <span class="grade grade-D">D</span></h1>
+<p class="meta">Score 61/100. Scan <code>scan-integration</code>, generated 2026-12-18T09:30:00Z, level tattletale, attitude 2, 46 facts.</p>
+</header>
+<section>
+<h2>Top stories</h2>
+<ol>
+<li><strong>The main database has no backups</strong>: Backup retention is zero, so nothing can be restored.
+<blockquote>Not joking: the main database keeps no backups.</blockquote></li>
+<li><strong>One zone away from an outage</strong>: The main database runs in a single availability zone.
+<blockquote>Called it. aws_db_instance.main sits in one place: multi_az is false. When it blinks, orders cannot be recovered or served. Fix: set it in the Terraform resource and re-apply.</blockquote></li>
+</ol>
+</section>
+<section>
+<h2>Findings by severity</h2>
+<h3 class="sev sev-critical">Critical (1)</h3>
+<div class="card">
+<p><strong>RDS has no backups</strong>: <code>aws_db_instance.main</code> (<code>tf.rds.backup</code>)</p>
+<ul>
+<li>Detail: backup retention is 0 days</li>
+<li>Blast radius: orders cannot be recovered or served</li>
+<li>Fix: set it in the Terraform resource and re-apply</li>
+</ul>
+</div>
+<h3 class="sev sev-high">High (1)</h3>
+<div class="card">
+<p><strong>RDS is single-AZ</strong>: <code>aws_db_instance.main</code> (<code>tf.rds.multi_az</code>)</p>
+<ul>
+<li>Detail: multi_az is false</li>
+<li>Blast radius: orders cannot be recovered or served</li>
+<li>Fix: set it in the Terraform resource and re-apply</li>
+</ul>
+</div>
+<h3 class="sev sev-medium">Medium (1)</h3>
+<div class="card">
+<p><strong>Bucket versioning is not enabled</strong>: <code>aws_s3_bucket.logs</code> (<code>tf.s3.versioning</code>)</p>
+<ul>
+<li>Detail: versioning status is Suspended</li>
+<li>Blast radius: orders cannot be recovered or served</li>
+<li>Fix: set it in the Terraform resource and re-apply</li>
+</ul>
+</div>
+</section>
+<section>
+<h2>Grudges</h2>
+<ul>
+<li><code>aws_s3_bucket.logs</code> (<code>tf.s3.versioning</code>): seen 4 times since 2026-11-20
+<blockquote>AGAIN. Nobody listens, but aws_s3_bucket.logs has versioning status is Suspended. When it goes wrong, orders cannot be recovered or served. Fix: set it in the Terraform resource and re-apply. You are welcome. I have now seen this 4 times. I am writing this down.</blockquote></li>
+</ul>
+</section>
+</main>
+</body>
+</html>

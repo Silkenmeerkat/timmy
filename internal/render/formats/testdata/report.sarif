@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Timmy",
+          "rules": [
+            {
+              "id": "tf.nat.single_gateway",
+              "name": "tf.nat.single_gateway",
+              "shortDescription": {
+                "text": "Single NAT gateway"
+              },
+              "fullDescription": {
+                "text": "d"
+              },
+              "help": {
+                "text": "enable it"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "security-severity": "3.0",
+                "tags": [
+                  "network"
+                ]
+              }
+            },
+            {
+              "id": "tf.rds.backup",
+              "name": "tf.rds.backup",
+              "shortDescription": {
+                "text": "RDS has no backups"
+              },
+              "fullDescription": {
+                "text": "d"
+              },
+              "help": {
+                "text": "enable it"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "backup"
+                ]
+              }
+            },
+            {
+              "id": "tf.rds.multi_az",
+              "name": "tf.rds.multi_az",
+              "shortDescription": {
+                "text": "RDS is single-AZ"
+              },
+              "fullDescription": {
+                "text": "d"
+              },
+              "help": {
+                "text": "enable it"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "availability"
+                ]
+              }
+            },
+            {
+              "id": "tf.s3.versioning",
+              "name": "tf.s3.versioning",
+              "shortDescription": {
+                "text": "Bucket versioning off"
+              },
+              "fullDescription": {
+                "text": "d"
+              },
+              "help": {
+                "text": "enable it"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.5",
+                "tags": [
+                  "data"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": false,
+          "endTimeUtc": "2026-12-18T09:30:00Z",
+          "toolExecutionNotifications": [
+            {
+              "level": "error",
+              "message": {
+                "text": "aws.iam.x: access denied"
+              }
+            }
+          ]
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "tf.nat.single_gateway",
+          "ruleIndex": 0,
+          "level": "note",
+          "message": {
+            "text": "Single NAT gateway: one gateway serves 3 AZs"
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "name": "aws_nat_gateway.a",
+                  "fullyQualifiedName": "aws_nat_gateway.a",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "timmy/findingId": "e68905f185cb6587"
+          },
+          "properties": {
+            "blastRadius": "orders go down",
+            "remediation": "enable it",
+            "severity": "low"
+          }
+        },
+        {
+          "ruleId": "tf.rds.backup",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "RDS has no backups: backup retention is 0 days"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "infra/main.tf"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "aws_db_instance.main",
+                  "fullyQualifiedName": "aws_db_instance.main",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "timmy/findingId": "507602298b01baf8"
+          },
+          "properties": {
+            "blastRadius": "orders go down",
+            "remediation": "enable it",
+            "severity": "critical"
+          }
+        },
+        {
+          "ruleId": "tf.rds.multi_az",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "RDS is single-AZ: multi_az is false"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "infra/main.tf"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "aws_db_instance.main",
+                  "fullyQualifiedName": "aws_db_instance.main",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "timmy/findingId": "6ec519170186b949"
+          },
+          "properties": {
+            "blastRadius": "orders go down",
+            "remediation": "enable it",
+            "severity": "high"
+          }
+        },
+        {
+          "ruleId": "tf.s3.versioning",
+          "ruleIndex": 3,
+          "level": "warning",
+          "message": {
+            "text": "Bucket versioning off: versioning is Suspended"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "file:///work/infra/my%20dir/s3.tf"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "aws_s3_bucket.logs",
+                  "fullyQualifiedName": "aws_s3_bucket.logs",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "timmy/findingId": "e4519fbba56aea51"
+          },
+          "properties": {
+            "blastRadius": "orders go down",
+            "remediation": "enable it",
+            "severity": "medium"
+          }
+        }
+      ],
+      "properties": {
+        "grade": "D",
+        "scanId": "scan-0001",
+        "score": 60
+      }
+    }
+  ]
+}

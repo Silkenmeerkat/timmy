@@ -241,3 +241,32 @@ No-skill baselines are hand-authored FakeProvider answers representing typical f
 - [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
 - [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
 
+
+## WP-I
+
+### D-I1 — One package, four renderers
+`internal/render/formats` holds `md`, `html`, `json` and `sarif`; md and html share one report-card model (`buildCard`). One package keeps the model private and mutation runs once. `register.go` registers all four from `init()`; blank import in `cmd/timmy/packs.go`. `render.go` is untouched.
+
+### D-I2 — Grade formula
+`score = max(0, 100 - Σ penalty)`; penalty per finding: critical 25, high 10, medium 4, low 1. Grade: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, else F. One critical alone is a C; one high alone is still an A; two highs make a B. Top stories: sorted by Rank (ties by headline), first five. Findings are grouped critical→low and sorted by check id then resource id, so output is stable regardless of input order.
+
+### D-I3 — Persona in reports
+Attitude 0 (and any out-of-range attitude) emits no persona text. At 1–3 each story shows its own `Voice` if it passes `persona.Lint` (as serious text when any cited finding's check is `Serious`); otherwise the deterministic `persona.Lines.Fallback` for the story's first finding; otherwise nothing. Grudges get `Fallback(…, timesSeen)` so they escalate. Check tags and the serious flag come from `check.Lookup`; when a check is not registered there is no line rather than a guess. Every persona line is linted before inclusion; escaping is applied after.
+
+### D-I4 — Escaping
+Finding details, facts, ids and story text come from infrastructure and are data. HTML is rendered with `html/template` (context-aware escaping) plus control-character stripping; it has no scripts, links or external assets. Markdown backslash-escapes `\`*_[]<>&|#!~`, collapses newlines (so injected `# heading` or `- item` cannot start a block), and puts ids in code spans with a fence longer than any backtick run inside. Tests parse the HTML with `golang.org/x/net/html` and assert only an allow-listed set of elements and no `on*`/`href`/`src` attributes.
+
+### D-I5 — SARIF locations need facts, which `Report` does not carry
+`render.Report` has no facts, so the registry-registered SARIF renderer cannot read `tf.source`. `formats.SARIF(facts *contracts.FactIndex)` builds one that does; with it, results on Terraform resources get a `physicalLocation` (file as relative URI or `file://` for absolute paths; `region.startLine` only when the hint has an integer `line` ≥ 1; the scout currently emits none) plus a `logicalLocations` entry with the resource address. Without facts, only the logical location is emitted. Follow-up for the orchestrator: add facts (or a precomputed `Sources map[string]Location`) to `Report` so `timmy report` from memory gets locations through the registry.
+
+### D-I6 — SARIF shape
+One rule per check id (sorted), rule level and `security-severity` follow the worst finding of that check (critical 9.5, high 8.0, medium 5.5, low 3.0; levels error/error/warning/note). Rule text comes from check metadata when registered, else the finding. Check errors become `toolExecutionNotifications`; `partialFingerprints["timmy/findingId"]` carries the finding id. Output carries no tool version (determinism) and no persona text.
+
+### D-I7 — Schema validation dependency
+`github.com/santhosh-tekuri/jsonschema/v6 v6.0.3` (pure Go, supports draft-04, which the official SARIF 2.1.0 schema uses; already in the module graph as an indirect dependency) validates SARIF in unit tests. The OASIS errata01 schema is vendored at `internal/render/formats/testdata/sarif-schema-2.1.0.json`. `golang.org/x/net/html` (already indirect) is used by the HTML injection test. Both are test-only imports.
+
+### D-I8 — WriteAll / Select
+`formats.Select(formats)` resolves names via the registry (error lists available formats); `formats.WriteAll(outDir, report, renderers)` renders each in memory, then writes `report<ext>` (dir 0750, files 0600), so a failing renderer leaves no partial file. It lives in the formats package, not `render.go`. Backs `timmy report` in M2.
+
+### D-I9 — Goldens
+`go test ./internal/render/formats -update` rewrites `testdata/`; `go test -tags integration ./test/integration -run TestRenderAllFormats -update-render` rewrites `test/integration/testdata/render/`. The integration test is in-process (no `report`/`scan` command exists yet): real terraform scout facts from `plan_bad.json`, three findings, all four formats into a temp `out_dir`.

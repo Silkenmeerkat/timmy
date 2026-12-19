@@ -1,0 +1,118 @@
+{
+  "scan_id": "scan-integration",
+  "generated_at": "2026-12-18T09:30:00Z",
+  "level": 0,
+  "attitude": 2,
+  "fact_count": 46,
+  "findings": [
+    {
+      "id": "e4519fbba56aea51",
+      "check_id": "tf.s3.versioning",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "severity": "medium",
+      "title": "Bucket versioning is not enabled",
+      "detail": "versioning status is Suspended",
+      "evidence": [
+        "0c6734383a065e9b"
+      ],
+      "blast_radius": "orders cannot be recovered or served",
+      "remediation": "set it in the Terraform resource and re-apply"
+    },
+    {
+      "id": "6ec519170186b949",
+      "check_id": "tf.rds.multi_az",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "severity": "high",
+      "title": "RDS is single-AZ",
+      "detail": "multi_az is false",
+      "evidence": [
+        "baecaa086791c67a"
+      ],
+      "blast_radius": "orders cannot be recovered or served",
+      "remediation": "set it in the Terraform resource and re-apply"
+    },
+    {
+      "id": "507602298b01baf8",
+      "check_id": "tf.rds.backup",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "severity": "critical",
+      "title": "RDS has no backups",
+      "detail": "backup retention is 0 days",
+      "evidence": [
+        "24e0d155c46fadf1"
+      ],
+      "blast_radius": "orders cannot be recovered or served",
+      "remediation": "set it in the Terraform resource and re-apply"
+    }
+  ],
+  "stories": [
+    {
+      "finding_ids": [
+        "507602298b01baf8"
+      ],
+      "rank": 1,
+      "headline": "The main database has no backups",
+      "narrative": "Backup retention is zero, so nothing can be restored.",
+      "voice": "Not joking: the main database keeps no backups.",
+      "cited_fact_ids": [
+        "24e0d155c46fadf1"
+      ]
+    },
+    {
+      "finding_ids": [
+        "6ec519170186b949"
+      ],
+      "rank": 2,
+      "headline": "One zone away from an outage",
+      "narrative": "The main database runs in a single availability zone.",
+      "voice": "",
+      "cited_fact_ids": [
+        "baecaa086791c67a"
+      ]
+    }
+  ],
+  "drafts": null,
+  "grudges": [
+    {
+      "finding": {
+        "id": "e4519fbba56aea51",
+        "check_id": "tf.s3.versioning",
+        "resource": {
+          "provider": "terraform",
+          "kind": "s3.bucket",
+          "id": "aws_s3_bucket.logs"
+        },
+        "severity": "medium",
+        "title": "Bucket versioning is not enabled",
+        "detail": "versioning status is Suspended",
+        "evidence": [
+          "0c6734383a065e9b"
+        ],
+        "blast_radius": "orders cannot be recovered or served",
+        "remediation": "set it in the Terraform resource and re-apply"
+      },
+      "times_seen": 4,
+      "first_seen": "2026-11-20T08:00:00Z"
+    }
+  ]
+}

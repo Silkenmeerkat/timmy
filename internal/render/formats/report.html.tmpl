@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timmy report card: grade {{.Grade}}</title>
+<style>
+:root{--bg:#fff;--fg:#1b1f24;--muted:#57606a;--line:#d0d7de;--card:#f6f8fa;--critical:#a40e26;--high:#bc4c00;--medium:#9a6700;--low:#1a7f37}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--card:#161b22;--critical:#ff7b72;--high:#ffa657;--medium:#e3b341;--low:#56d364}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:56rem;margin:0 auto;padding:2rem 1rem}
+h1{margin:0 0 .25rem}h2{margin-top:2rem;border-bottom:1px solid var(--line);padding-bottom:.25rem}
+.meta{color:var(--muted);margin:0 0 1.5rem}
+.grade{display:inline-block;min-width:2.5rem;text-align:center;border-radius:.5rem;padding:0 .5rem;background:var(--card);border:2px solid var(--fg)}
+.grade-A,.grade-B{border-color:var(--low)}.grade-C{border-color:var(--medium)}.grade-D{border-color:var(--high)}.grade-F{border-color:var(--critical)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.75rem 1rem;margin:.75rem 0}
+.sev{font-weight:700;text-transform:uppercase;font-size:.8rem}
+.sev-critical{color:var(--critical)}.sev-high{color:var(--high)}.sev-medium{color:var(--medium)}.sev-low{color:var(--low)}
+blockquote{margin:.5rem 0;padding-left:1rem;border-left:3px solid var(--line);font-style:italic}
+code{font-family:ui-monospace,monospace;font-size:.9em;background:var(--card);padding:0 .25rem;border-radius:.25rem;overflow-wrap:anywhere}
+ul{padding-left:1.25rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Timmy report card <span class="grade grade-{{.Grade}}">{{.Grade}}</span></h1>
+<p class="meta">Score {{.Score}}/100. Scan <code>{{clean .ScanID}}</code>, generated {{.Generated}}, level {{.Level}}, attitude {{.Attitude}}, {{.FactCount}} facts.</p>
+</header>
+{{if .Stories}}<section>
+<h2>Top stories</h2>
+<ol>
+{{range .Stories}}<li><strong>{{clean .Headline}}</strong>: {{clean .Narrative}}{{if .Voice}}
+<blockquote>{{clean .Voice}}</blockquote>{{end}}</li>
+{{end}}</ol>
+</section>
+{{end}}<section>
+<h2>Findings by severity</h2>
+{{range .Groups}}<h3 class="sev sev-{{.Severity}}">{{label .Severity}} ({{len .Findings}})</h3>
+{{range .Findings}}<div class="card">
+<p><strong>{{clean .Title}}</strong>: <code>{{clean .Resource.ID}}</code> (<code>{{clean .CheckID}}</code>)</p>
+<ul>
+<li>Detail: {{clean .Detail}}</li>
+<li>Blast radius: {{clean .BlastRadius}}</li>
+<li>Fix: {{clean .Remediation}}</li>
+</ul>
+</div>
+{{end}}{{else}}<p>No findings.</p>
+{{end}}</section>
+{{if .Drafts}}<section>
+<h2>Experiment drafts</h2>
+<p>Drafts are files only. Nothing has been run.</p>
+<ul>
+{{range .Drafts}}<li><code>{{clean .Filename}}</code>: {{clean .Action}} on {{clean .Environment}} ({{clean .Engine}}), for finding <code>{{clean .FindingID}}</code>
+<ul><li>Hypothesis: {{clean .Hypothesis}}</li></ul></li>
+{{end}}</ul>
+</section>
+{{end}}{{if .Grudges}}<section>
+<h2>Grudges</h2>
+<ul>
+{{range .Grudges}}<li><code>{{clean .Finding.Resource.ID}}</code> (<code>{{clean .Finding.CheckID}}</code>): seen {{.TimesSeen}} times since {{.FirstSeen}}{{if .Line}}
+<blockquote>{{clean .Line}}</blockquote>{{end}}</li>
+{{end}}</ul>
+</section>
+{{end}}{{if .Errors}}<section>
+<h2>Check errors</h2>
+<ul>
+{{range .Errors}}<li>{{clean .}}</li>
+{{end}}</ul>
+</section>
+{{end}}</main>
+</body>
+</html>

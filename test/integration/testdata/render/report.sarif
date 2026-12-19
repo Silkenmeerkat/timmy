@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Timmy",
+          "rules": [
+            {
+              "id": "tf.rds.backup",
+              "name": "tf.rds.backup",
+              "shortDescription": {
+                "text": "RDS has no backups"
+              },
+              "fullDescription": {
+                "text": "Automated backups let you restore after data loss."
+              },
+              "help": {
+                "text": "set it in the Terraform resource and re-apply"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "backup"
+                ]
+              }
+            },
+            {
+              "id": "tf.rds.multi_az",
+              "name": "tf.rds.multi_az",
+              "shortDescription": {
+                "text": "RDS is single-AZ"
+              },
+              "fullDescription": {
+                "text": "Multi-AZ survives the loss of one zone."
+              },
+              "help": {
+                "text": "set it in the Terraform resource and re-apply"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "availability"
+                ]
+              }
+            },
+            {
+              "id": "tf.s3.versioning",
+              "name": "tf.s3.versioning",
+              "shortDescription": {
+                "text": "Bucket versioning is not enabled"
+              },
+              "fullDescription": {
+                "text": "Versioning protects against overwrites and deletes."
+              },
+              "help": {
+                "text": "set it in the Terraform resource and re-apply"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.5",
+                "tags": [
+                  "data"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "endTimeUtc": "2026-12-18T09:30:00Z"
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "tf.rds.backup",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "RDS has no backups: backup retention is 0 days"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "../fixtures/terraform/plan_bad.json"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "aws_db_instance.main",
+                  "fullyQualifiedName": "aws_db_instance.main",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "timmy/findingId": "507602298b01baf8"
+          },
+          "properties": {
+            "blastRadius": "orders cannot be recovered or served",
+            "remediation": "set it in the Terraform resource and re-apply",
+            "severity": "critical"
+          }
+        },
+        {
+          "ruleId": "tf.rds.multi_az",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "RDS is single-AZ: multi_az is false"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "../fixtures/terraform/plan_bad.json"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "aws_db_instance.main",
+                  "fullyQualifiedName": "aws_db_instance.main",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "timmy/findingId": "6ec519170186b949"
+          },
+          "properties": {
+            "blastRadius": "orders cannot be recovered or served",
+            "remediation": "set it in the Terraform resource and re-apply",
+            "severity": "high"
+          }
+        },
+        {
+          "ruleId": "tf.s3.versioning",
+          "ruleIndex": 2,
+          "level": "warning",
+          "message": {
+            "text": "Bucket versioning is not enabled: versioning status is Suspended"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "../fixtures/terraform/plan_bad.json"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "aws_s3_bucket.logs",
+                  "fullyQualifiedName": "aws_s3_bucket.logs",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "timmy/findingId": "e4519fbba56aea51"
+          },
+          "properties": {
+            "blastRadius": "orders cannot be recovered or served",
+            "remediation": "set it in the Terraform resource and re-apply",
+            "severity": "medium"
+          }
+        }
+      ],
+      "properties": {
+        "grade": "D",
+        "scanId": "scan-integration",
+        "score": 61
+      }
+    }
+  ]
+}
