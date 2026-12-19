@@ -32,7 +32,10 @@ func sampleFacts(t *testing.T) *contracts.FactIndex {
 func renderSARIF(t *testing.T, ix *contracts.FactIndex, r render.Report) []byte {
 	t.Helper()
 	var buf testBuffer
-	if err := (sarifRenderer{d: testDeps(), facts: ix}).Render(&buf, r); err != nil {
+	if ix != nil {
+		r.Facts = ix.All()
+	}
+	if err := (sarifRenderer{d: testDeps()}).Render(&buf, r); err != nil {
 		t.Fatal(err)
 	}
 	return buf.Bytes()
@@ -67,7 +70,7 @@ func validateSARIF(t *testing.T, doc []byte) {
 }
 
 func TestSARIFIdentity(t *testing.T) {
-	r := SARIF(nil)
+	r := SARIF()
 	if r.Format() != "sarif" || r.Extension() != ".sarif" {
 		t.Errorf("format/ext = %s %s", r.Format(), r.Extension())
 	}

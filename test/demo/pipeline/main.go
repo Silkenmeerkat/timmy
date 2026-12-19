@@ -71,6 +71,7 @@ func run(plan, out string, attitude int, env string) error {
 		GeneratedAt: now,
 		Attitude:    attitude,
 		FactCount:   len(ix.All()),
+		Facts:       ix.All(),
 		Findings:    findings,
 		Stories:     stories.Deterministic(findings).Stories,
 		CheckErrors: errs,
@@ -80,7 +81,7 @@ func run(plan, out string, attitude int, env string) error {
 	if err != nil {
 		return err
 	}
-	paths, err := formats.WriteAll(out, report, append(rs, formats.SARIF(ix)))
+	paths, err := formats.WriteAll(out, report, append(rs, formats.SARIF()))
 	if err != nil {
 		return err
 	}

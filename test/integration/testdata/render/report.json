@@ -114,5 +114,645 @@
       "times_seen": 4,
       "first_seen": "2026-11-20T08:00:00Z"
     }
+  ],
+  "facts": [
+    {
+      "id": "0968fa52d5ea0419",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.autoscaling_group",
+        "id": "module.web.aws_autoscaling_group.web"
+      },
+      "key": "max_size",
+      "value": 1,
+      "source": "terraform:plan:aws_autoscaling_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "0ea49efa8bebe8da",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "key": "storage_encrypted",
+      "value": false,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "0ebfb4b43dd05126",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "key": "multi_az",
+      "value": false,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "19ae2806aa1fac54",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.reader"
+      },
+      "key": "tf.source",
+      "value": {
+        "actions": [
+          "update"
+        ],
+        "address": "aws_db_instance.reader",
+        "document": "plan",
+        "file": "../fixtures/terraform/plan_bad.json",
+        "type": "aws_db_instance"
+      },
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "235eb04fd6f23133",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "key": "tf.source",
+      "value": {
+        "actions": [
+          "create"
+        ],
+        "address": "aws_s3_bucket.logs",
+        "document": "plan",
+        "file": "../fixtures/terraform/plan_bad.json",
+        "type": "aws_s3_bucket"
+      },
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "248a9dbf68cf640f",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.assets"
+      },
+      "key": "public_access_block.restrict_public_buckets",
+      "value": false,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "28a9c23c4b1bb36c",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "key": "public_access_block.ignore_public_acls",
+      "value": true,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "2b0fcda0be90631d",
+      "resource": {
+        "provider": "terraform",
+        "kind": "elasticache.replication_group",
+        "id": "module.web.aws_elasticache_replication_group.sessions"
+      },
+      "key": "tf.source",
+      "value": {
+        "address": "module.web.aws_elasticache_replication_group.sessions",
+        "document": "plan",
+        "file": "../fixtures/terraform/plan_bad.json",
+        "module": "module.web",
+        "type": "aws_elasticache_replication_group"
+      },
+      "source": "terraform:plan:aws_elasticache_replication_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "32d9495698d9a7a7",
+      "resource": {
+        "provider": "terraform",
+        "kind": "elasticache.replication_group",
+        "id": "module.web.aws_elasticache_replication_group.sessions"
+      },
+      "key": "multi_az",
+      "value": false,
+      "source": "terraform:plan:aws_elasticache_replication_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "34e57c1a6aaa90fa",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.assets"
+      },
+      "key": "object_lock.enabled",
+      "value": false,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "3df23b67f6fee0b8",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "key": "public_access_block.block_public_policy",
+      "value": false,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "3ecbc2e8760fb0ef",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.autoscaling_group",
+        "id": "module.web.aws_autoscaling_group.web"
+      },
+      "key": "desired",
+      "value": 1,
+      "source": "terraform:plan:aws_autoscaling_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "4b0caa90a76e4bc5",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "key": "read_replicas.count",
+      "value": 1,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "4c26cf19836c93a6",
+      "resource": {
+        "provider": "terraform",
+        "kind": "elasticache.replication_group",
+        "id": "module.web.aws_elasticache_replication_group.sessions"
+      },
+      "key": "automatic_failover",
+      "value": false,
+      "source": "terraform:plan:aws_elasticache_replication_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "4dc8456bac29e321",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "key": "public_access_block.block_public_acls",
+      "value": true,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "4f9a14ec28d0d31f",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.nat_gateway",
+        "id": "aws_nat_gateway.egress"
+      },
+      "key": "subnet_id",
+      "value": "subnet-0a1b2c",
+      "source": "terraform:plan:aws_nat_gateway",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "505d808b2f3114ba",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.nat_gateway",
+        "id": "module.web.module.deep.aws_nat_gateway.spare[0]"
+      },
+      "key": "connectivity_type",
+      "value": "private",
+      "source": "terraform:plan:aws_nat_gateway",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "5892384858f5f978",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.autoscaling_group",
+        "id": "module.web.aws_autoscaling_group.web"
+      },
+      "key": "tf.source",
+      "value": {
+        "address": "module.web.aws_autoscaling_group.web",
+        "document": "plan",
+        "file": "../fixtures/terraform/plan_bad.json",
+        "module": "module.web",
+        "type": "aws_autoscaling_group"
+      },
+      "source": "terraform:plan:aws_autoscaling_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "637f5ff40d86685e",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.assets"
+      },
+      "key": "lifecycle.rules_count",
+      "value": 0,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "64afac0bb9b22681",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "key": "versioning.status",
+      "value": "Suspended",
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "67592aad52e3a842",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "key": "tf.source",
+      "value": {
+        "actions": [
+          "create"
+        ],
+        "address": "aws_db_instance.main",
+        "document": "plan",
+        "file": "../fixtures/terraform/plan_bad.json",
+        "type": "aws_db_instance"
+      },
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "6abcd58ccc1f051e",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.reader"
+      },
+      "key": "deletion_protection",
+      "value": false,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "6c7128b3f148fc72",
+      "resource": {
+        "provider": "terraform",
+        "kind": "elasticache.replication_group",
+        "id": "module.web.aws_elasticache_replication_group.sessions"
+      },
+      "key": "num_nodes",
+      "value": 1,
+      "source": "terraform:plan:aws_elasticache_replication_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "7fcf2fd77e3fd825",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "key": "deletion_protection",
+      "value": false,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "8abf1b347bb46e06",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.reader"
+      },
+      "key": "multi_az",
+      "value": false,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "92bce9ab20d198de",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.autoscaling_group",
+        "id": "module.web.aws_autoscaling_group.web"
+      },
+      "key": "min_size",
+      "value": 1,
+      "source": "terraform:plan:aws_autoscaling_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "a216cedb7b42fb92",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.nat_gateway",
+        "id": "aws_nat_gateway.egress"
+      },
+      "key": "connectivity_type",
+      "value": "public",
+      "source": "terraform:plan:aws_nat_gateway",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "aa1ba41cc18be3be",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.assets"
+      },
+      "key": "public_access_block.ignore_public_acls",
+      "value": false,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "aa79cf4c60dd2c79",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.autoscaling_group",
+        "id": "module.web.aws_autoscaling_group.web"
+      },
+      "key": "azs",
+      "value": [
+        "eu-west-1a"
+      ],
+      "source": "terraform:plan:aws_autoscaling_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "b0499d7e49f2f480",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.assets"
+      },
+      "key": "versioning.status",
+      "value": "Disabled",
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "b3cec4c500b3a9e4",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.reader"
+      },
+      "key": "storage_encrypted",
+      "value": false,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "be738900713aa44e",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.nat_gateway",
+        "id": "module.web.module.deep.aws_nat_gateway.spare[0]"
+      },
+      "key": "subnet_id",
+      "value": "subnet-0d4e5f",
+      "source": "terraform:plan:aws_nat_gateway",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "bfde88ae0aa40e11",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "key": "engine",
+      "value": "postgres",
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "c03deb5eafa9758c",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "key": "lifecycle.rules_count",
+      "value": 2,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "c98118bb6192a453",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.assets"
+      },
+      "key": "public_access_block.block_public_acls",
+      "value": false,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "cd553ac64abd758c",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "key": "object_lock.enabled",
+      "value": false,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "cdd43033090cae3d",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.autoscaling_group",
+        "id": "module.web.aws_autoscaling_group.web"
+      },
+      "key": "health_check_type",
+      "value": "EC2",
+      "source": "terraform:plan:aws_autoscaling_group",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "d2f2f4a6d44e3714",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.assets"
+      },
+      "key": "tf.source",
+      "value": {
+        "address": "aws_s3_bucket.assets",
+        "document": "plan",
+        "file": "../fixtures/terraform/plan_bad.json",
+        "type": "aws_s3_bucket"
+      },
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "db8c8d0895e3364d",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.reader"
+      },
+      "key": "read_replicas.count",
+      "value": 0,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "dd2aaa11234d1869",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.assets"
+      },
+      "key": "public_access_block.block_public_policy",
+      "value": false,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "dd57a95bf463e94c",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.nat_gateway",
+        "id": "module.web.module.deep.aws_nat_gateway.spare[0]"
+      },
+      "key": "tf.source",
+      "value": {
+        "address": "module.web.module.deep.aws_nat_gateway.spare[0]",
+        "document": "plan",
+        "file": "../fixtures/terraform/plan_bad.json",
+        "module": "module.web.module.deep",
+        "type": "aws_nat_gateway"
+      },
+      "source": "terraform:plan:aws_nat_gateway",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "e7329539e34a8356",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "key": "backup.retention_days",
+      "value": 0,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "f30edec2f492edde",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.reader"
+      },
+      "key": "engine",
+      "value": "postgres",
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "f8595827960be603",
+      "resource": {
+        "provider": "terraform",
+        "kind": "s3.bucket",
+        "id": "aws_s3_bucket.logs"
+      },
+      "key": "public_access_block.restrict_public_buckets",
+      "value": false,
+      "source": "terraform:plan:aws_s3_bucket",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "fa8df61bb549e865",
+      "resource": {
+        "provider": "terraform",
+        "kind": "ec2.nat_gateway",
+        "id": "aws_nat_gateway.egress"
+      },
+      "key": "tf.source",
+      "value": {
+        "address": "aws_nat_gateway.egress",
+        "document": "plan",
+        "file": "../fixtures/terraform/plan_bad.json",
+        "type": "aws_nat_gateway"
+      },
+      "source": "terraform:plan:aws_nat_gateway",
+      "collected_at": "2026-12-18T09:00:00Z"
+    },
+    {
+      "id": "fb9ce1de76e791e5",
+      "resource": {
+        "provider": "terraform",
+        "kind": "rds.db_instance",
+        "id": "aws_db_instance.main",
+        "tags": {
+          "env": "prod",
+          "team": "orders"
+        }
+      },
+      "key": "backup.pitr_enabled",
+      "value": false,
+      "source": "terraform:plan:aws_db_instance",
+      "collected_at": "2026-12-18T09:00:00Z"
+    }
   ]
 }

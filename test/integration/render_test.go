@@ -96,6 +96,7 @@ func TestRenderAllFormatsToOutDir(t *testing.T) {
 		GeneratedAt: time.Date(2026, 12, 18, 9, 30, 0, 0, time.UTC),
 		Attitude:    2,
 		FactCount:   len(ix.All()),
+		Facts:       ix.All(),
 		Findings:    []contracts.Finding{bucket, multiAZ, backup},
 		Stories: []contracts.Story{
 			{FindingIDs: []string{backup.ID}, Rank: 1, Headline: "The main database has no backups", Narrative: "Backup retention is zero, so nothing can be restored.", Voice: "Not joking: the main database keeps no backups.", CitedFactIDs: backup.Evidence},
@@ -109,7 +110,7 @@ func TestRenderAllFormatsToOutDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	// SARIF gets the scan's fact index so findings carry tf.source locations.
-	rs = append(rs, formats.SARIF(ix))
+	rs = append(rs, formats.SARIF())
 	out := filepath.Join(t.TempDir(), "out_dir")
 	paths, err := formats.WriteAll(out, report, rs)
 	if err != nil {
