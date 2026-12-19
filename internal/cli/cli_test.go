@@ -324,3 +324,20 @@ func TestClockFromEnvHonoursSourceDateEpoch(t *testing.T) {
 		}
 	}
 }
+
+func TestExitCodeOf(t *testing.T) {
+	for name, tc := range map[string]struct {
+		err  error
+		want int
+	}{
+		"nil":       {nil, ExitOK},
+		"plain":     {fmt.Errorf("boom"), ExitError},
+		"usage":     {UsageError(fmt.Errorf("bad flag")), ExitUsage},
+		"with code": {ExitWith(ExitFindings, fmt.Errorf("x")), ExitFindings},
+		"wrapped":   {fmt.Errorf("outer: %w", ExitWith(ExitGrounded, fmt.Errorf("x"))), ExitGrounded},
+	} {
+		if got := ExitCodeOf(tc.err); got != tc.want {
+			t.Errorf("%s: ExitCodeOf = %d, want %d", name, got, tc.want)
+		}
+	}
+}
