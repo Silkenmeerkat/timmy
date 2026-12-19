@@ -197,6 +197,16 @@ func TestForNeedsAnEnvironment(t *testing.T) {
 	}
 }
 
+func TestForNeedsAnEnvironmentTellsTerraformUsersToTagIt(t *testing.T) {
+	r := rdsResource()
+	r.Provider, r.Account, r.Environment = contracts.ProviderTerraform, "", ""
+	f, facts := fixture(t, r, "rds.failover")
+	_, err := For(f, facts, config.Default())
+	if err == nil || !strings.Contains(err.Error(), "has no environment") || !strings.Contains(err.Error(), "env tag") {
+		t.Fatalf("err = %v, want it to point at the env tag", err)
+	}
+}
+
 func TestForRejections(t *testing.T) {
 	good, facts := fixture(t, rdsResource(), "rds.failover")
 	tests := []struct {
