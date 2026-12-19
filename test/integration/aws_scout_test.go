@@ -198,6 +198,13 @@ func seedMoto(t *testing.T, ac awssdk.Config) {
 			ResourceRecords: []r53types.ResourceRecord{{Value: awssdk.String("192.0.2.1")}}},
 	}}}})
 	must(t, "record", err)
+	_, err = r53.ChangeResourceRecordSets(ctx, &route53.ChangeResourceRecordSetsInput{HostedZoneId: z.HostedZone.Id, ChangeBatch: &r53types.ChangeBatch{Changes: []r53types.Change{{
+		Action: r53types.ChangeActionCreate,
+		ResourceRecordSet: &r53types.ResourceRecordSet{Name: awssdk.String("api.example.com."), Type: r53types.RRTypeA, TTL: awssdk.Int64(60),
+			SetIdentifier: awssdk.String("blue"), Weight: awssdk.Int64(10),
+			ResourceRecords: []r53types.ResourceRecord{{Value: awssdk.String("192.0.2.2")}}},
+	}}}})
+	must(t, "weighted record", err)
 
 	_, err = cloudwatch.NewFromConfig(ac).PutMetricAlarm(ctx, &cloudwatch.PutMetricAlarmInput{
 		AlarmName: awssdk.String("db-cpu"), Namespace: awssdk.String("AWS/RDS"), MetricName: awssdk.String("CPUUtilization"),
@@ -291,11 +298,11 @@ func TestAWSScoutAgainstMoto(t *testing.T) {
 
 	res.expect(t, "rds.db_instance", ":db:good-db", map[string]any{
 		"multi_az": true, "backup.retention_days": float64(7), "backup.pitr_enabled": true, "deletion_protection": true,
-		"read_replicas.count": float64(0), "storage_encrypted": true, "engine": "postgres",
+		"read_replicas.count": float64(0), "storage_encrypted": true, "engine": "postgres", "alarms.count": float64(1),
 	})
 	res.expect(t, "rds.db_instance", ":db:bad-db", map[string]any{
 		"multi_az": false, "backup.retention_days": float64(0), "backup.pitr_enabled": false, "deletion_protection": false,
-		"storage_encrypted": false, "engine": "mysql",
+		"storage_encrypted": false, "engine": "mysql", "alarms.count": float64(0),
 	})
 	res.expect(t, "rds.db_cluster", ":cluster:aurora", map[string]any{"engine": "aurora-postgresql", "deletion_protection": false})
 	if ts, _ := res.value(t, "rds.db_instance", ":db:good-db", "snapshot.latest_at").(string); ts == "" {
@@ -321,10 +328,11 @@ func TestAWSScoutAgainstMoto(t *testing.T) {
 
 	res.expect(t, "ec2.autoscaling_group", "autoScalingGroupName/web", map[string]any{
 		"min_size": float64(2), "max_size": float64(6), "desired": float64(3), "health_check_type": "EC2",
-		"azs": []any{"us-east-1a", "us-east-1b"},
+		"azs": []any{"us-east-1a", "us-east-1b"}, "load_balancer.attached": false, "alarms.count": float64(0),
 	})
-	res.expect(t, "elasticache.replication_group", ":replicationgroup:cache", map[string]any{"automatic_failover": true})
-	res.expect(t, "route53.record", "/recordset/www.example.com./A", map[string]any{"type": "A", "health_check.attached": false})
+	res.expect(t, "elasticache.replication_group", ":replicationgroup:cache", map[string]any{"automatic_failover": true, "alarms.count": float64(0)})
+	res.expect(t, "route53.record", "/recordset/www.example.com./A", map[string]any{"type": "A", "health_check.attached": false, "routing_policy": "simple"})
+	res.expect(t, "route53.record", "/recordset/api.example.com./A/blue", map[string]any{"routing_policy": "weighted"})
 	res.expect(t, "cloudwatch.dimension", "DBInstanceIdentifier/good-db", map[string]any{"alarms.count": float64(1), "alarms.names": []any{"db-cpu"}})
 	res.expect(t, "iam.account", ":root", map[string]any{"root.access_keys_present": false, "root.mfa_enabled": false})
 
