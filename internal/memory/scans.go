@@ -105,8 +105,18 @@ func (s *Store) RecordFacts(ctx context.Context, scan int64, facts []contracts.F
 // start at times_seen 1, repeats gain a sighting (fixed ones reopen,
 // dismissed ones stay dismissed), and open findings absent from this scan
 // become fixed. Recording the same scan twice does not count sightings twice.
-func (s *Store) RecordFindings(ctx context.Context, scan int64, findings []contracts.Finding) (Delta, error) {
+//
+// ran lists the providers the scan actually covered: only open findings on
+// resources of those providers can become fixed, so a Terraform-only scan never
+// marks AWS findings fixed. With no providers listed, the scan is taken to
+// have covered every provider.
+func (s *Store) RecordFindings(ctx context.Context, scan int64, findings []contracts.Finding, ran ...contracts.Provider) (Delta, error) {
 	var d Delta
+	for _, p := range ran {
+		if !p.Valid() {
+			return Delta{}, fmt.Errorf("memory: record findings: unknown provider %q", p)
+		}
+	}
 	err := inTx(ctx, s.db, func(tx *sql.Tx) error {
 		seen := map[string]bool{}
 		now := s.clock.Now().UnixNano()
@@ -132,15 +142,10 @@ func (s *Store) RecordFindings(ctx context.Context, scan int64, findings []contr
 				d.Recurring = append(d.Recurring, f.ID)
 			}
 		}
-		fixed, err := queryAll(ctx, tx, s.d, `UPDATE findings SET status = 'fixed' WHERE status = 'open' AND last_scan_id <> ? RETURNING id`,
-			[]any{scan}, func(sc scanner) (string, error) {
-				var id string
-				return id, sc.Scan(&id)
-			})
+		fixed, err := s.markFixed(ctx, tx, scan, ran)
 		if err != nil {
 			return fmt.Errorf("mark fixed: %w", err)
 		}
-		slices.Sort(fixed)
 		d.Fixed = fixed
 		return nil
 	})
@@ -148,6 +153,28 @@ func (s *Store) RecordFindings(ctx context.Context, scan int64, findings []contr
 		return Delta{}, fmt.Errorf("memory: record findings: %w", err)
 	}
 	return d, nil
+}
+
+// markFixed marks open findings not seen in scan as fixed, restricted to the
+// providers in ran (all providers when empty), and returns their ids sorted.
+func (s *Store) markFixed(ctx context.Context, tx *sql.Tx, scan int64, ran []contracts.Provider) ([]string, error) {
+	unseen, err := queryAll(ctx, tx, s.d, `SELECT data FROM findings WHERE status = 'open' AND last_scan_id <> ?`,
+		[]any{scan}, decodeData[contracts.Finding])
+	if err != nil {
+		return nil, err
+	}
+	var fixed []string
+	for _, f := range unseen {
+		if len(ran) > 0 && !slices.Contains(ran, f.Resource.Provider) {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, s.d.bind(`UPDATE findings SET status = 'fixed' WHERE id = ?`), f.ID); err != nil {
+			return nil, err
+		}
+		fixed = append(fixed, f.ID)
+	}
+	slices.Sort(fixed)
+	return fixed, nil
 }
 
 // upsertFinding inserts f or records another sighting; it reports whether f is new.
