@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -32,6 +33,8 @@ const (
 	ExitUsage          = 2
 	ExitGrounded       = 3
 	ExitNotImplemented = 4
+	// ExitFindings means a scan finished but found problems at or above --fail-on.
+	ExitFindings = 5
 )
 
 const (
@@ -73,11 +76,22 @@ type options struct {
 func Main(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	return run(ctx, args, options{
 		Stdout: stdout, Stderr: stderr,
-		Clock:    contracts.SystemClock{},
-		Audit:    audit.Discard{}, // replaced by the memory store in M2
+		Clock:    clockFromEnv(os.Getenv),
+		Audit:    audit.Discard{}, // commands that keep an audit trail open the memory store themselves
 		Commands: globalCommands,
 		Getenv:   os.Getenv,
 	})
+}
+
+// clockFromEnv is the system clock, or a fixed one when SOURCE_DATE_EPOCH (the
+// reproducible-builds convention: Unix seconds) is set, so tests and CI can
+// produce identical reports.
+func clockFromEnv(getenv func(string) string) contracts.Clock {
+	secs, err := strconv.ParseInt(getenv("SOURCE_DATE_EPOCH"), 10, 64)
+	if err != nil {
+		return contracts.SystemClock{}
+	}
+	return contracts.FixedClock(time.Unix(secs, 0).UTC())
 }
 
 type exitError struct {
@@ -88,6 +102,10 @@ type exitError struct {
 func (e *exitError) Error() string { return e.err.Error() }
 
 func withCode(code int, err error) error { return &exitError{code: code, err: err} }
+
+// ExitWith makes the process exit with code after printing err, for commands
+// whose outcome is neither success nor a plain failure (for example ExitFindings).
+func ExitWith(code int, err error) error { return withCode(code, err) }
 
 // UsageError marks err as a usage mistake (bad flag value, wrong arguments): the
 // process exits with ExitUsage.
