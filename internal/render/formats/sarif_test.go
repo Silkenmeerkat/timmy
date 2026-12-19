@@ -343,3 +343,17 @@ func TestRegistered(t *testing.T) {
 		}
 	}
 }
+
+func TestSARIFAcceptsFirstLine(t *testing.T) {
+	ref := tfRef("rds.db_instance", "aws_db_instance.main")
+	f, err := contracts.NewFact(ref, "tf.source", map[string]any{"file": "a.tf", "line": 1}, "s", generated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := decodeSARIF(t, renderSARIF(t, contracts.NewFactIndex(f), sampleReport(t, 0)))
+	for _, r := range d.Runs[0].Results {
+		if r.RuleID == "tf.rds.multi_az" && (r.Locations[0].Physical.Region == nil || r.Locations[0].Physical.Region.StartLine != 1) {
+			t.Errorf("line 1 not emitted: %+v", r.Locations[0].Physical)
+		}
+	}
+}
