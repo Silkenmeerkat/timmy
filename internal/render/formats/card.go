@@ -242,3 +242,7 @@ func cleanText(s string) string {
 		return r
 	}, s)
 }
+
+// Grade returns the letter grade and score (D-I2) that the reports show for
+// findings, so `timmy scan` can print the same grade in its summary.
+func Grade(findings []contracts.Finding) (string, int) { return grade(findings) }
