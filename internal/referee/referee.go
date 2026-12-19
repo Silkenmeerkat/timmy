@@ -73,6 +73,11 @@ type regoDecision struct {
 }
 
 func (e *evaluator) decide(ctx context.Context, input map[string]any) (regoDecision, string) {
+	// OPA only polls ctx now and then: a warm prepared query finishes and allows
+	// even when the caller already gave up. Refuse a done context up front.
+	if err := ctx.Err(); err != nil {
+		return regoDecision{}, "policy evaluation failed: " + err.Error()
+	}
 	rs, err := e.query.Eval(ctx, rego.EvalInput(input))
 	if err != nil {
 		return regoDecision{}, "policy evaluation failed: " + err.Error()
