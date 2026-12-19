@@ -6,6 +6,7 @@ package main
 
 import (
 	_ "github.com/Silkenmeerkat/timmy/internal/brain/router"
+	_ "github.com/Silkenmeerkat/timmy/internal/checks/aws"
 	_ "github.com/Silkenmeerkat/timmy/internal/checks/engine"
 	_ "github.com/Silkenmeerkat/timmy/internal/checks/k8s"
 	_ "github.com/Silkenmeerkat/timmy/internal/experiments/draft"

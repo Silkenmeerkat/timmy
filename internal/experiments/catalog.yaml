@@ -7,7 +7,7 @@ actions:
   - id: ec2.terminate_one
     engine: aws_fis
     description: Terminate one tagged EC2 instance and observe replacement and traffic recovery.
-    resource_kinds: [ec2.instance]
+    resource_kinds: [ec2.instance, ec2.autoscaling_group]
     params:
       skip_os_shutdown: {type: bool, default: false, description: Skip the graceful OS shutdown.}
     max_duration_s: 300
@@ -17,7 +17,7 @@ actions:
   - id: ec2.az_outage_sim
     engine: aws_fis
     description: Stop tagged EC2 instances in one Availability Zone and restart them afterwards, simulating a zone power interruption.
-    resource_kinds: [ec2.instance]
+    resource_kinds: [ec2.instance, ec2.autoscaling_group]
     params:
       az: {type: string, default: REPLACE_ME_AZ, description: Availability Zone to interrupt.}
     max_duration_s: 600
@@ -27,7 +27,7 @@ actions:
   - id: rds.failover
     engine: aws_fis
     description: Reboot a Multi-AZ DB instance with forced failover.
-    resource_kinds: [rds.db_instance]
+    resource_kinds: [rds.db_instance, rds.db_cluster]
     params:
       force_failover: {type: bool, default: true, description: Force failover to the standby.}
     max_duration_s: 300
@@ -46,7 +46,7 @@ actions:
   - id: network.blackhole_az
     engine: aws_fis
     description: Deny traffic to and from the tagged subnets of one Availability Zone for a bounded time.
-    resource_kinds: [ec2.subnet]
+    resource_kinds: [ec2.subnet, network.vpc]
     params:
       scope: {type: string, default: all, description: Traffic scope to deny.}
     max_duration_s: 300
