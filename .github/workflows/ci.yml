@@ -91,7 +91,7 @@ jobs:
           status=0
           for p in $pkgs; do
             echo "::group::$p"
-            make mutate PKG="./$p" || status=1
+            make mutate WORKERS=0 PKG="./$p" || status=1
             echo "::endgroup::"
           done
           exit $status

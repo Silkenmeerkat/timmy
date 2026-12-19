@@ -27,8 +27,11 @@ cover: ## merged unit+integration coverage, gated at 100%
 	$(GO) tool covdata percent -i=$(COVERDIR)/unit,$(COVERDIR)/integration
 	$(TOOL) go-test-coverage --config=.testcoverage.yml
 
-mutate: ## mutation testing; PKG=./internal/foo (efficacy must be >= 90%)
-	$(TOOL) gremlins unleash --timeout-coefficient 30 --threshold-efficacy 90 $(PKG)
+# Parallel mutants; each builds the package, so keep it low on small machines (0 = one per CPU).
+WORKERS ?= 2
+
+mutate: ## mutation testing; PKG=./internal/foo (no /...), WORKERS=n; efficacy must be >= 90%
+	$(TOOL) gremlins unleash --workers $(WORKERS) --timeout-coefficient 30 --threshold-efficacy 90 $(PKG)
 
 lint: ## formatting, vet and golangci-lint
 	$(GO) vet ./...

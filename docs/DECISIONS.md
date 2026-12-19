@@ -326,3 +326,8 @@ In-process: AWS scout against moto → `engine.Run` over `check.All()`. A neglec
 - [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
 
 
+- [ ] K8s resource ids are `namespace/name` with no kind, so a Service or Ingress named like its Deployment overwrites it in `FactIndex.ByKind` and the workload checks silently skip it. Common in real clusters; fix in the k8s scout (prefix kind) or contracts before M2 scans. (WP-F)
+- [ ] `render.Report` carries no facts, so the registered SARIF renderer emits only logical locations; add `Facts` (or a sources map) to the Report, or build `formats.SARIF(index)` in `timmy scan`/`report`. The terraform scout's `tf.source` has no line yet. (WP-I)
+- [ ] M2 wiring: register `NewCertExpiring(deps.Clock)` instead of the system-clock instance; drafts from `k8s.node_drain_sim` hints must resolve a `v1/Node` target from the workload's `pod.node` facts; render only with checks registered (persona lines read check tags via `check.Lookup`). (WP-F, WP-I)
+- [ ] AWS scout gaps (WP-E): emit `load_balancer.attached` on ASGs, `routing_policy` on Route 53 records, and `alarms.count` per monitored resource; until then `asg.ec2_health_only` never fires and `route53.no_health_check`/`cloudwatch.no_alarm` approximate.
+- [ ] `aws.rds.single_az` hints `ec2.az_outage_sim`, which doesn't apply to RDS, so `timmy draft` refuses it; pick an RDS action (e.g. `rds.failover`) or drop the hint.
