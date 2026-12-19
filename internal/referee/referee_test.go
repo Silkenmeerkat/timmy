@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -478,6 +479,17 @@ func TestFailClosedCompileError(t *testing.T) {
 }
 
 func TestFailClosedCancelledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	got, err := Evaluate(ctx, baseRequest(), baseConfig(), baseContext(&audit.Recorder{}))
+	assertDenied(t, got, err, "policy evaluation failed")
+}
+
+// With one P, OPA's cancellation watcher goroutine never runs before the
+// query finishes, so OPA alone allows on a cancelled context. The Referee
+// must still refuse.
+func TestFailClosedCancelledContextSingleProc(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	got, err := Evaluate(ctx, baseRequest(), baseConfig(), baseContext(&audit.Recorder{}))
