@@ -16,7 +16,8 @@ import (
 
 // File names, inside the state directory, of the eval records.
 const (
-	evalsFile     = "skill-evals.jsonl"     // qualification records the router reads
+	// EvalsFile is the qualification records file (in the state directory) that the router reads.
+	EvalsFile     = "skill-evals.jsonl"
 	baselinesFile = "skill-baselines.jsonl" // no-skill baselines, never used for qualification
 )
 
@@ -120,7 +121,7 @@ func evalCmd(d *cli.Deps, env cmdEnv, mode Mode) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			skill := args[0]
 			if results == "" {
-				results = filepath.Join(d.StateDir, evalsFile)
+				results = filepath.Join(d.StateDir, EvalsFile)
 			}
 			if baselines == "" {
 				baselines = filepath.Join(d.StateDir, baselinesFile)
@@ -148,7 +149,7 @@ func evalCmd(d *cli.Deps, env cmdEnv, mode Mode) *cobra.Command {
 	}
 	c.Flags().StringSliceVar(&models, "models", nil, "comma-separated models to evaluate, as named in the config")
 	c.Flags().StringVar(&replay, "replay", "", "JSON file of scenario id to output text, used instead of calling a model")
-	c.Flags().StringVar(&results, "results", "", "qualification records file the router reads (default <state-dir>/"+evalsFile+")")
+	c.Flags().StringVar(&results, "results", "", "qualification records file the router reads (default <state-dir>/"+EvalsFile+")")
 	c.Flags().StringVar(&baselines, "baseline-results", "", "baseline records file (default <state-dir>/"+baselinesFile+")")
 	return c
 }
