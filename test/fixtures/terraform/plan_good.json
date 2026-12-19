@@ -71,7 +71,8 @@
               "mode": "managed", "type": "aws_autoscaling_group", "name": "web",
               "provider_name": "registry.terraform.io/hashicorp/aws",
               "values": {"min_size": 3, "max_size": 9, "desired_capacity": 3,
-                         "availability_zones": ["eu-west-1c", "eu-west-1a", "eu-west-1b"], "health_check_type": "ELB"}
+                         "availability_zones": ["eu-west-1c", "eu-west-1a", "eu-west-1b"], "health_check_type": "ELB",
+                         "target_group_arns": ["arn:aws:elasticloadbalancing:eu-west-1:111111111111:targetgroup/web/abc"]}
             },
             {
               "address": "module.web.aws_elasticache_replication_group.sessions",

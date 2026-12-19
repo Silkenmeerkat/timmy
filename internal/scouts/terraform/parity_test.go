@@ -60,3 +60,42 @@ func TestFactKeyParityWithAWSScout(t *testing.T) {
 		}
 	}
 }
+
+// awsOnlyKeys are keys the AWS scout emits that the Terraform scout
+// deliberately does not, because the state does not answer them: alarms are
+// separate aws_cloudwatch_metric_alarm resources and Route 53 records are not
+// mapped. Checks that read them stay silent on Terraform findings (a missing
+// Fact is unknown). A key listed here must really be absent from Terraform
+// output and present in the AWS list, so the list cannot rot.
+var awsOnlyKeys = map[string][]string{
+	kindRDSInstance:  {"alarms.count"},
+	kindRDSCluster:   {"alarms.count"},
+	kindASG:          {"alarms.count"},
+	kindElastiCache:  {"alarms.count"},
+	"route53.record": {"health_check.attached", "type", "routing_policy"},
+}
+
+func TestAWSOnlyKeysAreHonest(t *testing.T) {
+	aws := parityKeys(t)
+	emitted := map[string]map[string]bool{}
+	for _, name := range []string{"plan_bad.json", "plan_good.json", "state_bad.json", "state_good.json"} {
+		for _, o := range observed(t, name) {
+			if emitted[o.ref.Kind] == nil {
+				emitted[o.ref.Kind] = map[string]bool{}
+			}
+			for _, kv := range o.facts {
+				emitted[o.ref.Kind][kv.key] = true
+			}
+		}
+	}
+	for kind, keys := range awsOnlyKeys {
+		for _, k := range keys {
+			if !slices.Contains(aws[kind], k) {
+				t.Errorf("%s/%s is listed as AWS-only but the AWS scout does not emit it", kind, k)
+			}
+			if emitted[kind][k] {
+				t.Errorf("%s/%s is listed as AWS-only but Terraform emits it", kind, k)
+			}
+		}
+	}
+}
