@@ -29,5 +29,6 @@ func rdsNoDeletionProtection(ix *contracts.FactIndex, res contracts.ResourceRef)
 		blast:    "One mistaken delete, from the console, a script or a Terraform destroy, removes the database.",
 		remediation: fmt.Sprintf("Enable deletion protection:\n\nresource %q %q {\n  identifier          = %q\n  deletion_protection = true\n}",
 			rdsTerraformType(res.Kind), "main", shortName(res.ID)),
+		terraform: atAddress(res, "deletion_protection = true"),
 	}, true
 }

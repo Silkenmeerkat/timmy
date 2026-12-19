@@ -612,3 +612,59 @@ func TestBoundaryValues(t *testing.T) {
 		t.Errorf("name wrong:\n%s", got)
 	}
 }
+
+func TestFISTerraformTargetsGetARNPlaceholders(t *testing.T) {
+	for addr, want := range map[string]string{
+		"aws_db_instance.main":                          "REPLACE_ME_ARN_FOR_AWS_DB_INSTANCE_MAIN",
+		"module.data.aws_rds_cluster.ledger":            "REPLACE_ME_ARN_FOR_MODULE_DATA_AWS_RDS_CLUSTER_LEDGER",
+		`module.web.aws_autoscaling_group.web["blue"]`:  "REPLACE_ME_ARN_FOR_MODULE_WEB_AWS_AUTOSCALING_GROUP_WEB_BLUE",
+		"aws_elasticache_replication_group.sessions[0]": "REPLACE_ME_ARN_FOR_AWS_ELASTICACHE_REPLICATION_GROUP_SESSIONS_0",
+	} {
+		t.Run(addr, func(t *testing.T) {
+			req := request(samples[2]) // rds.failover
+			req.Targets = []contracts.ResourceRef{{
+				Provider: contracts.ProviderTerraform, Kind: "rds.db_instance", ID: addr, Environment: "staging",
+				Tags: map[string]string{"env": "prod", "team": "orders"},
+			}}
+			d := render(t, req)
+			var doc struct {
+				Description string
+				Targets     map[string]struct {
+					ResourceArns []string
+					ResourceTags map[string]string
+				}
+			}
+			if err := json.Unmarshal([]byte(d.Rendered), &doc); err != nil {
+				t.Fatal(err)
+			}
+			tgt := doc.Targets["Target"]
+			if diff := cmp.Diff([]string{want}, tgt.ResourceArns); diff != "" {
+				t.Errorf("resourceArns (-want +got):\n%s", diff)
+			}
+			if tgt.ResourceTags != nil {
+				t.Errorf("a planned resource's tags must not select live resources: %v", tgt.ResourceTags)
+			}
+			for _, w := range []string{"Terraform address", addr, want} {
+				if !strings.Contains(doc.Description, w) {
+					t.Errorf("description must say the target is a Terraform address; lacks %q:\n%s", w, doc.Description)
+				}
+			}
+			if strings.Contains(d.Rendered, `"`+addr+`"`) && !strings.Contains(addr, `"`) {
+				t.Errorf("the address must not appear as an ARN:\n%s", d.Rendered)
+			}
+		})
+	}
+}
+
+func TestFISTerraformNoteSurvivesDescriptionTruncation(t *testing.T) {
+	req := request(samples[2])
+	req.Hypothesis = strings.Repeat("long ", 200)
+	req.Targets = []contracts.ResourceRef{{Provider: contracts.ProviderTerraform, Kind: "rds.db_instance", ID: "aws_db_instance.main", Environment: "staging"}}
+	var doc struct{ Description string }
+	if err := json.Unmarshal([]byte(render(t, req).Rendered), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(doc.Description, "REPLACE_ME_ARN_FOR_AWS_DB_INSTANCE_MAIN") {
+		t.Errorf("description:\n%s", doc.Description)
+	}
+}

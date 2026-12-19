@@ -18,7 +18,9 @@
     "max_size",
     "desired",
     "azs",
-    "health_check_type"
+    "health_check_type",
+    "load_balancer.attached",
+    "alarms.count"
   ],
   "ec2.instance": [
     "availability_zone"
@@ -33,7 +35,8 @@
   "elasticache.replication_group": [
     "num_nodes",
     "automatic_failover",
-    "multi_az"
+    "multi_az",
+    "alarms.count"
   ],
   "iam.account": [
     "root.access_keys_present",
@@ -53,7 +56,8 @@
     "read_replicas.count",
     "storage_encrypted",
     "latest_restorable_time",
-    "snapshot.latest_at"
+    "snapshot.latest_at",
+    "alarms.count"
   ],
   "rds.db_instance": [
     "engine",
@@ -64,11 +68,13 @@
     "read_replicas.count",
     "storage_encrypted",
     "latest_restorable_time",
-    "snapshot.latest_at"
+    "snapshot.latest_at",
+    "alarms.count"
   ],
   "route53.record": [
     "health_check.attached",
-    "type"
+    "type",
+    "routing_policy"
   ],
   "s3.account": [
     "public_access_block.block_public_acls",

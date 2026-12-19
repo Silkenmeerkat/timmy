@@ -33,5 +33,6 @@ func asgEC2HealthOnly(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, 
 		blast:    "An instance that is running but failing requests stays in service and keeps receiving traffic.",
 		remediation: fmt.Sprintf("Use load balancer health checks:\n\nresource \"aws_autoscaling_group\" \"main\" {\n  name                      = %q\n  health_check_type         = \"ELB\"\n  health_check_grace_period = 300\n}",
 			shortName(res.ID)),
+		terraform: atAddress(res, `health_check_type = "ELB"`, "health_check_grace_period = 300"),
 	}, true
 }

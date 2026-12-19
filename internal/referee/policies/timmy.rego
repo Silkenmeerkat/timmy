@@ -29,6 +29,7 @@ checks := [
 	catalog,
 	targets_present,
 	deny_tags,
+	known_environment,
 	protected_env,
 	capacity,
 	duration,
@@ -75,7 +76,26 @@ deny_tags := {"id": "deny_tags", "status": "pass", "msg": "no target carries a d
 	count(denied_targets) > 0
 } else := {"id": "deny_tags", "status": "fail", "msg": "deny tags could not be evaluated"}
 
-# Rule 5: protected environments need policy.allow_protected.
+# Rule 5a: environments are judged only when config lists them. A name that is
+# not listed (or an empty one) is unknown, and unknown is denied, never
+# treated as unprotected.
+listed_targets := {i |
+	some i, t in input.request.targets
+	t.environment in input.known_environments
+}
+
+known_environment := {"id": "known_environment", "status": "pass", "msg": "environments are listed in config environments"} if {
+	is_array(input.known_environments)
+	input.request.environment in input.known_environments
+	is_array(input.request.targets)
+	count(listed_targets) == count(input.request.targets)
+} else := {
+	"id": "known_environment",
+	"status": "fail",
+	"msg": "environment is not listed in config environments; unknown environments are denied",
+}
+
+# Rule 5b: protected environments need policy.allow_protected.
 protected_hit if input.request.environment in input.protected_environments
 
 protected_hit if {

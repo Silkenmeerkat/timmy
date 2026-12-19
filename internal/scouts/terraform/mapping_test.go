@@ -82,7 +82,7 @@ func TestBadPlanObservations(t *testing.T) {
 	  "public_access_block.block_public_policy":false,"public_access_block.ignore_public_acls":false,
 	  "public_access_block.restrict_public_buckets":false,"lifecycle.rules_count":0,"object_lock.enabled":false}`)
 	wantFacts(t, o, "module.web.aws_autoscaling_group.web", "ec2.autoscaling_group", `{
-	  "min_size":1,"max_size":1,"desired":1,"azs":["eu-west-1a"],"health_check_type":"EC2"}`)
+	  "min_size":1,"max_size":1,"desired":1,"azs":["eu-west-1a"],"health_check_type":"EC2","load_balancer.attached":true}`)
 	wantFacts(t, o, "module.web.aws_elasticache_replication_group.sessions", "elasticache.replication_group", `{
 	  "num_nodes":1,"automatic_failover":false,"multi_az":false}`)
 	wantFacts(t, o, "aws_nat_gateway.egress", "ec2.nat_gateway", `{"subnet_id":"subnet-0a1b2c","connectivity_type":"public"}`)
@@ -102,7 +102,7 @@ func TestGoodPlanObservations(t *testing.T) {
 	  "public_access_block.block_public_policy":true,"public_access_block.ignore_public_acls":true,
 	  "public_access_block.restrict_public_buckets":true,"lifecycle.rules_count":1,"object_lock.enabled":true}`)
 	wantFacts(t, o, "module.web.aws_autoscaling_group.web", "ec2.autoscaling_group", `{
-	  "min_size":3,"max_size":9,"desired":3,"azs":["eu-west-1a","eu-west-1b","eu-west-1c"],"health_check_type":"ELB"}`)
+	  "min_size":3,"max_size":9,"desired":3,"azs":["eu-west-1a","eu-west-1b","eu-west-1c"],"health_check_type":"ELB","load_balancer.attached":true}`)
 	wantFacts(t, o, "module.web.aws_elasticache_replication_group.sessions", "elasticache.replication_group", `{
 	  "num_nodes":6,"automatic_failover":true,"multi_az":true}`)
 	wantFacts(t, o, "aws_nat_gateway.a", "ec2.nat_gateway", `{"subnet_id":"subnet-aaa","connectivity_type":"public"}`)

@@ -63,7 +63,7 @@ func experimentFixture(t *testing.T, c draftCase) (contracts.Finding, []contract
 
 func writeExperimentInputs(t *testing.T, dir string, level int, f contracts.Finding, facts []contracts.Fact) (findings, factsPath string) {
 	t.Helper()
-	cfg := "level: " + string(rune('0'+level)) + "\noutputs:\n  formats: [md]\n  out_dir: ./out\n"
+	cfg := "level: " + string(rune('0'+level)) + "\nenvironments:\n  staging: {}\noutputs:\n  formats: [md]\n  out_dir: ./out\n"
 	if err := os.WriteFile(filepath.Join(dir, "timmy.yaml"), []byte(cfg), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -188,5 +188,57 @@ func TestExperimentsDraftRefusedByRefereeWritesNothing(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "out")); !os.IsNotExist(err) {
 		t.Errorf("a denied draft must write nothing, stat err = %v", err)
+	}
+}
+
+func TestExperimentsDraftDeniesAnEnvironmentConfigDoesNotList(t *testing.T) {
+	c := experimentCases()[0]
+	c.resource.Environment = "qa"
+	dir := t.TempDir()
+	f, facts := experimentFixture(t, c)
+	findings, factsPath := writeExperimentInputs(t, dir, 1, f, facts)
+	r := harness.Run(t, dir, nil, "draft", f.ID, "--findings", findings, "--facts", factsPath)
+	harness.WantCode(t, r, 1)
+	if !strings.Contains(r.Stderr, "known_environment: environment is not listed in config environments") {
+		t.Errorf("stderr = %q", r.Stderr)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "out")); !os.IsNotExist(err) {
+		t.Errorf("a denied draft must write nothing, stat err = %v", err)
+	}
+}
+
+func TestExperimentsDraftOfATerraformFindingLeavesAnARNPlaceholder(t *testing.T) {
+	c := experimentCases()[0]
+	c.resource = contracts.ResourceRef{
+		Provider: contracts.ProviderTerraform, Kind: "rds.db_instance", ID: "aws_db_instance.main",
+		Environment: "staging", Tags: map[string]string{"env": "staging"},
+	}
+	dir := t.TempDir()
+	f, facts := experimentFixture(t, c)
+	findings, factsPath := writeExperimentInputs(t, dir, 1, f, facts)
+	r := harness.Run(t, dir, nil, "draft", f.ID, "--findings", findings, "--facts", factsPath)
+	harness.WantCode(t, r, 0)
+	entries, err := os.ReadDir(filepath.Join(dir, "out", "experiments"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var draft string
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".fis.json") {
+			b, err := os.ReadFile(filepath.Join(dir, "out", "experiments", e.Name()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			draft = string(b)
+		}
+	}
+	for _, want := range []string{`"REPLACE_ME_ARN_FOR_AWS_DB_INSTANCE_MAIN"`, "Terraform address, not an ARN"} {
+		if !strings.Contains(draft, want) {
+			t.Errorf("draft lacks %s:\n%s", want, draft)
+		}
+	}
+	if strings.Contains(draft, `"resourceArns": [
+        "aws_db_instance.main"`) {
+		t.Error("the Terraform address must not be used as an ARN")
 	}
 }

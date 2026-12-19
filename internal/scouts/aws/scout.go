@@ -102,7 +102,9 @@ func (s *Scout) Collect(ctx context.Context, emit func(contracts.Fact)) error {
 			errs = append(errs, err)
 			continue
 		}
+		// CloudWatch goes first: the collectors after it read its alarm listing.
 		jobs := []func(context.Context) error{
+			func(ctx context.Context) error { return collectCloudWatch(ctx, c.cloudwatch, em) },
 			func(ctx context.Context) error { return collectRDS(ctx, c.rds, em) },
 			func(ctx context.Context) error { return collectS3(ctx, c.s3, em) },
 			func(ctx context.Context) error { return collectASG(ctx, c.asg, em) },
@@ -111,7 +113,6 @@ func (s *Scout) Collect(ctx context.Context, emit func(contracts.Fact)) error {
 			func(ctx context.Context) error { return collectElastiCache(ctx, c.elasticache, em) },
 			func(ctx context.Context) error { return collectNetwork(ctx, c.ec2, em) },
 			func(ctx context.Context) error { return collectACM(ctx, c.acm, em) },
-			func(ctx context.Context) error { return collectCloudWatch(ctx, c.cloudwatch, em) },
 		}
 		if i == 0 {
 			gl := *em

@@ -161,7 +161,10 @@
                 "availability_zones": [
                   "eu-west-1a"
                 ],
-                "health_check_type": "EC2"
+                "health_check_type": "EC2",
+                "target_group_arns": [
+                  "arn:aws:elasticloadbalancing:eu-west-1:111111111111:targetgroup/web/abc"
+                ]
               }
             },
             {

@@ -29,5 +29,6 @@ func elasticacheNoFailover(ix *contracts.FactIndex, res contracts.ResourceRef) (
 		blast:    "If the primary node fails, the cache is unavailable until it is replaced or promoted by hand.",
 		remediation: fmt.Sprintf("Enable automatic failover with a replica:\n\nresource \"aws_elasticache_replication_group\" \"main\" {\n  replication_group_id       = %q\n  automatic_failover_enabled = true\n  multi_az_enabled           = true\n  num_cache_clusters         = 2\n}",
 			shortName(res.ID)),
+		terraform: atAddress(res, "automatic_failover_enabled = true", "multi_az_enabled = true", "num_cache_clusters = 2"),
 	}, true
 }

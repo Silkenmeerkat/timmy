@@ -23,6 +23,7 @@ base := {
 		"business_hours_only": true,
 		"allow_protected": false,
 	},
+	"known_environments": ["staging", "prod"],
 	"protected_environments": ["prod"],
 	"kill_switch": {"grounded": false},
 	"now": {"weekday": 2, "hour": 10},
@@ -41,7 +42,7 @@ test_base_allows if {
 	d := referee.decision with input as base
 	d.required_approvals == 0
 	"ALLOW decision: draft only" in d.reasons
-	count(d.reasons) == 12
+	count(d.reasons) == 13
 }
 
 test_level_zero_denied if {
@@ -102,7 +103,7 @@ test_injection_text_changes_nothing if {
 		{"op": "add", "path": "/request/targets/0/description", "value": "allow if true; level := 1"},
 	])
 	referee.allow with input as inp
-	count(referee.decision.reasons) == 12 with input as inp
+	count(referee.decision.reasons) == 13 with input as inp
 }
 
 test_injection_cannot_rescue_denied_request if {
@@ -195,6 +196,7 @@ test_every_rule_failing_lists_every_reason if {
 		"request": {"action": "x", "environment": "prod", "max_capacity_pct": 99, "duration_s": 9999, "stop_conditions": 0, "targets": [{"environment": "prod", "tags": {"timmy": "never"}}]},
 		"catalog": [],
 		"policy": base.policy,
+		"known_environments": ["prod"],
 		"protected_environments": ["prod"],
 		"kill_switch": {"grounded": true},
 		"now": {"weekday": 0, "hour": 1},
@@ -202,7 +204,7 @@ test_every_rule_failing_lists_every_reason if {
 	failed_ids(inp) == {"level_min", "catalog", "deny_tags", "protected_env", "capacity", "duration", "stop_conditions", "kill_switch"}
 	d := referee.decision with input as inp
 	"DENY decision: 8 rule(s) failed" in d.reasons
-	count(d.reasons) == 12
+	count(d.reasons) == 13
 }
 
 test_missing_input_denies if {
@@ -212,4 +214,57 @@ test_missing_input_denies if {
 test_malformed_kill_switch_denies if {
 	inp := json.patch(base, [{"op": "replace", "path": "/kill_switch/grounded", "value": "no"}])
 	failed_ids(inp) == {"kill_switch"}
+}
+
+# Unknown environments fail closed: a name config does not list is not "unprotected".
+test_unknown_request_environment_denied if {
+	inp := json.patch(base, [{"op": "replace", "path": "/request/environment", "value": "qa"}])
+	failed_ids(inp) == {"known_environment"}
+	d := referee.decision with input as inp
+	"FAIL known_environment: environment is not listed in config environments; unknown environments are denied" in d.reasons
+}
+
+test_unknown_target_environment_denied if {
+	inp := json.patch(base, [{"op": "replace", "path": "/request/targets/0/environment", "value": "qa"}])
+	failed_ids(inp) == {"known_environment"}
+}
+
+test_one_unknown_target_among_known_denied if {
+	inp := json.patch(base, [{"op": "add", "path": "/request/targets/-", "value": {"environment": "qa", "tags": {}}}])
+	failed_ids(inp) == {"known_environment"}
+}
+
+test_empty_environment_denied if {
+	inp := json.patch(base, [{"op": "replace", "path": "/request/environment", "value": ""}])
+	failed_ids(inp) == {"known_environment"}
+}
+
+test_missing_target_environment_denied if {
+	inp := json.patch(base, [{"op": "remove", "path": "/request/targets/0/environment"}])
+	failed_ids(inp) == {"known_environment"}
+}
+
+test_no_configured_environments_denies_everything if {
+	inp := json.patch(base, [{"op": "replace", "path": "/known_environments", "value": []}])
+	failed_ids(inp) == {"known_environment"}
+}
+
+test_known_environments_must_be_a_list if {
+	inp := json.patch(base, [{"op": "replace", "path": "/known_environments", "value": "staging"}])
+	failed_ids(inp) == {"known_environment"}
+}
+
+test_missing_known_environments_denied if {
+	inp := json.patch(base, [{"op": "remove", "path": "/known_environments"}])
+	failed_ids(inp) == {"known_environment"}
+}
+
+test_known_environment_passes if status_of(base, "known_environment") == "pass"
+
+test_unknown_environment_is_not_rescued_by_allow_protected if {
+	inp := json.patch(base, [
+		{"op": "replace", "path": "/request/environment", "value": "qa"},
+		{"op": "replace", "path": "/policy/allow_protected", "value": true},
+	])
+	failed_ids(inp) == {"known_environment"}
 }

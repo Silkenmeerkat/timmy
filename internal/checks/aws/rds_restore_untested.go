@@ -47,5 +47,6 @@ func rdsRestoreUntested(ix *contracts.FactIndex, res contracts.ResourceRef) (hit
 		blast:    "If the backups cannot be restored, this is only discovered during the outage that needs them.",
 		remediation: fmt.Sprintf("Restore the latest snapshot into a scratch instance, verify it, delete it, then record the date:\n\nresource %q %q {\n  # ...\n  tags = {\n    %q = %q\n  }\n}",
 			rdsTerraformType(res.Kind), "main", restoreTestTag, "YYYY-MM-DD"),
+		terraform: atAddress(res, "tags = {", fmt.Sprintf("  %q = %q", restoreTestTag, "YYYY-MM-DD"), "}"),
 	}, true
 }

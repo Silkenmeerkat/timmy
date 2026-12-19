@@ -62,7 +62,7 @@ func TestASGEdgeCases(t *testing.T) {
 	got := o["aws_autoscaling_group.a"]
 	// No availability_zones: spread cannot be known from the state, so no azs fact.
 	// desired_capacity unknown: no desired fact. health_check_type defaults to EC2.
-	if diff := cmp.Diff([]string{"health_check_type", "max_size", "min_size"}, keysOf(t, got)); diff != "" {
+	if diff := cmp.Diff([]string{"health_check_type", "load_balancer.attached", "max_size", "min_size"}, keysOf(t, got)); diff != "" {
 		t.Errorf("keys (-want +got):\n%s", diff)
 	}
 	if v := factMap(t, got)["health_check_type"]; v != "EC2" {
@@ -74,7 +74,7 @@ func TestASGUnknownAZsAreNotClaimed(t *testing.T) {
 	o := observeDoc(t, plan(
 		[]string{res("aws_autoscaling_group", "a", `{"min_size":1,"max_size":2,"desired_capacity":1,"health_check_type":"ELB"}`)},
 		map[string]string{"aws_autoscaling_group.a": `{"availability_zones":true,"min_size":true}`}, ""))
-	if diff := cmp.Diff([]string{"desired", "health_check_type", "max_size"}, keysOf(t, o["aws_autoscaling_group.a"])); diff != "" {
+	if diff := cmp.Diff([]string{"desired", "health_check_type", "load_balancer.attached", "max_size"}, keysOf(t, o["aws_autoscaling_group.a"])); diff != "" {
 		t.Errorf("keys (-want +got):\n%s", diff)
 	}
 }
@@ -261,5 +261,57 @@ func TestResourcesWithoutReferencesHaveNoRefsEntry(t *testing.T) {
 	}
 	if _, ok := d.refs["aws_s3_bucket.logs"]; ok {
 		t.Error("a resource without references must not get a refs entry")
+	}
+}
+
+func TestEnvironmentComesFromTheEnvTag(t *testing.T) {
+	for name, tc := range map[string]struct {
+		values string
+		want   string
+	}{
+		"tags_all wins":        {`{"tags_all":{"env":"prod"},"tags":{"env":"dev"}}`, "prod"},
+		"tags when no all":     {`{"tags":{"env":"staging"}}`, "staging"},
+		"no env tag":           {`{"tags_all":{"team":"x"}}`, ""},
+		"no tags":              {`{}`, ""},
+		"non-string env":       {`{"tags_all":{"env":1}}`, ""},
+		"tag key is lowercase": {`{"tags_all":{"Env":"prod"}}`, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			o := observeDoc(t, plan([]string{res("aws_nat_gateway", "n", tc.values)}, nil, ""))
+			if got := o["aws_nat_gateway.n"].ref.Environment; got != tc.want {
+				t.Errorf("Environment = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestASGLoadBalancerAttached(t *testing.T) {
+	for name, tc := range map[string]struct {
+		values, unknown string
+		want            any // nil: no fact
+	}{
+		"target groups":          {`{"target_group_arns":["arn:tg"]}`, `{}`, true},
+		"classic load balancers": {`{"load_balancers":["clb"]}`, `{}`, true},
+		"neither":                {`{"target_group_arns":[],"load_balancers":[]}`, `{}`, false},
+		"attributes absent":      {`{}`, `{}`, false},
+		"unknown target groups":  {`{"target_group_arns":[]}`, `{"target_group_arns":true}`, nil},
+		"partly unknown list":    {`{"target_group_arns":[]}`, `{"target_group_arns":[true]}`, nil},
+		"unknown classic":        {`{}`, `{"load_balancers":true}`, nil},
+		"known beats unknown":    {`{"load_balancers":["clb"]}`, `{"target_group_arns":true}`, true},
+		"known list, no unknown": {`{"target_group_arns":[]}`, `{"target_group_arns":[]}`, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			o := observeDoc(t, plan([]string{res("aws_autoscaling_group", "a", tc.values)}, map[string]string{"aws_autoscaling_group.a": tc.unknown}, ""))
+			got, ok := factMap(t, o["aws_autoscaling_group.a"])["load_balancer.attached"]
+			if tc.want == nil {
+				if ok {
+					t.Errorf("fact = %v, want none", got)
+				}
+				return
+			}
+			if got != tc.want {
+				t.Errorf("load_balancer.attached = %v (present %v), want %v", got, ok, tc.want)
+			}
+		})
 	}
 }
