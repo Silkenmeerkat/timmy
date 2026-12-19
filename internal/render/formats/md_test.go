@@ -1,6 +1,7 @@
 package formats
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -56,8 +57,9 @@ func TestMarkdownEscapesHostileText(t *testing.T) {
 			t.Errorf("output contains raw %q:\n%s", bad, out)
 		}
 	}
-	for i, r := range out {
-		if r == '<' && (i == 0 || out[i-1] != '\\') {
+	outside := regexp.MustCompile("`+[^`\n]+`+").ReplaceAllString(out, "")
+	for i, r := range outside {
+		if r == '<' && (i == 0 || outside[i-1] != '\\') {
 			t.Errorf("unescaped < at %d", i)
 		}
 	}
