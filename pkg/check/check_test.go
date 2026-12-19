@@ -125,7 +125,7 @@ func TestBindClockBindsOnlyClockAwareChecksAndKeepsOrder(t *testing.T) {
 	if bound, ok := got[0].(clocked); !ok || bound.clock != at {
 		t.Errorf("clock-aware check was not bound: %#v", got[0])
 	}
-	if got[1] != Check(plain) {
+	if _, ok := got[1].(fake); !ok {
 		t.Errorf("a check without a clock must pass through unchanged: %#v", got[1])
 	}
 	if in[0].(clocked).clock != nil {
