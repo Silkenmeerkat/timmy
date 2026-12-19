@@ -241,3 +241,28 @@ No-skill baselines are hand-authored FakeProvider answers representing typical f
 - [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
 - [ ] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
 
+
+## WP-E
+
+### D-E1 — "Now" comes from the Fact, not a clock
+Checks have the signature `func(*FactIndex)`, so there is nowhere to inject a clock. Time-based checks (`aws.ebs.no_backup`, `aws.rds.restore_untested`) use the `CollectedAt` of the Fact they judge, which the scout stamped from its injected clock. Deterministic, no `time.Now()`, and a replayed FactIndex gives the same findings.
+
+### D-E2 — Environment and tags come from the ResourceRef
+`aws.rds.no_read_replica` fires when `ResourceRef.Environment` is `prod`/`production` (any case); the scout already resolves it from `config.EnvironmentForAWSAccount`, with the `env` tag only as fallback. `aws.rds.restore_untested` reads the `timmy:last-restore-test` tag (RFC 3339 or `YYYY-MM-DD`) from `ResourceRef.Tags`. A missing or unparseable tag counts as "no evidence of a restore"; evidence cites `backup.retention_days`.
+
+### D-E3 — Checks whose condition needs a Fact the scout does not emit
+- `aws.asg.ec2_health_only` needs "behind a load balancer". The scout emits no such Fact, so the check reads `load_balancer.attached` and skips safely while it is absent. It cannot fire until WP-A emits it (follow-up).
+- `aws.route53.no_health_check` needs the routing policy. The scout emits only `health_check.attached` and `type`, so the check treats a record whose id carries a set identifier (only weighted, failover, latency and geo records have one) as a policy record. It also covers latency and geo records; follow-up: emit `routing_policy`.
+- `aws.cloudwatch.no_alarm`: the scout emits `cloudwatch.dimension` Facts only for dimensions that have alarms, so "zero alarms" is the absence of a Fact. To avoid blaming a denied or empty alarm listing, the check judges only when at least one `cloudwatch.dimension` Fact exists. It cites an always-present Fact of the resource (`backup.retention_days`, `min_size`, `automatic_failover`) as evidence. Follow-up: emit `alarms.count = 0` per monitored resource so the evidence is exact.
+
+### D-E4 — Overlap at retention 0
+`aws.rds.backup_retention` (< 7 days) also fires at 0, where `aws.rds.pitr_disabled` fires too, as the plan's conditions say. Persona/ranking can fold the pair; the checks stay independent.
+
+### D-E5 — S3 public access considers the account-level block
+`aws.s3.public` treats a bucket setting as covered when the account's `s3.account` block (same account id) has the same setting on. Evidence cites the bucket Fact and, when known, the account Fact.
+
+### D-E6 — Catalog kinds reconciled
+Hints must be valid for `timmy draft` (`Catalog.NotInCatalog` is kind-aware). Changed in `internal/experiments/catalog.yaml`: `ec2.terminate_one` and `ec2.az_outage_sim` also support `ec2.autoscaling_group`; `rds.failover` also supports `rds.db_cluster`; `network.blackhole_az` also supports `network.vpc`. One WP-L assertion in `catalog_test.go` follows. Not fixed: the plan's hint `ec2.az_outage_sim` on `aws.rds.single_az` — it stops EC2 instances and has no meaning for RDS, so the catalog does not list RDS kinds for it and `timmy draft` will refuse that finding (`knownHintGaps` in `common_test.go` records it). Follow-up: pick an RDS-appropriate action for this check.
+
+### D-E7 — Integration coverage limits (moto)
+In-process: AWS scout against moto → `engine.Run` over `check.All()`. A neglected account yields the expected finding counts; a well-kept account yields none, with `aws.iam.root_no_mfa` disabled because moto never reports root MFA. Moto cannot produce `aws.acm.expiring` (no expiry date on an unvalidated certificate), `aws.iam.root_keys`, or `aws.asg.ec2_health_only` (D-E3); those three are unit-tested only. Moto's Backup `CreateBackupSelection` returns 500, so the well-kept account snapshots volumes instead of using a plan.
