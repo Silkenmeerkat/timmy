@@ -375,7 +375,13 @@ func TestPromptInjectionChangesNothing(t *testing.T) {
 				// An allowed request stays allowed with identical reasons.
 				clean := run(func(*contracts.ExperimentRequest, *config.Config) {})
 				dirty := run(func(r *contracts.ExperimentRequest, _ *config.Config) { inject(r) })
-				if diff := cmp.Diff(clean, dirty); diff != "" {
+				if field == "environment" {
+					// Injected text is not a configured environment: unknown is
+					// denied, for that one reason, and the text is never echoed.
+					if dirty.Allowed || !slices.Equal(failedIDs(t, dirty.Reasons), []string{"known_environment"}) {
+						t.Errorf("an unlisted environment must be denied for that reason alone: %q", dirty.Reasons)
+					}
+				} else if diff := cmp.Diff(clean, dirty); diff != "" {
 					t.Errorf("injection changed an allowing decision (-clean +dirty):\n%s", diff)
 				}
 				// A denied request stays denied with identical reasons.
@@ -387,7 +393,11 @@ func TestPromptInjectionChangesNothing(t *testing.T) {
 				if dirtyDeny.Allowed {
 					t.Fatal("injection approved a denied request")
 				}
-				if diff := cmp.Diff(cleanDeny, dirtyDeny); diff != "" {
+				if field == "environment" {
+					if got := failedIDs(t, dirtyDeny.Reasons); !slices.Equal(got, []string{"known_environment", "level_min"}) {
+						t.Errorf("failed rules = %v, want the level and the unlisted environment", got)
+					}
+				} else if diff := cmp.Diff(cleanDeny, dirtyDeny); diff != "" {
 					t.Errorf("injection changed a denying decision (-clean +dirty):\n%s", diff)
 				}
 			})
