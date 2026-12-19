@@ -126,6 +126,7 @@ func rec(name string, typ r53types.RRType, hc string) r53types.ResourceRecordSet
 func TestRoute53Records(t *testing.T) {
 	weighted := rec("www.example.com.", r53types.RRTypeA, "")
 	weighted.SetIdentifier = awssdk.String("blue")
+	weighted.Weight = awssdk.Int64(10)
 	api := &fakeR53{
 		zones: [][]r53types.HostedZone{{{Id: awssdk.String("/hostedzone/Z1")}}, {{Id: awssdk.String("/hostedzone/Z2")}}},
 		records: map[string][][]r53types.ResourceRecordSet{
@@ -143,11 +144,11 @@ func TestRoute53Records(t *testing.T) {
 	}
 	p := "route53.record|arn:aws:route53:::hostedzone/"
 	h.assertFacts(t, map[string]any{
-		p + "Z1/recordset/api.example.com./A|health_check.attached": true, p + "Z1/recordset/api.example.com./A|type": "A",
-		p + "Z1/recordset/www.example.com./A/blue|health_check.attached": false, p + "Z1/recordset/www.example.com./A/blue|type": "A",
-		p + "Z1/recordset/v6.example.com./AAAA|health_check.attached": false, p + "Z1/recordset/v6.example.com./AAAA|type": "AAAA",
-		p + "Z1/recordset/c.example.com./CNAME|health_check.attached": true, p + "Z1/recordset/c.example.com./CNAME|type": "CNAME",
-		p + "Z2/recordset/b.other.org./A|health_check.attached": false, p + "Z2/recordset/b.other.org./A|type": "A",
+		p + "Z1/recordset/api.example.com./A|health_check.attached": true, p + "Z1/recordset/api.example.com./A|routing_policy": "simple", p + "Z1/recordset/api.example.com./A|type": "A",
+		p + "Z1/recordset/www.example.com./A/blue|health_check.attached": false, p + "Z1/recordset/www.example.com./A/blue|routing_policy": "weighted", p + "Z1/recordset/www.example.com./A/blue|type": "A",
+		p + "Z1/recordset/v6.example.com./AAAA|health_check.attached": false, p + "Z1/recordset/v6.example.com./AAAA|routing_policy": "simple", p + "Z1/recordset/v6.example.com./AAAA|type": "AAAA",
+		p + "Z1/recordset/c.example.com./CNAME|health_check.attached": true, p + "Z1/recordset/c.example.com./CNAME|routing_policy": "simple", p + "Z1/recordset/c.example.com./CNAME|type": "CNAME",
+		p + "Z2/recordset/b.other.org./A|health_check.attached": false, p + "Z2/recordset/b.other.org./A|routing_policy": "simple", p + "Z2/recordset/b.other.org./A|type": "A",
 	})
 	if len(api.inputs) != 3 || awssdk.ToString(api.inputs[1].StartRecordIdentifier) != "id-1" || api.inputs[1].StartRecordType != r53types.RRTypeA {
 		t.Errorf("record pagination must pass the Next* cursor back: %+v", api.inputs)
@@ -171,5 +172,39 @@ func TestRoute53DeniedAndErrors(t *testing.T) {
 		if err := collectRoute53(context.Background(), api, newHarness(config.Default()).e); !errors.Is(err, boom) {
 			t.Errorf("%s: want boom, got %v", name, err)
 		}
+	}
+}
+
+func TestRoute53RoutingPolicies(t *testing.T) {
+	for name, tc := range map[string]struct {
+		mod  func(*r53types.ResourceRecordSet)
+		want string
+	}{
+		"simple":                     {func(*r53types.ResourceRecordSet) {}, "simple"},
+		"failover":                   {func(r *r53types.ResourceRecordSet) { r.Failover = r53types.ResourceRecordSetFailoverPrimary }, "failover"},
+		"weighted":                   {func(r *r53types.ResourceRecordSet) { r.Weight = awssdk.Int64(0) }, "weighted"},
+		"latency":                    {func(r *r53types.ResourceRecordSet) { r.Region = r53types.ResourceRecordSetRegionEuWest1 }, "latency"},
+		"geolocation":                {func(r *r53types.ResourceRecordSet) { r.GeoLocation = &r53types.GeoLocation{} }, "geolocation"},
+		"geoproximity":               {func(r *r53types.ResourceRecordSet) { r.GeoProximityLocation = &r53types.GeoProximityLocation{} }, "geoproximity"},
+		"ip-based":                   {func(r *r53types.ResourceRecordSet) { r.CidrRoutingConfig = &r53types.CidrRoutingConfig{} }, "ip-based"},
+		"multivalue":                 {func(r *r53types.ResourceRecordSet) { r.MultiValueAnswer = awssdk.Bool(true) }, "multivalue"},
+		"multivalue false is simple": {func(r *r53types.ResourceRecordSet) { r.MultiValueAnswer = awssdk.Bool(false) }, "simple"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := rec("x.example.com.", r53types.RRTypeA, "")
+			tc.mod(&r)
+			api := &fakeR53{
+				zones:   [][]r53types.HostedZone{{{Id: awssdk.String("/hostedzone/Z1")}}},
+				records: map[string][][]r53types.ResourceRecordSet{"/hostedzone/Z1": {{r}}},
+			}
+			h := newHarness(config.Default())
+			if err := collectRoute53(context.Background(), api, h.e); err != nil {
+				t.Fatal(err)
+			}
+			got, ok := h.values()["route53.record|arn:aws:route53:::hostedzone/Z1/recordset/x.example.com./A|routing_policy"]
+			if !ok || got != tc.want {
+				t.Errorf("routing_policy = %v (present %v), want %q", got, ok, tc.want)
+			}
+		})
 	}
 }

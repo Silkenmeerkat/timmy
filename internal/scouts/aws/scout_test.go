@@ -63,7 +63,7 @@ func fullClients() *clients {
 		},
 		s3control: &fakeS3Control{cfg: &cptypes.PublicAccessBlockConfiguration{}},
 		asg: &fakeASG{pages: [][]astypes.AutoScalingGroup{{{
-			AutoScalingGroupARN: awssdk.String(asgWeb), AvailabilityZones: []string{"eu-west-1a"},
+			AutoScalingGroupARN: awssdk.String(asgWeb), AutoScalingGroupName: awssdk.String("web"), AvailabilityZones: []string{"eu-west-1a"},
 		}}}},
 		ec2: fakeEC2{
 			&fakeInstances{pages: [][]ec2types.Reservation{{{Instances: []ec2types.Instance{{InstanceId: awssdk.String("i-1")}}}}}},
@@ -75,7 +75,7 @@ func fullClients() *clients {
 			},
 		},
 		backup:      &fakeBackup{plans: [][]bktypes.BackupPlansListMember{{}}},
-		elasticache: &fakeCache{pages: [][]ectypes.ReplicationGroup{{{ARN: awssdk.String("arn:rg")}}}},
+		elasticache: &fakeCache{pages: [][]ectypes.ReplicationGroup{{{ARN: awssdk.String("arn:rg"), ReplicationGroupId: awssdk.String("rg")}}}},
 		acm: &fakeACM{
 			pages: [][]acmtypes.CertificateSummary{{{CertificateArn: awssdk.String("arn:cert")}}},
 			certs: map[string]acmtypes.CertificateDetail{"arn:cert": {NotAfter: &exp}},
@@ -345,5 +345,31 @@ func TestScoutStopsBetweenCollectorsWhenCancelled(t *testing.T) {
 	err = s.Collect(ctx, func(contracts.Fact) { n++ })
 	if !errors.Is(err, context.Canceled) || n != 0 {
 		t.Errorf("err=%v facts=%d", err, n)
+	}
+}
+
+func TestScoutAlarmCountsNeedTheAlarmListing(t *testing.T) {
+	counts := func(cl *clients) map[string]float64 {
+		c, err := run(t, awsConfig("eu-west-1"), staticFactory(cl))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]float64{}
+		for _, f := range c.facts {
+			if f.Key == "alarms.count" && f.Resource.Kind != "cloudwatch.dimension" {
+				n, _ := f.Int()
+				out[f.Resource.Kind] = float64(n)
+			}
+		}
+		return out
+	}
+	got := counts(fullClients())
+	if got["rds.db_instance"] != 1 || len(got) != 4 {
+		t.Errorf("listing succeeded: counts = %v, want one alarm on the instance and a count for each of the 4 kinds", got)
+	}
+	denied := fullClients()
+	denied.cloudwatch = &fakeCW{err: accessDenied("AccessDenied")}
+	if got := counts(denied); len(got) != 0 {
+		t.Errorf("listing denied: counts = %v, want none", got)
 	}
 }
