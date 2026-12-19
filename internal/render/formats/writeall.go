@@ -15,8 +15,8 @@ const BaseName = "report"
 
 // Directory and file modes for written reports.
 const (
-	dirMode  = 0o755
-	fileMode = 0o644
+	dirMode  = 0o750
+	fileMode = 0o600
 )
 
 // Select returns the registered renderers for formats, in the order given.
