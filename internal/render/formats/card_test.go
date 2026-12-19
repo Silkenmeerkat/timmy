@@ -275,7 +275,7 @@ func TestDefaultDepsResolveRegisteredChecks(t *testing.T) {
 	meta.ID = "test.formats.registered"
 	check.Register(check.Func(meta, func(*contracts.FactIndex) ([]contracts.Finding, error) { return nil, nil }))
 	got, ok := defaultDeps().checks(meta.ID)
-	if !ok || got.ID != meta.ID || !got.Serious == meta.Serious {
+	if !ok || got.ID != meta.ID || got.Serious != meta.Serious {
 		t.Errorf("checks(%s) = %+v, %v", meta.ID, got, ok)
 	}
 }
