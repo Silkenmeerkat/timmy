@@ -3,6 +3,7 @@ package scan
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -56,7 +58,9 @@ func (w brainWorld) answer(cite func(contracts.Fact) string) map[string]any {
 	return map[string]any{"stories": out}
 }
 
-func (w brainWorld) honest() map[string]any { return w.answer(func(f contracts.Fact) string { return f.ID }) }
+func (w brainWorld) honest() map[string]any {
+	return w.answer(func(f contracts.Fact) string { return f.ID })
+}
 
 func fixtureFS(t *testing.T, response any) fstest.MapFS {
 	t.Helper()
@@ -219,9 +223,10 @@ func TestBrainFallsBackWithAWarningWhenTheProviderCannotBeBuilt(t *testing.T) {
 }
 
 // chatServer answers every request like an OpenAI-compatible model that returns content.
-func chatServer(t *testing.T, content any) *httptest.Server {
+func chatServer(t *testing.T, content any, calls *int) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		*calls++
 		_, _ = io.Copy(io.Discard, r.Body)
 		c, _ := json.Marshal(content)
 		quoted, _ := json.Marshal(string(c))
@@ -234,7 +239,7 @@ func chatServer(t *testing.T, content any) *httptest.Server {
 
 func TestBrainOnlyUsesModelsThatPassedTheSkillEvals(t *testing.T) {
 	w := newBrainWorld(t)
-	srv := chatServer(t, w.honest())
+	srv := chatServer(t, w.honest(), new(int))
 	cfg := config.Default()
 	cfg.LLM.Models = []string{"local/qwen"}
 	cfg.LLM.Endpoints = map[string]string{"local": srv.URL + "/v1"}
@@ -295,15 +300,10 @@ func TestBrainReportsUnreadableEvalResults(t *testing.T) {
 func TestBrainCachesModelAnswersInMemory(t *testing.T) {
 	w := newBrainWorld(t)
 	calls := 0
-	inner := chatServer(t, w.honest())
-	counting := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		calls++
-		http.Redirect(rw, r, inner.URL+r.URL.Path, http.StatusTemporaryRedirect)
-	}))
-	t.Cleanup(counting.Close)
+	srv := chatServer(t, w.honest(), &calls)
 	cfg := config.Default()
 	cfg.LLM.Models = []string{"local/qwen"}
-	cfg.LLM.Endpoints = map[string]string{"local": counting.URL + "/v1"}
+	cfg.LLM.Endpoints = map[string]string{"local": srv.URL + "/v1"}
 	b, _ := newBrain(t, cfg, Env{Getenv: func(string) string { return "" }})
 	line := `{"skill":"s","job":"rank_findings","model":"local/qwen","passed":5,"total":5}` + "\n"
 	_ = os.WriteFile(filepath.Join(b.stateDir, skills.EvalsFile), []byte(line), 0o600)
@@ -319,7 +319,7 @@ func TestBrainCachesModelAnswersInMemory(t *testing.T) {
 
 func TestStoreCacheTreatsAFailingStoreAsAMiss(t *testing.T) {
 	s := openStore(t)
-	c := storeCache{store: s}
+	c := storeCache{ctx: context.Background(), store: s}
 	c.Put("k", json.RawMessage(`{"a":1}`))
 	if v, ok := c.Get("k"); !ok || string(v) != `{"a":1}` {
 		t.Fatalf("round trip = %s %v", v, ok)
@@ -353,5 +353,39 @@ func TestOpenSkillsServesTheEmbeddedSkillsAndConfiguredDirectories(t *testing.T)
 	cfg.Skills.Paths = []string{file}
 	if _, _, err := openSkills(cfg); err == nil {
 		t.Fatal("a skills path that is not a directory must be an error")
+	}
+}
+
+// backwards is a clock that runs backwards, which makes a call's latency negative.
+type backwards struct{ now time.Time }
+
+func (c *backwards) Now() time.Time { c.now = c.now.Add(-time.Second); return c.now }
+
+func TestBrainWarnsWhenAnOutcomeCannotBeRecorded(t *testing.T) {
+	w := newBrainWorld(t)
+	b, _ := newBrain(t, fakeLLM("fake/m"), fakeEnv(fixtureFS(t, w.honest())))
+	b.clock = &backwards{now: t0}
+	got, warns, err := b.stories(context.Background(), w.findings, w.ix)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Stories) != 2 {
+		t.Errorf("the stories must survive a recording failure: %v", headlines(got))
+	}
+	if len(warns) != 1 || !strings.Contains(warns[0], "could not record how fake/m did") {
+		t.Errorf("warnings = %v", warns)
+	}
+}
+
+type failingSink struct{}
+
+func (failingSink) Audit(contracts.AuditEvent) error { return errors.New("audit disk full") }
+
+func TestBrainFailsWhenItCannotAuditThatTheLLMIsUnavailable(t *testing.T) {
+	w := newBrainWorld(t)
+	b, _ := newBrain(t, fakeLLM("fake/m"), Env{Getenv: func(k string) string { return map[string]string{"TIMMY_FAKE_LLM": "1"}[k] }})
+	b.sink = failingSink{}
+	if _, _, err := b.stories(context.Background(), w.findings, w.ix); err == nil || !strings.Contains(err.Error(), "audit disk full") {
+		t.Fatalf("err = %v", err)
 	}
 }
