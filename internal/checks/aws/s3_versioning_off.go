@@ -27,7 +27,7 @@ func s3VersioningOff(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, b
 		evidence: []string{f.ID},
 		detail:   fmt.Sprintf("Versioning on bucket %s is %s.", shortName(res.ID), status),
 		blast:    "An accidental overwrite or delete of an object cannot be undone.",
-		remediation: fmt.Sprintf("Enable versioning:\n\nresource \"aws_s3_bucket_versioning\" \"main\" {\n  bucket = %q\n  versioning_configuration {\n    status = \"Enabled\"\n  }\n}",
-			shortName(res.ID)),
+		remediation: fmt.Sprintf("Enable versioning:\n\nresource \"aws_s3_bucket_versioning\" \"main\" {\n  bucket = %s\n  versioning_configuration {\n    status = \"Enabled\"\n  }\n}",
+			bucketRef(res)),
 	}, true
 }

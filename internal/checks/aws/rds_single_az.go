@@ -29,5 +29,6 @@ func rdsSingleAZ(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, bool)
 		blast:    "An Availability Zone failure takes this database, and everything that depends on it, offline.",
 		remediation: fmt.Sprintf("Enable Multi-AZ:\n\nresource %q %q {\n  identifier = %q\n  multi_az   = true\n}",
 			rdsTerraformType(res.Kind), "main", shortName(res.ID)),
+		terraform: atAddress(res, "multi_az = true"),
 	}, true
 }

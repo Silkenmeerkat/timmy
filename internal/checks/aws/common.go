@@ -1,6 +1,7 @@
 package aws
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -15,6 +16,31 @@ type hit struct {
 	detail      string
 	blast       string
 	remediation string
+	// terraform, when set, replaces everything after the first paragraph of
+	// remediation for a resource read from Terraform, where the id is an
+	// address (aws_db_instance.main) and not the name the AWS snippet uses.
+	terraform string
+}
+
+// fromTerraform reports whether res came from the Terraform scout.
+func fromTerraform(res contracts.ResourceRef) bool {
+	return res.Provider == contracts.ProviderTerraform
+}
+
+// atAddress opens an in-place Terraform edit of res: the attribute lines to
+// set follow a "# in <address>" comment, with no invented identifier.
+func atAddress(res contracts.ResourceRef, attrs ...string) string {
+	return "# in " + res.ID + "\n" + strings.Join(attrs, "\n")
+}
+
+// remediationFor is the remediation shown for res: the AWS snippet, or, for a
+// Terraform resource, its first paragraph followed by the Terraform text.
+func remediationFor(res contracts.ResourceRef, h hit) string {
+	if !fromTerraform(res) || h.terraform == "" {
+		return h.remediation
+	}
+	intro, _, _ := strings.Cut(h.remediation, "\n\n")
+	return intro + "\n\n" + h.terraform
 }
 
 // evalFunc judges one resource. ok is false when the resource complies or the
@@ -32,7 +58,7 @@ func runEach(meta contracts.CheckMeta, hint string, eval evalFunc) func(*contrac
 				if !ok {
 					continue
 				}
-				f, err := check.FindingFor(meta, res, h.evidence, h.detail, h.blast, h.remediation, hint)
+				f, err := check.FindingFor(meta, res, h.evidence, h.detail, h.blast, remediationFor(res, h), hint)
 				if err != nil {
 					return nil, err
 				}
@@ -107,3 +133,12 @@ func parseTime(s string) (time.Time, bool) {
 }
 
 const day = 24 * time.Hour
+
+// bucketRef is how a snippet names a bucket: the quoted bucket name for an AWS
+// resource, or a reference to the Terraform resource by its address.
+func bucketRef(res contracts.ResourceRef) string {
+	if fromTerraform(res) {
+		return res.ID + ".id"
+	}
+	return fmt.Sprintf("%q", shortName(res.ID))
+}

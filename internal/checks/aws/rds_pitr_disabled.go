@@ -30,5 +30,6 @@ func rdsPITRDisabled(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, b
 		blast:    "If the database is corrupted, deleted or overwritten, its data cannot be recovered.",
 		remediation: fmt.Sprintf("Turn automated backups on:\n\nresource %q %q {\n  identifier              = %q\n  backup_retention_period = %d\n}",
 			rdsTerraformType(res.Kind), "main", shortName(res.ID), minRetentionDays),
+		terraform: atAddress(res, fmt.Sprintf("backup_retention_period = %d", minRetentionDays)),
 	}, true
 }

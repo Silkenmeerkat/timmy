@@ -29,5 +29,6 @@ func asgSingleAZ(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, bool)
 		blast:    "An outage of that Availability Zone takes every instance of the group offline at once.",
 		remediation: fmt.Sprintf("Add a second zone:\n\nresource \"aws_autoscaling_group\" \"main\" {\n  name                = %q\n  vpc_zone_identifier = [aws_subnet.a.id, aws_subnet.b.id]\n}",
 			shortName(res.ID)),
+		terraform: atAddress(res, "vpc_zone_identifier = [aws_subnet.a.id, aws_subnet.b.id]"),
 	}, true
 }

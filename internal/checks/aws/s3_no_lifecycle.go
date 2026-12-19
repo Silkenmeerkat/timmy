@@ -27,7 +27,7 @@ func s3NoLifecycle(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, boo
 		evidence: []string{f.ID},
 		detail:   fmt.Sprintf("Bucket %s has no lifecycle rules.", shortName(res.ID)),
 		blast:    "Storage and cost grow without bound as old versions and failed uploads pile up.",
-		remediation: fmt.Sprintf("Add a lifecycle rule:\n\nresource \"aws_s3_bucket_lifecycle_configuration\" \"main\" {\n  bucket = %q\n  rule {\n    id     = \"expire-noncurrent\"\n    status = \"Enabled\"\n    noncurrent_version_expiration {\n      noncurrent_days = 90\n    }\n    abort_incomplete_multipart_upload {\n      days_after_initiation = 7\n    }\n  }\n}",
-			shortName(res.ID)),
+		remediation: fmt.Sprintf("Add a lifecycle rule:\n\nresource \"aws_s3_bucket_lifecycle_configuration\" \"main\" {\n  bucket = %s\n  rule {\n    id     = \"expire-noncurrent\"\n    status = \"Enabled\"\n    noncurrent_version_expiration {\n      noncurrent_days = 90\n    }\n    abort_incomplete_multipart_upload {\n      days_after_initiation = 7\n    }\n  }\n}",
+			bucketRef(res)),
 	}, true
 }
