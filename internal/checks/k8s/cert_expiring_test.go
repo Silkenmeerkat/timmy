@@ -64,7 +64,7 @@ func TestCertExpiringText(t *testing.T) {
 	c := newCertExpiring(contracts.FixedClock(testNow))
 	cases := []struct{ notAfter, detail string }{
 		{"2020-01-01T00:00:00Z", "Certificate legacy/api-tls expired on 2020-01-01T00:00:00Z."},
-		{"2027-01-01T08:00:00Z", "Certificate legacy/api-tls expires on 2027-01-01T08:00:00Z, in 14 days."},
+		{"2027-01-01T09:00:00Z", "Certificate legacy/api-tls expires on 2027-01-01T09:00:00Z, in 14 days."},
 		{"2026-12-19T08:59:59Z", "Certificate legacy/api-tls expires on 2026-12-19T08:59:59Z, in 0 days."},
 	}
 	for _, tc := range cases {

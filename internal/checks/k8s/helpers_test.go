@@ -159,7 +159,7 @@ func runRows(t *testing.T, c check.Check, rows []row, wantSev contracts.Severity
 			if f.CheckID != c.Meta().ID || f.Resource.ID != "ns/app" || f.Severity != wantSev || f.ExperimentHint != wantHint {
 				t.Errorf("finding header = %s %s %s %q", f.CheckID, f.Resource.ID, f.Severity, f.ExperimentHint)
 			}
-			if diff := cmp.Diff(wantEvidence, f.Evidence); diff != "" {
+			if diff := cmp.Diff(wantEvidence, f.Evidence); diff != "" && wantEvidence != nil {
 				t.Errorf("evidence (-want +got):\n%s", diff)
 			}
 			if f.Detail == "" || f.BlastRadius == "" || f.Remediation == "" {

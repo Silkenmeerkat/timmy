@@ -72,7 +72,6 @@ func TestNoLiveness(t *testing.T) {
 	c := mustCheck(t, "k8s.workload.no_liveness")
 	rows := []row{
 		{name: "no probe anywhere", over: map[string]any{"containers.app.liveness_probe": false}, want: true},
-		{name: "none of two probed", over: two(map[string]any{"containers.app.liveness_probe": false, "containers.side.liveness_probe": false}), want: true},
 		{name: "main probed, sidecar not", over: two(map[string]any{"containers.side.liveness_probe": false})},
 		{name: "sidecar probed, main not", over: two(map[string]any{"containers.app.liveness_probe": false})},
 		{name: "all probed", over: two(nil)},

@@ -81,8 +81,8 @@ func TestSingleZoneIgnoresNonStringZone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	row := row{name: "x", over: map[string]any{"placement.distinct_zones": 1}, extra: [][]contracts.Fact{{bad}, node(t, "n1", "zone-a")}}
-	runRows(t, mustCheck(t, "k8s.workload.single_zone"), []row{row}, contracts.SeverityHigh, "", nil)
+	r := row{name: "x", over: map[string]any{"placement.distinct_zones": 1}, extra: [][]contracts.Fact{{bad}, node(t, "n1", "zone-a")}}
+	runRows(t, mustCheck(t, "k8s.workload.single_zone"), []row{r}, contracts.SeverityHigh, "", nil)
 }
 
 func TestSingleZoneText(t *testing.T) {
@@ -119,4 +119,13 @@ func TestNoHPAText(t *testing.T) {
 	if want := "Deployment legacy/api has a fixed 4 replicas and no HorizontalPodAutoscaler."; got[0].Detail != want {
 		t.Errorf("Detail = %q, want %q", got[0].Detail, want)
 	}
+}
+
+func TestSingleZoneSkipsNodesWithoutZoneFact(t *testing.T) {
+	ready, err := contracts.NewFact(resource("v1/Node", "n0", nil), "node.ready", true, "test", testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := row{name: "x", over: map[string]any{"placement.distinct_zones": 1}, extra: [][]contracts.Fact{{ready}, node(t, "n1", "zone-a")}}
+	runRows(t, mustCheck(t, "k8s.workload.single_zone"), []row{r}, contracts.SeverityHigh, "", nil)
 }

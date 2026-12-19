@@ -1,6 +1,7 @@
 package k8s
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -76,8 +77,10 @@ func TestWorkloadChecksSpanDeploymentsAndStatefulSets(t *testing.T) {
 	}
 }
 
-// Every hint a check can emit must be a real catalog action that accepts the
-// workload kinds checks emit findings on.
+// Every hint a check emits must be a real catalog action. The actions that
+// target workloads must accept the workload kinds. k8s.node_drain_sim targets
+// a v1/Node (the renderer selects pods by node name), so the draft step has
+// to resolve a node from the workload's placement; see docs/DECISIONS.md WP-F.
 func TestExperimentHintsAreCatalogActions(t *testing.T) {
 	cat := experiments.Default()
 	for _, hint := range []string{"k8s.pod_kill", "k8s.node_drain_sim", "k8s.cpu_stress", "k8s.zone_partition"} {
@@ -86,10 +89,26 @@ func TestExperimentHintsAreCatalogActions(t *testing.T) {
 			t.Errorf("%s is not in the experiment catalog", hint)
 			continue
 		}
-		for _, kind := range []string{"apps/v1/Deployment", "apps/v1/StatefulSet"} {
-			if !slices.Contains(a.ResourceKinds, kind) {
-				t.Errorf("%s does not accept %s (kinds %v)", hint, kind, a.ResourceKinds)
-			}
+		want := []string{"apps/v1/Deployment", "apps/v1/StatefulSet"}
+		if hint == "k8s.node_drain_sim" {
+			want = []string{"v1/Node"}
 		}
+		if diff := cmp.Diff(want, a.ResourceKinds); diff != "" {
+			t.Errorf("%s target kinds (-want +got):\n%s", hint, diff)
+		}
+	}
+}
+
+func TestFindingsKeepsFirstError(t *testing.T) {
+	res := resource("apps/v1/Deployment", "ns/app", nil)
+	var b findings
+	b.add(singleReplicaMeta, res, nil, "d", "b", "r", "") // no evidence: invalid
+	if b.err == nil || len(b.list) != 0 {
+		t.Fatalf("err = %v, list = %v", b.err, b.list)
+	}
+	first := b.err
+	b.add(singleReplicaMeta, res, []string{"x"}, "d", "b", "r", "")
+	if !errors.Is(b.err, first) || len(b.list) != 0 {
+		t.Fatalf("a later add must not clear the error or append: err = %v, list = %v", b.err, b.list)
 	}
 }
