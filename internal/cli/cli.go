@@ -131,15 +131,11 @@ func run(ctx context.Context, args []string, o options) int {
 	if err == nil {
 		return ExitOK
 	}
-	var ee *exitError
-	if errors.As(err, &ee) {
-		if ee.code != ExitGrounded { // the grounded message is printed by the pre-run hook
-			fmt.Fprintf(o.Stderr, "timmy: %v\n", ee)
-		}
-		return ee.code
+	code := ExitCodeOf(err)
+	if code != ExitGrounded { // the grounded message is printed by the pre-run hook
+		fmt.Fprintf(o.Stderr, "timmy: %v\n", err)
 	}
-	fmt.Fprintf(o.Stderr, "timmy: %v\n", err)
-	return ExitError
+	return code
 }
 
 func newRoot(d *Deps, cmds *registry.Registry[Factory]) *cobra.Command {
@@ -271,4 +267,17 @@ func ungroundedCmd(d *Deps) *cobra.Command {
 func record(d *Deps, at time.Time, kind string, payload map[string]any) error {
 	e, _ := contracts.NewAuditEvent(at, kind, d.Actor, payload)
 	return d.Audit.Audit(e)
+}
+
+// ExitCodeOf is the process exit code err maps to: ExitOK for nil, the code
+// given with ExitWith or UsageError, and ExitError for any other error.
+func ExitCodeOf(err error) int {
+	if err == nil {
+		return ExitOK
+	}
+	var ee *exitError
+	if errors.As(err, &ee) {
+		return ee.code
+	}
+	return ExitError
 }
