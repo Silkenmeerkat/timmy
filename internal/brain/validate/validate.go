@@ -74,14 +74,14 @@ func problem(s contracts.Story, findings map[string]contracts.Finding, facts *co
 		if !ok {
 			return fmt.Sprintf("unknown finding id %q", id)
 		}
-		resources[f.Resource.ID] = true
+		resources[f.Resource.Key()] = true
 	}
 	for _, id := range s.CitedFactIDs {
 		fact, ok := facts.Get(id)
 		if !ok {
 			return fmt.Sprintf("unknown fact id %q", id)
 		}
-		if !resources[fact.Resource.ID] {
+		if !resources[fact.Resource.Key()] {
 			return fmt.Sprintf("fact %q belongs to resource %q, which none of the cited findings concern", id, fact.Resource.ID)
 		}
 	}
