@@ -16,7 +16,9 @@ var rdsSingleAZMeta = contracts.CheckMeta{
 	Docs:            "Without a Multi-AZ standby, an Availability Zone outage or maintenance event takes the database down until AWS restores it. Enable Multi-AZ.",
 }
 
-func init() { register(rdsSingleAZMeta, "ec2.az_outage_sim", rdsSingleAZ) }
+// No experiment hint: rds.failover needs a Multi-AZ standby, which is what this
+// finding says is missing, and ec2.az_outage_sim only stops EC2 instances.
+func init() { register(rdsSingleAZMeta, "", rdsSingleAZ) }
 
 func rdsSingleAZ(ix *contracts.FactIndex, res contracts.ResourceRef) (hit, bool) {
 	f, multi, ok := boolOf(ix, res, "multi_az")
