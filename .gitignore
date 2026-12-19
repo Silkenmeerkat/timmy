@@ -7,3 +7,4 @@
 *.test
 /.gremlins/
 /.claude/worktrees/
+/demo/out/
