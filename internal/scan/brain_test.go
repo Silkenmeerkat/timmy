@@ -48,7 +48,8 @@ func newBrainWorld(t *testing.T) brainWorld {
 // storiesFor is a valid ranking answer: one story per finding, f2 first.
 func (w brainWorld) answer(cite func(contracts.Fact) string) map[string]any {
 	var out []map[string]any
-	for i, idx := range []int{1, 0} {
+	for i := range w.findings {
+		idx := len(w.findings) - 1 - i // the model puts the last finding first
 		f := w.findings[idx]
 		out = append(out, map[string]any{
 			"finding_ids": []string{f.ID}, "rank": i + 1, "headline": "model: " + f.Title,

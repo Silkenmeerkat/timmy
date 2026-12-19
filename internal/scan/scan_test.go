@@ -118,7 +118,10 @@ func newWorld(t *testing.T) *world {
 	return w
 }
 
-func (w *world) aws(facts ...contracts.Fact)       { w.scouts["aws"].facts = facts; w.scouts["aws"].err = nil }
+func (w *world) aws(facts ...contracts.Fact) {
+	w.scouts["aws"].facts = facts
+	w.scouts["aws"].err = nil
+}
 func (w *world) terraform(facts ...contracts.Fact) { w.scouts["terraform"].facts = facts }
 
 func (w *world) run(opts Options) (Result, error) {
@@ -212,10 +215,10 @@ func TestScanRunsScoutsChecksStoriesAndRendersTheReport(t *testing.T) {
 	for _, e := range events {
 		kinds = append(kinds, e.Kind)
 	}
-	if diff := cmp.Diff([]string{"scan.started", "scan.completed"}, kinds); diff != "" {
+	if diff := cmp.Diff([]string{"scan.completed"}, kinds); diff != "" {
 		t.Errorf("audit kinds (-want +got):\n%s", diff)
 	}
-	if done := events[1]; done.Actor != "user:sam" || done.Payload["findings"] == nil || done.Payload["scan_id"] != float64(1) {
+	if done := events[0]; done.Actor != "user:sam" || done.Payload["findings"] == nil || done.Payload["scan_id"] != float64(1) {
 		t.Errorf("scan.completed = %+v", done)
 	}
 }
@@ -520,4 +523,88 @@ func TestScanUsesTheRealRegistriesByDefault(t *testing.T) {
 	if _, err := Rerender(context.Background(), in, ReportOptions{}); err == nil {
 		t.Fatal("no scan to report on")
 	}
+}
+
+func TestScanStepsFailTheScanWhenMemoryBreaks(t *testing.T) {
+	w := newWorld(t)
+	w.aws(dbFact(t, contracts.ProviderAWS, "db-a", false, "staging"))
+	// A scout is handed the audit sink, which is the memory store: closing it
+	// mid-scan makes every later recording step fail.
+	w.in.Env.Scouts = func(string) (scout.Factory, bool) {
+		return func(_ config.Config, env scout.Env) (scout.Scout, error) {
+			return fakeScout{name: "aws", run: func(context.Context) { _ = env.Audit.(*memory.Store).Close() }}, nil
+		}, true
+	}
+	_, err := w.run(Options{Only: []string{"aws"}})
+	if err == nil {
+		t.Fatal("a scan whose memory broke must fail")
+	}
+	if _, statErr := os.Stat(w.in.Config.Outputs.OutDir); !os.IsNotExist(statErr) {
+		t.Error("no report may be written for a scan that was not recorded")
+	}
+}
+
+func TestGroundedErrorSaysWhy(t *testing.T) {
+	e := &GroundedError{State: killswitch.State{Grounded: true, Reason: "freeze", By: "sam"}}
+	if want := e.State.Message(); e.Error() != want || !strings.Contains(want, "freeze") {
+		t.Errorf("Error() = %q", e.Error())
+	}
+}
+
+func TestReportAndScanFailOnUnusableSkillsAndState(t *testing.T) {
+	w := newWorld(t)
+	w.aws(dbFact(t, contracts.ProviderAWS, "db-a", false, "staging"))
+	file := filepath.Join(t.TempDir(), "file")
+	_ = os.WriteFile(file, nil, 0o600)
+	w.in.Env.Skills = nil
+	w.in.Config.LLM = config.LLM{Enabled: true, Models: []string{"fake/m"}}
+	w.in.Config.Skills.Paths = []string{file}
+	if _, err := w.run(Options{}); err == nil {
+		t.Error("an unusable skills path must fail the scan")
+	}
+
+	blocked := newWorld(t)
+	_ = os.MkdirAll(filepath.Dir(blocked.in.StateDir), 0o750)
+	_ = os.WriteFile(blocked.in.StateDir, nil, 0o600)
+	if _, err := Rerender(context.Background(), blocked.in, ReportOptions{}); err == nil {
+		t.Error("report with an unusable state directory must fail")
+	}
+	bad := 9
+	if _, err := Rerender(context.Background(), w.in, ReportOptions{Attitude: &bad}); err == nil {
+		t.Error("report must validate attitude")
+	}
+}
+
+func TestReportBeforeAnyScanIsAUsageError(t *testing.T) {
+	w := newWorld(t)
+	_, err := Rerender(context.Background(), w.in, ReportOptions{})
+	if err == nil || cli.ExitCodeOf(err) != cli.ExitUsage || !strings.Contains(err.Error(), "run `timmy scan` first") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestScanOpensTheEmbeddedSkillsWhenTheLLMIsOn(t *testing.T) {
+	w := newWorld(t)
+	f1 := dbFact(t, contracts.ProviderAWS, "db-a", false, "staging")
+	w.aws(f1)
+	bw := brainWorldFor(t, f1)
+	w.in.Env.Skills = nil
+	w.in.Config.LLM = config.LLM{Enabled: true, Models: []string{"fake/m"}}
+	w.in.Config.Skills.Paths = nil
+	w.in.Env.Getenv = func(k string) string { return map[string]string{"TIMMY_FAKE_LLM": "1"}[k] }
+	w.in.Env.Fixtures = fixtureFS(t, bw.honest())
+	res := w.mustRun(Options{})
+	if !strings.Contains(w.read("report.md"), "model: ") || len(res.Warnings) != 0 {
+		t.Errorf("the ranked story is missing: warnings %v\n%s", res.Warnings, w.read("report.md"))
+	}
+}
+
+// brainWorldFor builds the fake model's answer for the single finding the check makes on fact.
+func brainWorldFor(t *testing.T, fact contracts.Fact) brainWorld {
+	t.Helper()
+	f, err := brokenCheck{brokenMeta}.Run(contracts.NewFactIndex(fact))
+	if err != nil || len(f) != 1 {
+		t.Fatalf("findings = %v, %v", f, err)
+	}
+	return brainWorld{findings: f, facts: []contracts.Fact{fact}, ix: contracts.NewFactIndex(fact)}
 }
