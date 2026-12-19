@@ -57,7 +57,7 @@ func For(f contracts.Finding, facts *contracts.FactIndex, cfg config.Config) (co
 	target := f.Resource
 	env, ok := environment(target, cfg)
 	if !ok {
-		return contracts.ExperimentRequest{}, fmt.Errorf("finding %s: resource %s has no environment and its account is not mapped in config environments", f.ID, target.ID)
+		return contracts.ExperimentRequest{}, fmt.Errorf("finding %s: resource %s has no environment and %s", f.ID, target.ID, environmentHint(target))
 	}
 	target.Environment = env
 
@@ -98,6 +98,14 @@ func environment(r contracts.ResourceRef, cfg config.Config) (string, bool) {
 	}
 	name, _, ok := lookup(r.Account)
 	return name, ok
+}
+
+// environmentHint says how to give a resource an environment.
+func environmentHint(r contracts.ResourceRef) string {
+	if r.Provider == contracts.ProviderTerraform {
+		return "no env tag; tag the resource with env=<environment> (an environment listed in config environments)"
+	}
+	return "its account is not mapped in config environments"
 }
 
 // stopPlaceholder is the default stop condition: an alarm ARN (FIS) or a
