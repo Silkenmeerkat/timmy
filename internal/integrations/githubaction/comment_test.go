@@ -66,7 +66,17 @@ type comment struct {
 	ID   int64  `json:"id"`
 	Body string `json:"body"`
 	URL  string `json:"html_url"`
+	User user   `json:"user"`
 }
+
+type user struct {
+	Type string `json:"type"`
+}
+
+var (
+	bot   = user{Type: "Bot"}
+	human = user{Type: "User"}
+)
 
 func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
@@ -97,7 +107,7 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(out)
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/issues/7/comments"):
 		f.nextID++
-		c := comment{ID: int64(1000 + f.nextID), Body: in.Body, URL: fmt.Sprintf("https://example.test/c/%d", 1000+f.nextID)}
+		c := comment{User: bot, ID: int64(1000 + f.nextID), Body: in.Body, URL: fmt.Sprintf("https://example.test/c/%d", 1000+f.nextID)}
 		f.comments = append(f.comments, c)
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(c)
@@ -160,7 +170,7 @@ func TestUpsertFindsTheMarkerOnLaterPages(t *testing.T) {
 	for i := range 5 {
 		f.comments = append(f.comments, comment{ID: int64(i + 1), Body: "chatter"})
 	}
-	f.comments = append(f.comments, comment{ID: 99, Body: Marker + "\nold"})
+	f.comments = append(f.comments, comment{ID: 99, Body: Marker + "\nold", User: bot})
 	_, created, err := c.Upsert(context.Background(), "acme/infra", 7, BuildComment("new"))
 	if err != nil || created {
 		t.Fatalf("created=%v err=%v", created, err)
@@ -189,7 +199,7 @@ func TestUpsertErrorsNeverLeakTheToken(t *testing.T) {
 	}
 	t.Run("update", func(t *testing.T) {
 		f, c := newFake(t)
-		f.comments = []comment{{ID: 5, Body: Marker}}
+		f.comments = []comment{{ID: 5, Body: Marker, User: bot}}
 		f.fail["PATCH /repos/acme/infra/issues/comments/5"] = http.StatusInternalServerError
 		if _, _, err := c.Upsert(context.Background(), "acme/infra", 7, BuildComment("x")); err == nil || !strings.Contains(err.Error(), "500") {
 			t.Errorf("err = %v", err)
@@ -265,5 +275,36 @@ func TestRedactWithoutATokenKeepsTheMessage(t *testing.T) {
 	_, _, err := c.Upsert(context.Background(), "acme/infra", 7, "x")
 	if err == nil || !strings.Contains(err.Error(), "127.0.0.1") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+func TestUpsertIgnoresMarkerCommentsNotWrittenByABot(t *testing.T) {
+	f, c := newFake(t)
+	f.comments = []comment{
+		{ID: 1, Body: Marker + "\nplanted by a human", User: human},
+		{ID: 2, Body: Marker + "\nTimmy's", User: bot},
+		{ID: 3, Body: Marker + "\nanother bot", User: bot},
+	}
+	_, created, err := c.Upsert(context.Background(), "acme/infra", 7, BuildComment("new"))
+	if err != nil || created {
+		t.Fatalf("created=%v err=%v", created, err)
+	}
+	if !strings.Contains(f.comments[1].Body, "new") || strings.Contains(f.comments[0].Body, "new") || strings.Contains(f.comments[2].Body, "new") {
+		t.Errorf("wrong comment updated: %+v", f.comments)
+	}
+	if got := f.requests[len(f.requests)-1]; got != "PATCH /repos/acme/infra/issues/comments/2" {
+		t.Errorf("last request = %s", got)
+	}
+}
+
+func TestUpsertCreatesWhenOnlyAHumanCarriesTheMarker(t *testing.T) {
+	f, c := newFake(t)
+	f.comments = []comment{{ID: 1, Body: Marker + "\nmine now", User: human}}
+	_, created, err := c.Upsert(context.Background(), "acme/infra", 7, BuildComment("new"))
+	if err != nil || !created {
+		t.Fatalf("created=%v err=%v", created, err)
+	}
+	if len(f.comments) != 2 || f.comments[0].Body != Marker+"\nmine now" {
+		t.Errorf("comments = %+v", f.comments)
 	}
 }
