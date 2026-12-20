@@ -56,10 +56,14 @@ type apiComment struct {
 	ID   int64  `json:"id"`
 	Body string `json:"body"`
 	URL  string `json:"html_url"`
+	User struct {
+		Type string `json:"type"`
+	} `json:"user"`
 }
 
 // Upsert makes body the comment of pull request pr in repo ("owner/name"): it
-// updates the first comment that carries Marker, else creates one. It returns
+// updates the first comment that carries Marker and was written by a bot
+// (github-actions[bot] for GITHUB_TOKEN; anyone can paste the marker), else creates one. It returns
 // the comment's URL and whether it was created.
 func (c Client) Upsert(ctx context.Context, repo string, pr int, body string) (string, bool, error) {
 	owner, name, ok := strings.Cut(repo, "/")
@@ -81,7 +85,7 @@ func (c Client) Upsert(ctx context.Context, repo string, pr int, body string) (s
 	return got.URL, true, err
 }
 
-// find returns the first comment carrying Marker, paging through all of them.
+// find returns the first bot-written comment carrying Marker, paging through all of them.
 func (c Client) find(ctx context.Context, list string) (*apiComment, error) {
 	for page := 1; page <= maxPages; page++ {
 		var comments []apiComment
@@ -89,7 +93,7 @@ func (c Client) find(ctx context.Context, list string) (*apiComment, error) {
 			return nil, err
 		}
 		for i := range comments {
-			if strings.Contains(comments[i].Body, Marker) {
+			if comments[i].User.Type == "Bot" && strings.Contains(comments[i].Body, Marker) {
 				return &comments[i], nil
 			}
 		}

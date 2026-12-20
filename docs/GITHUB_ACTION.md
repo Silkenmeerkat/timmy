@@ -38,7 +38,7 @@ The job needs `pull-requests: write` for the comment and `security-events: write
 
 ## The comment
 
-The comment starts with the hidden marker `<!-- timmy-report -->`. On every run Timmy looks for a comment with the marker and updates it, so a pull request has one Timmy comment, not one per push. A report too long for one comment (65,536 characters) is cut on a line boundary with a note saying so; the full report is in the files of the run.
+The comment starts with the hidden marker `<!-- timmy-report -->`. On every run Timmy looks for a comment with the marker and updates it, so a pull request has one Timmy comment, not one per push. Only a comment written by a bot (`user.type` is `Bot`, as for `GITHUB_TOKEN`) counts: a person pasting the marker is ignored. A report too long for one comment (65,536 characters) is cut on a line boundary with a note saying so; the full report is in the files of the run.
 
 No comment is posted, and the run does not fail, when:
 

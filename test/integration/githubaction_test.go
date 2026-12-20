@@ -49,7 +49,7 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewEncoder(w).Encode(f.comments)
 	case r.Method == http.MethodPost && r.URL.Path == "/repos/acme/infra/issues/7/comments":
-		c := map[string]any{"id": len(f.comments) + 1, "body": in.Body, "html_url": "https://example.test/comment"}
+		c := map[string]any{"user": map[string]any{"type": "Bot"}, "id": len(f.comments) + 1, "body": in.Body, "html_url": "https://example.test/comment"}
 		f.comments = append(f.comments, c)
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(c)
