@@ -345,4 +345,6 @@ func TestInteractionUserlessCallbackIsRecordedAsUnknown(t *testing.T) {
 // brokenSwitch reads the real kill switch but cannot engage it.
 type brokenSwitch struct{ killswitch.Switch }
 
-func (brokenSwitch) Engage(string, string, time.Time) error { return errors.New("read-only file system") }
+func (brokenSwitch) Engage(string, string, time.Time) error {
+	return errors.New("read-only file system")
+}

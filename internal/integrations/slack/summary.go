@@ -42,10 +42,16 @@ type Summary struct {
 // LoadSummary reads the latest scan from memory. With no scan it returns a
 // usage error that says to run `timmy scan`.
 func LoadSummary(ctx context.Context, src ScanSource) (Summary, error) {
-	sc, err := src.LatestScan(ctx)
+	s, err := loadSummary(ctx, src)
 	if errors.Is(err, memory.ErrNoScans) {
 		return Summary{}, cli.UsageError(errors.New("there is no scan to post yet: run `timmy scan` first"))
 	}
+	return s, err
+}
+
+// loadSummary is LoadSummary with memory.ErrNoScans returned as is.
+func loadSummary(ctx context.Context, src ScanSource) (Summary, error) {
+	sc, err := src.LatestScan(ctx)
 	if err != nil {
 		return Summary{}, err
 	}
