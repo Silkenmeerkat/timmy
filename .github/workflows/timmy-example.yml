@@ -1,0 +1,50 @@
+# Example: scan a Terraform plan on every pull request with Timmy.
+#
+# Inert in this repository: it only runs when started by hand. To use it in
+# yours, replace the `workflow_dispatch:` trigger with `pull_request:` and
+# point `terraform-plan-json` at your plan. See docs/GITHUB_ACTION.md.
+name: timmy-example
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  timmy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # the pull request comment
+      security-events: write # upload-sarif
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false # keeps `terraform show -json` output clean
+
+      - name: Plan
+        working-directory: infra
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -out=tfplan
+          terraform show -json tfplan > plan.json
+
+      - name: Timmy
+        id: timmy
+        uses: ./ # in your repository: Silkenmeerkat/timmy@<tag or sha>
+        with:
+          terraform-plan-json: infra/plan.json
+          attitude: "1"
+          fail-on: high
+          comment: "true"
+          sarif: "true"
+
+      - name: Upload findings to code scanning
+        if: ${{ !cancelled() && steps.timmy.outputs.sarif-file != '' }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.timmy.outputs.sarif-file }}
+          category: timmy

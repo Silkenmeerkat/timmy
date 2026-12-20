@@ -385,6 +385,27 @@ Follow-ups for the orchestrator:
 - [ ] Expose `scan.StorageURL` (or put it in `internal/config`) so `slack` stops carrying a copy.
 - [ ] The scan summary has no "since last time" delta (new/seen again/fixed) because the delta is not stored with the scan.
 - [ ] Optionally have `timmy scan --slack` call the same `Post` after a scan (needs a hook in `internal/scan`).
+## WP-K
+
+The GitHub Action: `timmy action` (`internal/integrations/githubaction`), `action.yml`, `Dockerfile`, `docs/GITHUB_ACTION.md`.
+
+- **D-K1 In-process scan.** `timmy action` calls the exported `scan.Run` with the config and options built from the inputs; nothing in `internal/scan` changed. Tests inject a fake `Scan`; the integration tests run the real binary.
+- **D-K2 Inputs.** Read from `INPUT_<NAME>` (upper-cased, hyphens kept, as the runner sets them for Docker actions). `terraform-plan-json` and `config` must be relative paths inside `GITHUB_WORKSPACE` (`filepath.IsLocal`), so an input cannot point the scan at `/etc` or a parent directory. `github-token` falls back to `GITHUB_TOKEN`. Bad input is a usage error (exit 2).
+- **D-K3 Formats.** The configured `outputs.formats` plus `md` (the comment body) and, when `sarif` is true, `sarif`. The config's attitude and level are untouched unless the `attitude` input is set; no config means level 0.
+- **D-K4 Comment.** Body = marker, a newline, the Markdown report. Over 65,536 characters it is cut on a line boundary, an odd number of code fences is closed, and a note is appended. Upsert lists the issue's comments (paging until an empty page) and updates the first one containing the marker, else creates one. Only `GET/POST /repos/{r}/issues/{n}/comments` and `PATCH /repos/{r}/issues/comments/{id}` are called. Only a comment whose author is a `Bot` (github-actions[bot] for GITHUB_TOKEN, also GitHub App tokens) and which contains the marker is Timmy's; a human pasting the marker is ignored, so nobody can make the action overwrite their comment. The PR number comes from `pull_request.number`, a top-level `number` with `pull_request`, or an `issue_comment` on a pull request.
+- **D-K5 Failure policy.** No pull request (push, no event file) is a notice. GitHub refusing the comment (fork token, rate limit, network) is a `::warning::` and the run continues: failing every fork PR for a read-only token would make the action unusable there. A missing token or `GITHUB_REPOSITORY` with a pull request is a misconfiguration and fails (exit 1). `fail-on` still decides the exit code (5) after the comment, outputs and SARIF are written. A grounded Timmy exits 3, as `timmy scan`.
+- **D-K6 Token hygiene.** The token is only in the Authorization header. Every error from the client has it replaced by `***`; the log and warnings are tested not to contain it. `GITHUB_API_URL` is the base URL (tests point it at `httptest`).
+- **D-K7 Outputs.** `grade`, `findings`, `sarif-file` are appended to `$GITHUB_OUTPUT` as `name=value`; a value with a newline is refused so a crafted path cannot inject another output.
+- **D-K8 Readable reports, state outside the workspace.** `formats.WriteAll` writes 0600 files in 0750 directories; if the container user differs from the runner's, `upload-sarif` cannot read them. The action chmods the written reports 0644 and their directory 0755 (a failure is a warning) and puts the database in `$RUNNER_TEMP/timmy`. The kill switch is still checked at `./.timmy/GROUNDED` by the root command, so a committed `GROUNDED` file grounds the action.
+- **D-K9 Root image for the action (deviation from the plan's "non-root").** Tried non-root first: with the workspace mounted from a user other than uid 65532 the scan failed (`.timmy/GROUNDED: permission denied`), and what it did write was owned by 65532, unreadable by the runner. GitHub's guidance for Docker actions is to run as the default user (root). The Dockerfile therefore has two final stages: `action` (last, so the default build; distroless `static`, root) and `nonroot` (`--target nonroot`, uid 65532, for every other use). CI builds and smoke-tests both. The orchestrator may want to revisit this once an action can be tested on a real runner.
+- **D-K10 Docker build check.** There is no integration test that builds the image (it takes minutes and would run in the coverage job as well); the CI `docker` job is the Docker check. It was run locally too: both images build and `timmy version` runs in them.
+- **D-K11 Example workflow** is `workflow_dispatch` only, so it cannot fail CI.
+
+Open after WP-K:
+
+- [ ] The binary is 182 MB (stripped), so the action image is 232 MB and every run pulls it. Worth finding what is embedded or linked before a release, or publishing a prebuilt image instead of building from the Dockerfile on each run (`image: docker://...` in `action.yml`).
+- [ ] The action has not run on a real GitHub runner (no way to here): the comment, `upload-sarif` and permissions are tested against a fake API only.
+- [ ] Publishing the action (a tag, a registry image) is not part of WP-K.
 ## Open follow-ups (orchestrator)
 
 - [x] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)

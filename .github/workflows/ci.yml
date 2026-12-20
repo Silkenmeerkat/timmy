@@ -127,3 +127,21 @@ jobs:
         with:
           name: timmy-${{ matrix.goos }}-${{ matrix.goarch }}
           path: bin/timmy
+
+  docker:
+    # The GitHub Action's image: build it (no push) and smoke-run the binary in it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Build the action image
+        run: docker build --build-arg VERSION="$(git describe --tags --always --dirty)" -t timmy-action:ci .
+      - name: Build the non-root image
+        run: docker build --target nonroot -t timmy-nonroot:ci .
+      - name: Smoke test
+        run: |
+          docker run --rm timmy-action:ci version
+          docker run --rm timmy-nonroot:ci version
+          out=$(docker run --rm timmy-action:ci 2>&1 || true) # `action` with no inputs
+          echo "$out" | grep -q terraform-plan-json

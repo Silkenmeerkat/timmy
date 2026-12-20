@@ -10,6 +10,7 @@ import (
 	_ "github.com/Silkenmeerkat/timmy/internal/checks/engine"
 	_ "github.com/Silkenmeerkat/timmy/internal/checks/k8s"
 	_ "github.com/Silkenmeerkat/timmy/internal/experiments/draft"
+	_ "github.com/Silkenmeerkat/timmy/internal/integrations/githubaction"
 	_ "github.com/Silkenmeerkat/timmy/internal/integrations/slack"
 	_ "github.com/Silkenmeerkat/timmy/internal/render/formats"
 	_ "github.com/Silkenmeerkat/timmy/internal/scan"

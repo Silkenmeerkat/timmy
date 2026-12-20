@@ -1,0 +1,49 @@
+name: Timmy
+description: Snoop on your Terraform plan, tattle on how it would be taken down, and comment on the pull request. Read-only.
+author: Silkenmeerkat
+branding:
+  icon: eye
+  color: purple
+
+inputs:
+  terraform-plan-json:
+    description: Path, relative to the workspace, of the JSON from `terraform show -json` (several paths may be separated by commas or newlines).
+    required: true
+  config:
+    description: Path, relative to the workspace, of timmy.yaml. Defaults to ./timmy.yaml if it exists, else Timmy's defaults (level 0, tattletale).
+    required: false
+    default: ""
+  attitude:
+    description: "Attitude 0-3 (report card, smirk, brat, tantrum). Empty keeps the configured one."
+    required: false
+    default: ""
+  fail-on:
+    description: Fail the step (exit code 5) if a finding is at or above this severity (low, medium, high, critical). Empty never fails.
+    required: false
+    default: ""
+  comment:
+    description: Post the report as a pull request comment, updating Timmy's previous comment instead of adding another.
+    required: false
+    default: "true"
+  sarif:
+    description: Write report.sarif for github/codeql-action/upload-sarif.
+    required: false
+    default: "true"
+  github-token:
+    description: Token used only to read and write pull request comments (needs pull-requests/issues write permission).
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  grade:
+    description: Letter grade of the scan.
+  findings:
+    description: Number of findings.
+  sarif-file:
+    description: Path of report.sarif, relative to the workspace (empty when sarif is false).
+
+runs:
+  using: docker
+  image: Dockerfile
+  args:
+    - action
