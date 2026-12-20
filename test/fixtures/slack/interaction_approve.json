@@ -1,0 +1,9 @@
+{
+  "type": "block_actions",
+  "user": {"id": "U0APPROVER", "name": "someone"},
+  "channel": {"id": "C0TIMMY"},
+  "container": {"type": "message", "message_ts": "1700000000.000200", "thread_ts": "1700000000.000100", "channel_id": "C0TIMMY"},
+  "actions": [
+    {"type": "button", "action_id": "timmy_approve", "block_id": "approve", "value": "__REQUEST_ID__"}
+  ]
+}

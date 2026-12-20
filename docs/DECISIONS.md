@@ -311,28 +311,6 @@ Hints must be valid for `timmy draft` (`Catalog.NotInCatalog` is kind-aware). Ch
 
 ### D-E7 — Integration coverage limits (moto)
 In-process: AWS scout against moto → `engine.Run` over `check.All()`. A neglected account yields the expected finding counts; a well-kept account yields none, with `aws.iam.root_no_mfa` disabled because moto never reports root MFA. Moto cannot produce `aws.acm.expiring` (no expiry date on an unvalidated certificate), `aws.iam.root_keys`, or `aws.asg.ec2_health_only` (D-E3); those three are unit-tested only. Moto's Backup `CreateBackupSelection` returns 500, so the well-kept account snapshots volumes instead of using a plan.
-## Open follow-ups (orchestrator)
-
-- [x] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)
-- [x] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
-- [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
-- [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
-- [x] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
-
-- [x] Memory: fixed-detection assumes each scan covers every provider; a partial scan (`--only terraform`) would wrongly mark other open findings fixed. Scope fixed-detection to the providers a scan ran before M2 wires `scan`. (WP-N)
-- [x] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
-- [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
-- [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
-- [x] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
-
-
-- [x] K8s resource ids are `namespace/name` with no kind, so a Service or Ingress named like its Deployment overwrites it in `FactIndex.ByKind` and the workload checks silently skip it. Common in real clusters; fix in the k8s scout (prefix kind) or contracts before M2 scans. (WP-F)
-- [x] `render.Report` carries no facts, so the registered SARIF renderer emits only logical locations; add `Facts` (or a sources map) to the Report, or build `formats.SARIF(index)` in `timmy scan`/`report`. The terraform scout's `tf.source` has no line yet. (WP-I)
-- [x] M2 wiring: register `NewCertExpiring(deps.Clock)` instead of the system-clock instance; drafts from `k8s.node_drain_sim` hints must resolve a `v1/Node` target from the workload's `pod.node` facts; render only with checks registered (persona lines read check tags via `check.Lookup`). (WP-F, WP-I)
-- [x] AWS scout gaps (WP-E): emit `load_balancer.attached` on ASGs, `routing_policy` on Route 53 records, and `alarms.count` per monitored resource; until then `asg.ec2_health_only` never fires and `route53.no_health_check`/`cloudwatch.no_alarm` approximate.
-- [x] `aws.rds.single_az` hints `ec2.az_outage_sim`, which doesn't apply to RDS, so `timmy draft` refuses it; pick an RDS action (e.g. `rds.failover`) or drop the hint.
-- [x] Terraform scout leaves `ResourceRef.Environment` empty (no account on Terraform resources), so `timmy draft` refuses every Terraform finding. M2 scan (or the scout) should resolve it from the `env` tag like the AWS scout does; `test/demo/pipeline` does this as a stand-in. Remediation snippets also use the Terraform address as the `identifier`/`bucket` value for Terraform findings.
-
 ## M2
 
 - **D-M2-1 Resource identity.** `ResourceRef.Key()` = sha of provider, account (kube context), kind and id; `FactID(ref, key)`, `FindingID(check, ref)`, `FactIndex.Value(ref, key)` and `ByResource(ref)` take the ref. A Service named like its Deployment, one Deployment name in two contexts, or the same Terraform address under two providers are now distinct. Region, environment and tags are descriptive and excluded. All fact and finding ids changed once; goldens regenerated (diffs verified to be ids only).
@@ -386,3 +364,46 @@ Follow-ups for the orchestrator:
 - [ ] SAFETY.md known gap: the long-string-literal lint covers only `internal/experiments`; extend it to `internal/brain` and `internal/persona` (plan rule 10).
 - [ ] README says the Docker image is built in CI but not published; update when WP-K's `Dockerfile` and a publish step land. Also update the "release binary" bullet when a tagged release exists.
 - [ ] Run `examples/demo-k8s` once against a real kind cluster and correct the findings table if it differs.
+## WP-J (Slack)
+
+`internal/integrations/slack`, `docs/SLACK.md`. Package name `slack`; slack-go is imported as `slackapi`.
+
+- **D-J1 Commands.** `timmy slack post` and `timmy slack serve`. `post` reads the last scan from memory (like `timmy report`), not a report file. Both refuse with a usage error when `slack.enabled` is false, `SLACK_BOT_TOKEN` is unset, or (post) `slack.channel` is empty; the root command already exits 3 while grounded.
+- **D-J2 Post layout.** Summary message, then up to five top stories (lowest rank first) as thread replies, then one reply per stored draft with the approval button (value = experiment request id). Dismissed findings are left out of the counts, as in the report. The grade comes from `formats.Grade`.
+- **D-J3 Tokens and the test hook.** Tokens only from `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_APP_TOKEN`. `TIMMY_SLACK_API_URL` overrides the Slack API base URL (tests only; documented in SLACK.md). Errors never include token values.
+- **D-J4 Kill switch from Slack.** `/timmy grounded [reason]` engages the switch (actor `slack:<user id>`, reason capped at 200 runes, control characters stripped; default reason "grounded from Slack"), then audits `killswitch.engaged` to the memory audit log. The switch is engaged first (fail closed); if the audit write fails the reply says so. Already grounded: nothing is overwritten. There is no release path: `/timmy ungrounded` points at the CLI. `Handler.Switch` is an interface with `Status` and `Engage` only, so the Slack package cannot release it.
+- **D-J5 Approvals.** A click on `timmy_approve` appends `experiment.approval_recorded` (request id, Slack user, channel, message ts, level) and replies in the thread with exactly "Approvals are recorded but experiments are disabled until v0.2" (no trailing period). An empty request id is an error. While grounded the click records nothing and the reply says so. No executor or Referee is called, and the package imports neither. The reply is only sent after the audit append succeeded.
+- **D-J6 Who may click.** Anyone who can reach the app can ground Timmy or record an approval (grounding is the safe direction; an approval does nothing in v0.1). Restricting by Slack user or channel is a v0.2 concern when approvals start to matter.
+- **D-J7 HTTP verification.** The HMAC (`v0:<ts>:<body>`, SHA-256) is checked in the package, not with slack-go's `SecretsVerifier`, because that one compares timestamps with the system clock and the plan requires the injected `Clock`. Skew limit five minutes both ways, bodies capped at 1 MiB, POST only, empty `SLACK_SIGNING_SECRET` is a usage error (never an HMAC with an empty key). Failures answer 401 with a fixed message.
+- **D-J8 Socket Mode coverage.** `RunSocket` is a thin loop over `socketmode.Client` and the same `Handler`. It is tested to 100% against a fake `apps.connections.open` plus a gorilla/websocket server (hello, slash command, interactions, invalid auth, ack failures), and the integration test drives the real binary against the same kind of fake. Interactions are acknowledged before they are handled (Slack wants the ack in 3 s); slash commands are answered in the ack. A handler failure is logged to stderr and never stops the loop.
+- **D-J9 Memory per request.** The handler opens the memory store for each request and closes it (the same URL rule as `timmy scan`: the default URL follows a non-default `--state-dir`). `storageURL` is copied from `internal/scan` because that one is unexported. Memory errors are never echoed to Slack (they can hold a database URL).
+- **D-J10 Dependencies.** `github.com/slack-go/slack` v0.36.0; `github.com/gorilla/websocket` became a direct dependency (tests only).
+- **D-J11 `slack.socket_mode` and `--listen`.** `--listen` (default `127.0.0.1:3000`) is the HTTP bind address and is ignored in Socket Mode. TLS is the reverse proxy's job.
+
+Follow-ups for the orchestrator:
+
+- [ ] Expose `scan.StorageURL` (or put it in `internal/config`) so `slack` stops carrying a copy.
+- [ ] The scan summary has no "since last time" delta (new/seen again/fixed) because the delta is not stored with the scan.
+- [ ] Optionally have `timmy scan --slack` call the same `Post` after a scan (needs a hook in `internal/scan`).
+## Open follow-ups (orchestrator)
+
+- [x] Referee: an environment not listed in `environments` counts as unprotected. Before M3, fail closed (deny unknown environments, or require config to name every environment). (from WP-M review)
+- [x] `timmy draft` (WP-L) must build `referee.Context` from the kill switch, catalog ids, clock and audit sink, and treat any `Evaluate` error as a refusal. (M2 wiring)
+- [ ] Public entry point (e.g. `pkg/timmycli.Main`) so community check packs can build their own `timmy` without forking. (WP-D D-D3)
+- [ ] Generate docs/CHECKS.md from `timmy checks list --format md` once WP-E/F land.
+- [x] CI: bump actions/checkout and actions/setup-go to Node 24 majors (deprecation warning).
+
+- [x] Memory: fixed-detection assumes each scan covers every provider; a partial scan (`--only terraform`) would wrongly mark other open findings fixed. Scope fixed-detection to the providers a scan ran before M2 wires `scan`. (WP-N)
+- [x] `timmy draft` writes files before the `experiment.drafted` audit; an audit failure leaves an unaudited draft on disk. Consider audit-first or removing files on audit failure. (WP-L review)
+- [ ] Skill eval file formats differ (WP-H, WP-L each invented one); reconcile with WP-Q's `skills eval` and register the G/H/L validators in WP-Q's registry.
+- [ ] Experiment catalog resource kinds are provisional; reconcile with WP-A/WP-B kinds.
+- [x] Contracts: `FactID` hashes only (resource id, key). Two kube contexts (or providers) with the same resource id and key collide in a `FactIndex`. Include provider/account/kind in the hash before M2 scans multiple clusters. (WP-B, contract change)
+
+
+- [x] K8s resource ids are `namespace/name` with no kind, so a Service or Ingress named like its Deployment overwrites it in `FactIndex.ByKind` and the workload checks silently skip it. Common in real clusters; fix in the k8s scout (prefix kind) or contracts before M2 scans. (WP-F)
+- [x] `render.Report` carries no facts, so the registered SARIF renderer emits only logical locations; add `Facts` (or a sources map) to the Report, or build `formats.SARIF(index)` in `timmy scan`/`report`. The terraform scout's `tf.source` has no line yet. (WP-I)
+- [x] M2 wiring: register `NewCertExpiring(deps.Clock)` instead of the system-clock instance; drafts from `k8s.node_drain_sim` hints must resolve a `v1/Node` target from the workload's `pod.node` facts; render only with checks registered (persona lines read check tags via `check.Lookup`). (WP-F, WP-I)
+- [x] AWS scout gaps (WP-E): emit `load_balancer.attached` on ASGs, `routing_policy` on Route 53 records, and `alarms.count` per monitored resource; until then `asg.ec2_health_only` never fires and `route53.no_health_check`/`cloudwatch.no_alarm` approximate.
+- [x] `aws.rds.single_az` hints `ec2.az_outage_sim`, which doesn't apply to RDS, so `timmy draft` refuses it; pick an RDS action (e.g. `rds.failover`) or drop the hint.
+- [x] Terraform scout leaves `ResourceRef.Environment` empty (no account on Terraform resources), so `timmy draft` refuses every Terraform finding. M2 scan (or the scout) should resolve it from the `env` tag like the AWS scout does; `test/demo/pipeline` does this as a stand-in. Remediation snippets also use the Terraform address as the `identifier`/`bucket` value for Terraform findings.
+
