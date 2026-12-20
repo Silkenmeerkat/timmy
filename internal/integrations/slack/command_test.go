@@ -153,7 +153,7 @@ func TestPostSendsTheLastScan(t *testing.T) {
 	}
 }
 
-func TestPostErrors(t *testing.T) {
+func TestPostCommandErrors(t *testing.T) {
 	p := newProject(t)
 	p.deps.Config.Slack.Channel = ""
 	wantUsage(t, p.run(context.Background(), "post"), "slack.channel")
