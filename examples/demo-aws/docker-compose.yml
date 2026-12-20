@@ -1,0 +1,24 @@
+# A fake AWS for Timmy to scan. Nothing here talks to real AWS.
+#
+# moto is an AWS emulator that keeps everything in memory. The credentials
+# below are dummies that moto accepts: they are not real keys. The "seed"
+# service creates a few badly configured resources with the AWS CLI.
+services:
+  moto:
+    image: motoserver/moto:latest
+    ports:
+      - "127.0.0.1:5000:5000" # local only
+  seed:
+    image: amazon/aws-cli:latest
+    depends_on:
+      - moto
+    environment:
+      AWS_ACCESS_KEY_ID: dummy-not-a-real-key
+      AWS_SECRET_ACCESS_KEY: dummy-not-a-real-secret
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://moto:5000 # moto, never real AWS
+      AWS_PAGER: ""
+    volumes:
+      - ./seed.sh:/seed.sh:ro
+    entrypoint: ["/bin/sh", "/seed.sh"]
+    restart: "no"

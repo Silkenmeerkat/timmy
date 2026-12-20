@@ -1,0 +1,18 @@
+# Config for scanning the moto demo account. The endpoint is moto, not AWS.
+level: 1
+attitude: 2
+llm:
+  enabled: false
+policy:
+  business_hours_only: false
+outputs:
+  formats: [md, html, json]
+  out_dir: ./timmy-report
+scouts:
+  aws:
+    enabled: true
+    regions: [us-east-1]
+    endpoint: http://localhost:5000
+environments:
+  staging:
+    aws_accounts: ["123456789012"] # the account number moto uses
