@@ -102,7 +102,7 @@ func run(ctx context.Context, d *cli.Deps, env Env) error {
 	for _, p := range in.PlanJSON {
 		opts.Plans = append(opts.Plans, filepath.Join(ws, p))
 	}
-	res, err := env.Scan(ctx, scan.Inputs{Config: cfg, StateDir: d.StateDir, Clock: d.Clock, Actor: d.Actor}, opts)
+	res, err := env.Scan(ctx, scan.Inputs{Config: cfg, StateDir: stateDir(d, env.Getenv), Clock: d.Clock, Actor: d.Actor}, opts)
 	var grounded *scan.GroundedError
 	if errors.As(err, &grounded) {
 		fmt.Fprintln(d.Stderr, grounded.Error())
@@ -125,6 +125,9 @@ func run(ctx context.Context, d *cli.Deps, env Env) error {
 			return err
 		}
 	}
+	if err := shareReports(res.Reports); err != nil {
+		fmt.Fprintf(d.Stdout, "::warning::Could not make the reports readable by the runner user: %s\n", oneLine(err.Error()))
+	}
 	fmt.Fprintf(d.Stdout, "Grade: %s (%d/100), %d findings\n", res.Grade, res.Score, res.Findings)
 	if err := writeOutputs(env.Getenv("GITHUB_OUTPUT"), res, sarifFile); err != nil {
 		return err
@@ -141,6 +144,28 @@ func run(ctx context.Context, d *cli.Deps, env Env) error {
 }
 
 // formatsFor is the configured formats plus the ones the action needs.
+// stateDir keeps Timmy's database out of the workspace (RUNNER_TEMP when the
+// runner sets it), so the action leaves nothing behind in the checkout.
+func stateDir(d *cli.Deps, getenv func(string) string) string {
+	if tmp := getenv("RUNNER_TEMP"); tmp != "" {
+		return filepath.Join(tmp, "timmy")
+	}
+	return d.StateDir
+}
+
+// shareReports makes the written reports and their directories readable by
+// everyone. The container may run as another user than the runner, which must
+// read report.sarif to upload it; scan writes reports 0600 in 0750 directories.
+// The reports are meant to be shared: they go in a pull request comment.
+func shareReports(paths []string) error {
+	var errs []error
+	for _, p := range paths {
+		// The runner user must read these; they are shared in the pull request anyway.
+		errs = append(errs, os.Chmod(p, 0o644), os.Chmod(filepath.Dir(p), 0o755)) //nolint:gosec // see above
+	}
+	return errors.Join(errs...)
+}
+
 func formatsFor(cfg config.Config, in Inputs) []string {
 	out := slices.Clone(cfg.Outputs.Formats)
 	need := []string{"md"}

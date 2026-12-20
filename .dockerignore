@@ -1,0 +1,12 @@
+.git
+.github
+.claude
+bin
+coverage
+dist
+.timmy
+timmy-report
+.gremlins
+demo/out
+*.test
+*.out
