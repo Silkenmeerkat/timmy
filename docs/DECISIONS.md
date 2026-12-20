@@ -372,3 +372,17 @@ Open after M2-B:
 - [ ] Check errors are stored through the memory cache KV (`scan/<id>/check_errors`), not in the scan record.
 - [ ] `k8s.node_drain_sim` targets are still not resolved from workload findings (see D-F4 above); such drafts are skipped with a reason.
 - [ ] Slack and the GitHub Action (wave 3) consume `timmy scan --format sarif|json` and `--fail-on`.
+
+## WP-P
+
+- **D-P1 CHECKS.md is the raw command output.** `docs/CHECKS.md` is exactly `timmy checks list --format md` with no header, so the test (`TestDocsChecksUpToDate`) is a plain byte comparison. Regenerate with `go run ./cmd/timmy checks list --format md > docs/CHECKS.md`.
+- **D-P2 README config is tested.** `TestDocsReadmeConfigParses` parses the first yaml block in README.md with `config.Parse`. Keep the minimal `timmy.yaml` the first yaml block.
+- **D-P3 The AWS demo seeds with the AWS CLI.** `examples/demo-aws` uses an `amazon/aws-cli` container (`seed.sh`) against moto, so there is no Go under `examples/`. `seed.sh` refuses to run unless `AWS_ENDPOINT_URL` points at moto or localhost. The scout endpoint is `http://localhost:5000`, not `127.0.0.1`, because the S3 Control API prefixes the account id to the host name and an IP address cannot take a prefix.
+- **D-P4 The Kubernetes demo is not verified in CI.** There was no kind or kubectl on the build machine, so `examples/demo-k8s` is written from the check sources and says so.
+- **D-P5 Docs that are not WP-P's.** README links `docs/SLACK.md` and `docs/GITHUB_ACTION.md` (written by WP-J and WP-K) with two-line sections only.
+
+Follow-ups for the orchestrator:
+
+- [ ] SAFETY.md known gap: the long-string-literal lint covers only `internal/experiments`; extend it to `internal/brain` and `internal/persona` (plan rule 10).
+- [ ] README says the Docker image is built in CI but not published; update when WP-K's `Dockerfile` and a publish step land. Also update the "release binary" bullet when a tagged release exists.
+- [ ] Run `examples/demo-k8s` once against a real kind cluster and correct the findings table if it differs.

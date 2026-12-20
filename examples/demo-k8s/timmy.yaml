@@ -1,0 +1,16 @@
+level: 1
+attitude: 2
+llm:
+  enabled: false
+policy:
+  business_hours_only: false
+outputs:
+  formats: [md, html]
+  out_dir: ./timmy-report
+scouts:
+  k8s:
+    enabled: true
+    contexts: [kind-timmy-demo]
+environments:
+  staging:
+    k8s_contexts: [kind-timmy-demo]

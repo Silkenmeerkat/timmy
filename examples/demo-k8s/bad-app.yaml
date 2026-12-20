@@ -1,0 +1,51 @@
+# Deliberately fragile workloads for Timmy to find. Do not use these as a model.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: timmy-demo
+---
+# Single replica, floating image tag, no probes, no resource requests or limits.
+# Expect: k8s.workload.single_replica, latest_tag, no_readiness, no_liveness,
+# no_resources.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fragile-api
+  namespace: timmy-demo
+  labels: {app: fragile-api}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: fragile-api}
+  template:
+    metadata:
+      labels: {app: fragile-api}
+    spec:
+      containers:
+        - name: api
+          image: nginx:latest
+---
+# Three replicas, but no PodDisruptionBudget, no autoscaler and no spread rules.
+# On a one-node kind cluster all three pods share the node.
+# Expect: k8s.workload.no_pdb, no_hpa, single_node, no_resources.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crowded-web
+  namespace: timmy-demo
+  labels: {app: crowded-web}
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: crowded-web}
+  template:
+    metadata:
+      labels: {app: crowded-web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27.1
+          readinessProbe:
+            httpGet: {path: /, port: 80}
+          livenessProbe:
+            httpGet: {path: /, port: 80}
