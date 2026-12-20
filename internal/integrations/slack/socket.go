@@ -25,7 +25,7 @@ func RunSocket(ctx context.Context, sm *socketmode.Client, h Handler, logw io.Wr
 			handleSocketEvent(ctx, h, sm.Ack, logw, evt)
 		case err := <-errc:
 			if ctx.Err() != nil {
-				return nil
+				return nil //nolint:nilerr // a stop requested through ctx is not a failure
 			}
 			return fmt.Errorf("socket mode: %w", err)
 		}

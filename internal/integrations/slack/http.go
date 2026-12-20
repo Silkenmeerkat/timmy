@@ -135,6 +135,6 @@ func Serve(ctx context.Context, ln net.Listener, h http.Handler) error {
 	sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownGrace)
 	defer cancel()
 	_ = srv.Shutdown(sctx)
-	<-errc // Serve returns http.ErrServerClosed once Shutdown has been called
+	<-errc //nolint:errcheck // Serve returns http.ErrServerClosed once Shutdown has been called
 	return nil
 }

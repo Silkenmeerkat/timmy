@@ -372,3 +372,25 @@ Open after M2-B:
 - [ ] Check errors are stored through the memory cache KV (`scan/<id>/check_errors`), not in the scan record.
 - [ ] `k8s.node_drain_sim` targets are still not resolved from workload findings (see D-F4 above); such drafts are skipped with a reason.
 - [ ] Slack and the GitHub Action (wave 3) consume `timmy scan --format sarif|json` and `--fail-on`.
+
+## WP-J (Slack)
+
+`internal/integrations/slack`, `docs/SLACK.md`. Package name `slack`; slack-go is imported as `slackapi`.
+
+- **D-J1 Commands.** `timmy slack post` and `timmy slack serve`. `post` reads the last scan from memory (like `timmy report`), not a report file. Both refuse with a usage error when `slack.enabled` is false, `SLACK_BOT_TOKEN` is unset, or (post) `slack.channel` is empty; the root command already exits 3 while grounded.
+- **D-J2 Post layout.** Summary message, then up to five top stories (lowest rank first) as thread replies, then one reply per stored draft with the approval button (value = experiment request id). Dismissed findings are left out of the counts, as in the report. The grade comes from `formats.Grade`.
+- **D-J3 Tokens and the test hook.** Tokens only from `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_APP_TOKEN`. `TIMMY_SLACK_API_URL` overrides the Slack API base URL (tests only; documented in SLACK.md). Errors never include token values.
+- **D-J4 Kill switch from Slack.** `/timmy grounded [reason]` engages the switch (actor `slack:<user id>`, reason capped at 200 runes, control characters stripped; default reason "grounded from Slack"), then audits `killswitch.engaged` to the memory audit log. The switch is engaged first (fail closed); if the audit write fails the reply says so. Already grounded: nothing is overwritten. There is no release path: `/timmy ungrounded` points at the CLI. `Handler.Switch` is an interface with `Status` and `Engage` only, so the Slack package cannot release it.
+- **D-J5 Approvals.** A click on `timmy_approve` appends `experiment.approval_recorded` (request id, Slack user, channel, message ts, level) and replies in the thread with exactly "Approvals are recorded but experiments are disabled until v0.2" (no trailing period). An empty request id is an error. While grounded the click records nothing and the reply says so. No executor or Referee is called, and the package imports neither. The reply is only sent after the audit append succeeded.
+- **D-J6 Who may click.** Anyone who can reach the app can ground Timmy or record an approval (grounding is the safe direction; an approval does nothing in v0.1). Restricting by Slack user or channel is a v0.2 concern when approvals start to matter.
+- **D-J7 HTTP verification.** The HMAC (`v0:<ts>:<body>`, SHA-256) is checked in the package, not with slack-go's `SecretsVerifier`, because that one compares timestamps with the system clock and the plan requires the injected `Clock`. Skew limit five minutes both ways, bodies capped at 1 MiB, POST only, empty `SLACK_SIGNING_SECRET` is a usage error (never an HMAC with an empty key). Failures answer 401 with a fixed message.
+- **D-J8 Socket Mode coverage.** `RunSocket` is a thin loop over `socketmode.Client` and the same `Handler`. It is tested to 100% against a fake `apps.connections.open` plus a gorilla/websocket server (hello, slash command, interactions, invalid auth, ack failures), and the integration test drives the real binary against the same kind of fake. Interactions are acknowledged before they are handled (Slack wants the ack in 3 s); slash commands are answered in the ack. A handler failure is logged to stderr and never stops the loop.
+- **D-J9 Memory per request.** The handler opens the memory store for each request and closes it (the same URL rule as `timmy scan`: the default URL follows a non-default `--state-dir`). `storageURL` is copied from `internal/scan` because that one is unexported. Memory errors are never echoed to Slack (they can hold a database URL).
+- **D-J10 Dependencies.** `github.com/slack-go/slack` v0.36.0; `github.com/gorilla/websocket` became a direct dependency (tests only).
+- **D-J11 `slack.socket_mode` and `--listen`.** `--listen` (default `127.0.0.1:3000`) is the HTTP bind address and is ignored in Socket Mode. TLS is the reverse proxy's job.
+
+Follow-ups for the orchestrator:
+
+- [ ] Expose `scan.StorageURL` (or put it in `internal/config`) so `slack` stops carrying a copy.
+- [ ] The scan summary has no "since last time" delta (new/seen again/fixed) because the delta is not stored with the scan.
+- [ ] Optionally have `timmy scan --slack` call the same `Post` after a scan (needs a hook in `internal/scan`).

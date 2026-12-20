@@ -22,9 +22,9 @@ import (
 // Environment variables. Tokens are read from the environment only, never
 // from timmy.yaml, and never printed.
 const (
-	EnvBotToken      = "SLACK_BOT_TOKEN"
-	EnvSigningSecret = "SLACK_SIGNING_SECRET"
-	EnvAppToken      = "SLACK_APP_TOKEN"
+	EnvBotToken      = "SLACK_BOT_TOKEN"      //nolint:gosec // an environment variable name, not a credential
+	EnvSigningSecret = "SLACK_SIGNING_SECRET" //nolint:gosec // an environment variable name, not a credential
+	EnvAppToken      = "SLACK_APP_TOKEN"      //nolint:gosec // an environment variable name, not a credential
 	// EnvAPIURL points Timmy at a fake Slack API. It exists for tests; leave it unset.
 	EnvAPIURL = "TIMMY_SLACK_API_URL"
 
