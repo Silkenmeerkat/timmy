@@ -6,7 +6,7 @@ Timmy is an open source chaos engineering agent. He reads your AWS account, your
 
 Timmy has the attitude of a bratty ten-year-old genius. The jokes aim at your configs, never at people, and he drops them when the problem is serious.
 
-**Status: v0.1 in development.** The scan, checks, reports and experiment drafts work. Slack and the GitHub Action are being finished. Nothing here is released yet, and Timmy never runs an experiment: in v0.1 he only reads and writes drafts. See the [roadmap](#roadmap).
+**Status: v0.1 in development.** The scan, checks, reports, experiment drafts, Slack and the GitHub Action work. The Action has not yet run on a real GitHub runner. Nothing here is released yet, and Timmy never runs an experiment: in v0.1 he only reads and writes drafts. See the [roadmap](#roadmap).
 
 ## What it looks like
 
@@ -40,7 +40,7 @@ go install github.com/Silkenmeerkat/timmy/cmd/timmy@latest
 Other ways:
 
 - **Release binary.** CI builds static binaries for Linux and macOS (amd64 and arm64) on every change. Download one from a CI run. There is no tagged release yet.
-- **Docker.** CI builds an image, but it is not published yet. Build it yourself from the repository once the `Dockerfile` lands.
+- **Docker.** CI builds the image but does not publish it yet. Build it yourself: `docker build --target nonroot -t timmy .` then `docker run --rm timmy version`.
 
 Scan a Terraform plan. This needs no cloud access:
 

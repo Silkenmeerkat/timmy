@@ -111,9 +111,21 @@ All model instructions are Agent Skills under `skills/`. `timmy skills lint` che
 - Proven by: `internal/skills/lint_test.go`; integration tests for `timmy skills lint`.
 - Gap: the test that fails on long string literals (a sign of prompt text in Go) only covers `internal/experiments/` and its skill validator. The plan says `internal/brain` and `internal/persona` too. This is tracked below.
 
+## Integrations
+
+Slack and the GitHub Action talk to outside services, so each has its own limits.
+
+- **Slack approvals only record.** An "Approve" click appends an `experiment.approval_recorded` audit event and replies that experiments are disabled until v0.2. The Slack package imports no executor and no Referee. Proven by `TestInteractionApprovalOnlyRecords`.
+- **Slack can ground Timmy, never unground him.** The handler holds a kill switch interface with only `Status` and `Engage`. `/timmy ungrounded` points at the CLI. Proven by `TestCommandUngroundedPointsAtCLI`.
+- **Only signed Slack requests count.** `timmy slack serve` checks Slack's HMAC signature in constant time and rejects requests older or newer than 5 minutes. Proven by `TestHTTPRejectsUnsignedAndForgedRequests` and `TestHTTPRejectsStaleAndFutureTimestamps`. Anyone in your workspace who can use the app can ground Timmy or record an approval; both are safe in v0.1.
+- **Slack text is data.** Slash-command text is stripped of control characters, capped, and used only as a reason in the audit log. Text Timmy posts is escaped so it cannot ping a channel or a person (`TestEscape`).
+- **The Action's token only touches comments.** `timmy action` calls only the pull request comments endpoints, and edits only a marker comment written by a bot, so pasting the marker into your own comment cannot make Timmy overwrite it. Tokens never appear in errors or logs. Proven by `TestUpsertIgnoresMarkerCommentsNotWrittenByABot` and `TestUpsertErrorsNeverLeakTheToken`.
+- **The Action image runs as root**, as GitHub requires for Docker actions that write to the workspace. Use `--target nonroot` anywhere else.
+
 ## Credentials
 
 - Timmy never needs write access. Use the read-only policy and role in `docs/iam` and `docs/rbac`.
+- Slack tokens come only from `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` and `SLACK_APP_TOKEN`; the Action uses the `github-token` input.
 - API keys for models come from environment variables (`ANTHROPIC_API_KEY`, `<PREFIX>_API_KEY`). The config file rejects unknown keys, so it has no place for a secret.
 - The demos use moto with dummy keys. They never use real AWS.
 
