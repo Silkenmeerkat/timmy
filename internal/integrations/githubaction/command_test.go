@@ -329,3 +329,56 @@ func TestActionWithoutGitHubOutputWritesNoFile(t *testing.T) {
 		t.Errorf("output file written: %v", err)
 	}
 }
+
+func TestActionMakesReportsReadableByTheRunnerUser(t *testing.T) {
+	// The container may run as another user than the runner, which must read the
+	// reports (upload-sarif); scan writes them 0600 in a 0750 directory.
+	r := newRig(t)
+	r.env["INPUT_COMMENT"] = "false"
+	dir := filepath.Join(r.ws, "out")
+	md, sarif := filepath.Join(dir, "report.md"), filepath.Join(dir, "report.sarif")
+	r.write(md, "# report")
+	r.write(sarif, "{}")
+	for _, p := range []string{md, sarif} {
+		if err := os.Chmod(p, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Chmod(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	r.result.Reports = []string{md, sarif}
+	if code := r.run(); code != 0 {
+		t.Fatalf("exit %d: %v", code, r.err)
+	}
+	for path, want := range map[string]os.FileMode{md: 0o644, sarif: 0o644, dir: 0o755} {
+		st, err := os.Stat(path)
+		if err != nil || st.Mode().Perm() != want {
+			t.Errorf("%s: %v %v, want %v", path, st.Mode().Perm(), err, want)
+		}
+	}
+	if strings.Contains(r.stdout.String(), "::warning::") {
+		t.Errorf("unexpected warning:\n%s", r.stdout.String())
+	}
+}
+
+func TestActionWarnsWhenReportsCannotBeMadeReadable(t *testing.T) {
+	r := newRig(t) // the fake report paths do not exist on disk
+	r.env["INPUT_COMMENT"] = "false"
+	if code := r.run(); code != 0 {
+		t.Fatalf("exit %d: %v", code, r.err)
+	}
+	if !strings.Contains(r.stdout.String(), "::warning::Could not make the reports readable") {
+		t.Errorf("stdout:\n%s", r.stdout.String())
+	}
+}
+
+func TestActionKeepsItsStateOutOfTheWorkspace(t *testing.T) {
+	r := newRig(t)
+	r.env["INPUT_COMMENT"] = "false"
+	r.env["RUNNER_TEMP"] = "/runner/tmp"
+	r.run()
+	if want := filepath.Join("/runner/tmp", "timmy"); r.scanIn.StateDir != want {
+		t.Errorf("state dir = %q, want %q", r.scanIn.StateDir, want)
+	}
+}
