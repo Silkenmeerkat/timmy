@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -14,7 +15,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
 )
 
 const testSecret = "s3cr3t-signing"
@@ -227,3 +227,14 @@ func TestServeReportsListenerFailure(t *testing.T) {
 	}
 }
 
+type brokenBody struct{}
+
+func (brokenBody) Read([]byte) (int, error) { return 0, net.ErrClosed }
+
+func TestHTTPUnreadableBody(t *testing.T) {
+	req := signed(t, "/slack/commands", "a=b", now)
+	req.Body = io.NopCloser(brokenBody{})
+	if rec := serve(t, newRig(t), req); rec.Code != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400", rec.Code)
+	}
+}
