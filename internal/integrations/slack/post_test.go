@@ -31,7 +31,7 @@ func TestPostSummaryThread(t *testing.T) {
 		t.Fatalf("%d API calls, want 4 (summary, 2 stories, 1 draft): %+v", len(calls), calls)
 	}
 	for _, c := range calls {
-		if c.Method != "chat.postMessage" || c.Auth != "Bearer xoxb-test-token" || c.Form.Get("channel") != "C123" {
+		if c.Method != "chat.postMessage" || c.Form.Get("token") != "xoxb-test-token" || c.Form.Get("channel") != "C123" {
 			t.Fatalf("unexpected call %+v", c)
 		}
 	}
@@ -114,5 +114,14 @@ func TestPostErrors(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "xoxb") {
 		t.Fatalf("error leaks the token: %v", err)
+	}
+}
+
+func TestPlural(t *testing.T) {
+	if got := plural(1, "finding"); got != "1 finding" {
+		t.Fatalf("plural(1) = %q", got)
+	}
+	if got := plural(0, "finding"); got != "0 findings" {
+		t.Fatalf("plural(0) = %q", got)
 	}
 }

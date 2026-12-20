@@ -103,7 +103,7 @@ func TestClip(t *testing.T) {
 }
 
 func TestClean(t *testing.T) {
-	if got := clean("a\x00b\nc\u202ed  e", 100); got != "ab c d e" {
+	if got := clean("a\x00b\nc\u202ed  e", 100); got != "ab cd e" {
 		t.Fatalf("clean = %q, want control characters dropped and whitespace collapsed", got)
 	}
 	if got := clean("abcdefghij", 4); got != "abcd…" {

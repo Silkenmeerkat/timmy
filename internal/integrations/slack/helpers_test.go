@@ -17,7 +17,6 @@ import (
 // call is one request the fake Slack API received.
 type call struct {
 	Method string // "chat.postMessage"
-	Auth   string // the Authorization header
 	Form   url.Values
 }
 
@@ -41,7 +40,7 @@ func newFakeSlack(t *testing.T) *fakeSlack {
 func (f *fakeSlack) serve(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	f.mu.Lock()
-	f.calls = append(f.calls, call{Method: r.URL.Path[1:], Auth: r.Header.Get("Authorization"), Form: r.PostForm})
+	f.calls = append(f.calls, call{Method: r.URL.Path[1:], Form: r.PostForm})
 	n := len(f.calls)
 	fail := f.fail
 	f.mu.Unlock()
