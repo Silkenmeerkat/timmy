@@ -146,9 +146,9 @@ func TestCommandGroundedKeepsTheFirstGrounding(t *testing.T) {
 }
 
 func TestCommandGroundedFailures(t *testing.T) {
-	// The state directory is a file: the switch cannot be engaged.
+	// The lock file cannot be written: the switch cannot be engaged.
 	r := newRig(t)
-	r.h.Switch = killswitch.Switch{Dir: "/dev/null/state"}
+	r.h.Switch = brokenSwitch{r.sw}
 	got := r.h.Command(context.Background(), cmdOf("U1", "grounded"))
 	if !strings.Contains(got.Text, "could not ground") || len(r.store.events) != 0 {
 		t.Errorf("reply %q events %v, want a failure and no audit", got.Text, r.store.events)
@@ -341,3 +341,8 @@ func TestInteractionUserlessCallbackIsRecordedAsUnknown(t *testing.T) {
 		t.Fatalf("actor = %q", got)
 	}
 }
+
+// brokenSwitch reads the real kill switch but cannot engage it.
+type brokenSwitch struct{ killswitch.Switch }
+
+func (brokenSwitch) Engage(string, string, time.Time) error { return errors.New("read-only file system") }
