@@ -259,3 +259,11 @@ func TestPullRequestNumber(t *testing.T) {
 		t.Error("garbage event accepted")
 	}
 }
+
+func TestRedactWithoutATokenKeepsTheMessage(t *testing.T) {
+	c := Client{BaseURL: "http://127.0.0.1:1", HTTP: http.DefaultClient}
+	_, _, err := c.Upsert(context.Background(), "acme/infra", 7, "x")
+	if err == nil || !strings.Contains(err.Error(), "127.0.0.1") {
+		t.Errorf("err = %v", err)
+	}
+}

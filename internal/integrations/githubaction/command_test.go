@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -38,6 +39,7 @@ type rig struct {
 	stdout    bytes.Buffer
 	stderr    bytes.Buffer
 	outputsAt string
+	err       error // what the command returned; the real CLI prints it
 }
 
 func newRig(t *testing.T) *rig {
@@ -97,7 +99,8 @@ func (r *rig) run() int {
 	cmd.SetArgs(nil)
 	cmd.SetOut(&r.stdout)
 	cmd.SetErr(&r.stderr)
-	return cli.ExitCodeOf(cmd.ExecuteContext(context.Background()))
+	r.err = cmd.ExecuteContext(context.Background())
+	return cli.ExitCodeOf(r.err)
 }
 
 func (r *rig) outputs() string {
@@ -258,6 +261,7 @@ func TestActionFailures(t *testing.T) {
 			r.scanErr = &scan.GroundedError{State: killswitch.State{Grounded: true, Reason: "enough"}}
 		}, cli.ExitGrounded, "grounded"},
 		"no markdown report": {func(r *rig) { r.result.Reports = []string{"out/report.sarif"} }, cli.ExitError, "report.md"},
+		"no sarif report":    {func(r *rig) { r.result.Reports = []string{"out/report.md"} }, cli.ExitError, "report.sarif"},
 		"unreadable report":  {func(r *rig) { r.result.Reports = []string{"out/gone/report.md"} }, cli.ExitError, "report.md"},
 		"no token":           {func(r *rig) { delete(r.env, "INPUT_GITHUB-TOKEN") }, cli.ExitError, "github-token"},
 		"no repository":      {func(r *rig) { delete(r.env, "GITHUB_REPOSITORY") }, cli.ExitError, "GITHUB_REPOSITORY"},
@@ -276,7 +280,7 @@ func TestActionFailures(t *testing.T) {
 			if tc.code == cli.ExitGrounded {
 				return
 			}
-			if got := r.stderr.String() + r.stdout.String(); !strings.Contains(got, tc.want) {
+			if got := fmt.Sprint(r.err); !strings.Contains(got, tc.want) {
 				t.Errorf("output does not mention %q:\n%s", tc.want, got)
 			}
 		})
@@ -311,5 +315,17 @@ func TestRegisteredCommandIsNamedAction(t *testing.T) {
 	cmd := command(&cli.Deps{}, osEnv())
 	if cmd.Name() != "action" || cmd.Args == nil {
 		t.Errorf("command = %q", cmd.Use)
+	}
+}
+
+func TestActionWithoutGitHubOutputWritesNoFile(t *testing.T) {
+	r := newRig(t)
+	r.env["INPUT_COMMENT"] = "false"
+	delete(r.env, "GITHUB_OUTPUT")
+	if code := r.run(); code != 0 {
+		t.Fatalf("exit %d: %s", code, r.stderr.String())
+	}
+	if _, err := os.Stat(r.outputsAt); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("output file written: %v", err)
 	}
 }
