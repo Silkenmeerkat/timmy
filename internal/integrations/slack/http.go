@@ -104,12 +104,8 @@ func (s *httpServer) commands(w http.ResponseWriter, r *http.Request, form url.V
 		Command: form.Get("command"), Text: form.Get("text"),
 		UserID: form.Get("user_id"), ChannelID: form.Get("channel_id"),
 	})
-	kind := "ephemeral"
-	if reply.InChannel {
-		kind = "in_channel"
-	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]string{"response_type": kind, "text": reply.Text})
+	_ = json.NewEncoder(w).Encode(replyPayload(reply))
 }
 
 func (s *httpServer) interactivity(w http.ResponseWriter, r *http.Request, form url.Values) {

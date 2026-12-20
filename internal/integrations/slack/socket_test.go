@@ -42,7 +42,7 @@ func newFakeSocketMode(t *testing.T, envelopes ...string) *fakeSocketMode {
 		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "url": "ws" + strings.TrimPrefix(f.srv.URL, "http") + "/ws"})
 	})
 	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
-		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		conn, err := (&websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}).Upgrade(w, r, nil)
 		if err != nil {
 			return
 		}
@@ -151,6 +151,9 @@ func TestRunSocketRecordsApprovalsWhenNotGrounded(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- RunSocket(ctx, fs.client(), r.h, &bytes.Buffer{}) }()
 	fs.ack(t)
+	for deadline := time.Now().Add(5 * time.Second); len(r.slack.all()) == 0 && time.Now().Before(deadline); {
+		time.Sleep(5 * time.Millisecond) // the interaction is handled after it is acknowledged
+	}
 	cancel()
 	<-done
 	if len(r.store.events) != 1 || r.store.events[0].Kind != "experiment.approval_recorded" {
@@ -190,4 +193,16 @@ func TestAckFailureIsLogged(t *testing.T) {
 	handleSocketEvent(context.Background(), newRig(t).h, ack, failingWriter{}, socketmode.Event{
 		Type: socketmode.EventTypeSlashCommand, Data: slackapi.SlashCommand{Text: "status"}, Request: &socketmode.Request{EnvelopeID: "e1"},
 	})
+}
+
+func TestInteractionAckFailureIsLoggedAndTheClickStillHandled(t *testing.T) {
+	r := newRig(t)
+	var logs bytes.Buffer
+	ack := func(socketmode.Request, ...any) error { return errors.New("write failed") }
+	handleSocketEvent(context.Background(), r.h, ack, &logs, socketmode.Event{
+		Type: socketmode.EventTypeInteractive, Data: approval("U7", "exp-1"), Request: &socketmode.Request{EnvelopeID: "e9"},
+	})
+	if !strings.Contains(logs.String(), "acknowledging e9") || len(r.store.events) != 1 {
+		t.Fatalf("log = %q, events = %v", logs.String(), r.store.events)
+	}
 }

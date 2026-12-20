@@ -190,12 +190,12 @@ func (h Handler) approve(ctx context.Context, cb slackapi.InteractionCallback, v
 		_, _, err := h.API.PostMessageContext(ctx, cb.Channel.ID, slackapi.MsgOptionTS(thread), slackapi.MsgOptionText(text, false))
 		return err
 	}
-	if st := h.Switch.Status(); st.Grounded {
-		return reply("Timmy is grounded, so nothing was recorded.")
-	}
 	id := clean(value, maxIDRunes)
 	if id == "" {
 		return errors.New("approval without a request id")
+	}
+	if st := h.Switch.Status(); st.Grounded {
+		return reply("Timmy is grounded, so nothing was recorded.")
 	}
 	user := slackUser(cb.User.ID)
 	err := h.audit(ctx, h.Clock.Now(), "experiment.approval_recorded", "slack:"+user, map[string]any{
